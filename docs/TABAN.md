@@ -56,6 +56,10 @@ yüzden uygulama kapalıyken de arama ve mesaj gelir, telefon kilitliyken arama 
 - Kart adları ve varsayılanlar `sims.tsv` dosyasındadır; kayıtlar kartı üzerindeki numarayla (ICCID) tanır. Seçilen kart
   kullanılamıyorsa servis başka karta geçmez, hata verir. Acil aramada ise önce hizmeti en iyi olan modem, olmazsa öteki
   denenir.
+- **Numara engelleme:** liste `blocked.tsv` dosyasındadır; tam numara, gönderen adı ya da başlangıç (`0850*`) olabilir, gizli
+  numaralar ayrıca engellenir. Engellenen arama çalmadan reddedilir ve son aramalarda "Engellendi" olarak görünür. Mesaj
+  silinmez: sessizce saklanır, konuşma engel kalkana kadar gizlenir. Rehberdeki kişiler başlangıç kuralından etkilenmez.
+  Acil numaralar engellenemez; acil aramadan sonraki 48 saat kimse engellenmez, çünkü ekipler geri arayabilir.
 - `telephonyd/tests/fake_modem.rs` sahte bir ModemManager ile servisi uçtan uca sınar; gerçek modem gerektirmez.
 - **Eksikler:** arama sesinin yönlendirilmesi, hoparlör ve sessiz düğmeleri, ikinci aramayı bekletme, MMS, SIM başına
   zil sesi ve renk, mobil veri için SIM seçimi (NetworkManager).

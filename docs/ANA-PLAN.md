@@ -514,7 +514,7 @@ Ayrıntı: `docs/KABUK-TASARIM.md`. Kabuk süreçlerinin hiçbiri `libQt6Qml`/`l
 - [x] U1.02 Hoş Geldin (`uygulamalar/pardusm-hosgeldin`, Rust + GTK4): ilk ayarlar, zorunlu parola değişimi, şifreleme adımı (QEMU 03 ekranı, CI 49532150529).
 - [x] U1.03 Varsayılan uygulamalar (GNOME mobil uyumlu temel seti, `geary`).
 - [ ] U1.04 Birleşik Ayarlar uygulaması: Merkez ile GNOME Ayarlar'ın mobil karşılığının tek uygulamada birleştirilmesi (`SY5.01`–`SY5.19`, `GL7.01`).
-- [~] U1.05 (yeni taban için kendi Telefon ve Mesajlar uygulamamız yazıldı: `uygulamalar/mobil/phone`, servis `telephonyd`, `+90`/`05xx` eşleştirme; sahte modemle sınandı; çift SIM için `E1.01`; gerçek SIM ile deneme (C), MMS ve numara engelleme kaldı) Telefon ve Mesajlar uyarlamaları: `gnome-calls`/`chatty` üzerinde Türk operatör APN/MMS (`MS1.03`), çift SIM (`E1.01`), numara engelleme (`E1.06`), `+90` numara eşleştirme (`E22.05`).
+- [~] U1.05 (yeni taban için kendi Telefon ve Mesajlar uygulamamız yazıldı: `uygulamalar/mobil/phone`, servis `telephonyd`, `+90`/`05xx` eşleştirme; sahte modemle sınandı; çift SIM için `E1.01`; numara engelleme için `E1.06`; gerçek SIM ile deneme (C) ve MMS kaldı) Telefon ve Mesajlar uyarlamaları: `gnome-calls`/`chatty` üzerinde Türk operatör APN/MMS (`MS1.03`), çift SIM (`E1.01`), numara engelleme (`E1.06`), `+90` numara eşleştirme (`E22.05`).
 - [ ] U1.06 **Uygulama Mağazası istemcisi:** `MS1.10` ve `DR5.3` arka ucunu kullanan mobil öncelikli mağaza arayüzü (`SY6.09`; GNOME Yazılım'ın yerini aşamalı olarak alır).
 - [ ] U1.07 Seçili Pardus uygulamalarının mobil arayüz uyarlaması (360 px genişlik, dokunma, karanlık tema): Pardus Yazılım Merkezi, Pardus Hata Bildirici, Pardus Kalem (uyumluluk tarama matrisi: `E6.02`).
 - [ ] U1.08 Android uygulamaları (isteğe bağlı): Waydroid — saf ana hat çekirdekte (`MÇ1.23` `binderfs` + Mesa `freedreno`/`turnip` donanım hızlandırma; Halium gerektirmez), yalıtımlı dosya/izin köprüsü. Banka ve Play Integrity gerektiren uygulamalar hedef değil (dürüst not).
@@ -622,7 +622,7 @@ Gözden geçirmede bulunan boşluklar ve ileri düzey mobil işletim sistemi yet
 - [ ] E1.03 USSD kodları (bakiye, paket sorgulama) ve SIM Araç Takımı (STK) operatör menüleri.
 - [ ] E1.04 Arama yönlendirme, arama bekletme, numara gizleme (`ModemManager`/`ofono` ek servis arayüzü).
 - [ ] E1.05 Sesli mesaj (voicemail) numarası, bildirimi ve görsel sesli mesaj (VVM) araştırması.
-- [ ] E1.06 Numara engelleme ve istenmeyen arama/SMS süzgeci (yerel kara/beyaz liste, isteğe bağlı topluluk listesi, gizli numara reddi).
+- [~] E1.06 (numara, gönderen adı, başlangıç (`0850*`) ve gizli numara engelleme yazıldı, rehber beyaz liste sayılıyor; sahte modemle sınandı; gerçek arama denemesi (C) ve isteğe bağlı topluluk listesi kaldı) Numara engelleme ve istenmeyen arama/SMS süzgeci (yerel kara/beyaz liste, isteğe bağlı topluluk listesi, gizli numara reddi).
 - [ ] E1.07 **Hücre yayını (Cell Broadcast) acil durum uyarıları:** AFAD/operatör uyarıları; deprem
   ve afet uyarısı tam ekran (`SY3.07`), sessiz kipi aşan sesle ve BFU kilitliyken bile çalışır (Türkiye için kritik; operatör ve mevzuat desteği araştırılır: `Y1.19`, `DR5.13`).
 - [ ] E1.08 **112 konum bildirimi (AML):** acil aramada konumun SMS/HTTPS ile otomatik iletilmesi;
