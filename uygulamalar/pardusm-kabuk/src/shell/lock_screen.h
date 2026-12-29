@@ -4,6 +4,7 @@
 #pragma once
 
 #include "core/idle_manager.h"
+#include "core/screen_rules.h"
 #include "core/spring.h"
 
 #include <QAbstractButton>
@@ -27,6 +28,7 @@ class QDBusPendingCallWatcher;
 class QLabel;
 class QLineEdit;
 class QPushButton;
+class ScreenPower;
 class SimPanel;
 class SystemControls;
 
@@ -75,6 +77,8 @@ public Q_SLOTS:
     // Preserved D-Bus slot/signal signatures for logind & IPC compatibility.
     Q_SCRIPTABLE void lock_now();
     Q_SCRIPTABLE void unlock_from_session();
+    // For a call or a warning; the phone stays locked.
+    Q_SCRIPTABLE void WakeScreen();
     Q_SCRIPTABLE bool IsLocked() const { return locked_; }
 
 Q_SIGNALS:
@@ -111,6 +115,10 @@ private:
     void tick_penalty();
     void tick_idle();
     void notify_user_activity();
+    void dim();
+    void undim();
+    void show_screen(shell::idle::Screen wanted);
+    void restart_idle_time();
     void trigger_shake();
     void log_ready_status();
 
@@ -149,6 +157,9 @@ private:
     QPushButton *camera_quick_btn_ = nullptr;
     PowerKeyListener *power_key_ = nullptr;
     SystemControls *system_controls_ = nullptr;
+    ScreenPower *screen_power_ = nullptr;
+    shell::idle::ScreenRules screen_rules_{true};
+    bool screen_on_ = true;
     shell::idle::IdleManager idle_manager_;
 
     QTimer clock_timer_;

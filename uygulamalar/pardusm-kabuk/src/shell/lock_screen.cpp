@@ -11,6 +11,7 @@
 #include "core/text_util.h"
 #include "platform/pam_auth.h"
 #include "platform/power_key.h"
+#include "platform/screen_power.h"
 #include "platform/system_controls.h"
 #include "shell/camera_panel.h"
 #include "shell/call_panel.h"
@@ -44,6 +45,11 @@ namespace {
 constexpr qint64 POWER_OFF_HOLD_MS = 2000;
 constexpr int LOCK_DIM_SEC = 20;
 constexpr int LOCK_MAX_SEC = 60;
+// Until the screen is dimmed and turned off, while locked and while in use
+constexpr int LOCKED_DIM_MS = 20000;
+constexpr int LOCKED_OFF_MS = 30000;
+constexpr int DIM_MS = 45000;
+constexpr int OFF_MS = 60000;
 
 const char *keypad_sublabel(const QString &digit)
 {
@@ -462,10 +468,27 @@ LockScreen::LockScreen(QWidget *parent)
                 QStringLiteral("PowerOff"));
             msg << !locked_;
             QDBusConnection::systemBus().asyncCall(msg);
+        } else if (screen_power_->is_available()) {
+            show_screen(screen_rules_.power_key());
         } else {
             lock_now();
         }
     });
+
+    screen_power_ = new ScreenPower(this);
+    screen_rules_ = shell::idle::ScreenRules(power_key_->device_count() > 0);
+    connect(screen_power_, &ScreenPower::idled, this, [this](bool long_time) {
+        if (!long_time) {
+            show_screen(screen_rules_.idle_for_short());
+            return;
+        }
+        const bool rings = call_panel_->is_ringing();
+        show_screen(screen_rules_.idle_for_long(rings));
+        if (rings)
+            restart_idle_time();
+    });
+    connect(screen_power_, &ScreenPower::resumed, this, [this] { show_screen(screen_rules_.activity()); });
+    restart_idle_time();
 
     state_path_ = shell::lock::default_state_path();
     const shell::lock::LockPenaltyState saved = shell::lock::read_from_file(state_path_);
@@ -584,11 +607,54 @@ void LockScreen::update_locked_hint(bool locked)
 
 void LockScreen::notify_user_activity()
 {
-    const auto action = idle_manager_.record_activity(monotonic_clock_.elapsed());
-    if (action.restore_brightness && dimmed_by_idle_ && system_controls_->has_brightness()) {
+    idle_manager_.record_activity(monotonic_clock_.elapsed());
+    undim();
+}
+
+void LockScreen::dim()
+{
+    if (dimmed_by_idle_ || !system_controls_->has_brightness())
+        return;
+    pre_dim_brightness_ = system_controls_->current_brightness_percent();
+    system_controls_->set_brightness(shell::brightness::MIN_PERCENT);
+    dimmed_by_idle_ = true;
+}
+
+void LockScreen::undim()
+{
+    if (dimmed_by_idle_)
         system_controls_->set_brightness(pre_dim_brightness_);
-    }
     dimmed_by_idle_ = false;
+}
+
+void LockScreen::show_screen(shell::idle::Screen wanted)
+{
+    const bool on = wanted != shell::idle::Screen::Off;
+    if (!on) {
+        // Locked first: what was open must not flash up when the screen comes back
+        lock_now();
+    }
+    if (on != screen_on_) {
+        screen_on_ = on;
+        screen_power_->set_on(on);
+        if (on)
+            restart_idle_time();
+    }
+    if (wanted == shell::idle::Screen::On)
+        undim();
+    else if (wanted == shell::idle::Screen::Dimmed)
+        dim();
+}
+
+void LockScreen::restart_idle_time()
+{
+    screen_power_->set_timeouts(locked_ ? LOCKED_DIM_MS : DIM_MS, locked_ ? LOCKED_OFF_MS : OFF_MS);
+}
+
+void LockScreen::WakeScreen()
+{
+    show_screen(screen_rules_.wake());
+    restart_idle_time();
 }
 
 void LockScreen::tick_idle()
@@ -596,11 +662,8 @@ void LockScreen::tick_idle()
     if (!locked_)
         return;
     const auto action = idle_manager_.tick(monotonic_clock_.elapsed());
-    if (action.dim_screen && !dimmed_by_idle_ && system_controls_->has_brightness()) {
-        pre_dim_brightness_ = system_controls_->current_brightness_percent();
-        system_controls_->set_brightness(shell::brightness::MIN_PERCENT);
-        dimmed_by_idle_ = true;
-    }
+    if (action.dim_screen)
+        dim();
 }
 
 void LockScreen::lock_now()
@@ -610,9 +673,11 @@ void LockScreen::lock_now()
     ++attempt_seq_;
     locked_ = true;
     checking_auth_ = false;
-    dimmed_by_idle_ = false;
     idle_manager_.record_activity(monotonic_clock_.elapsed());
-    idle_timer_.start();
+    // Without the compositor's help the time is counted here
+    if (!screen_power_->is_available())
+        idle_timer_.start();
+    restart_idle_time();
     set_camera_mode(false);
     set_emergency_mode(false);
     set_sim_mode(false);
@@ -647,6 +712,7 @@ void LockScreen::unlock()
     checking_auth_ = false;
     idle_timer_.stop();
     notify_user_activity();
+    restart_idle_time();
     failure_count_ = 0;
     penalty_sec_ = 0;
     penalty_timer_.stop();
@@ -825,6 +891,7 @@ void LockScreen::set_call_mode(bool active)
         camera_active_ = false;
         set_sim_mode(false);
         notify_user_activity();
+        WakeScreen();
     }
     update_panels();
 }

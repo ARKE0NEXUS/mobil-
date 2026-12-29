@@ -27,6 +27,7 @@ Q_SIGNALS:
 
 public Q_SLOTS:
     // Signature of the service's CallChanged signal. The SIM is empty unless several are in use.
+    bool is_ringing() const { return has_call_ && rings_; }
     void show_call(const QString &state, const QString &number, const QString &name, bool incoming, uint seconds,
                    const QString &sim);
 

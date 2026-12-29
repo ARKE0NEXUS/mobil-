@@ -236,9 +236,11 @@ std::uint32_t NotificationManager::receive_notification(shell::notify::Notificat
                             .arg(id)
                             .arg(QString::fromStdString(stored->app_name))
                             .arg(static_cast<int>(stored->urgency)));
-        if (stored->emergency)
+        if (stored->emergency) {
             alert_->present(*stored);
-        else if (box_.should_show_popup(*stored) && !drawer_->isVisible())
+            shell::dbus::call_session_async(shell::dbus::LOCK_SERVICE, shell::dbus::LOCK_PATH,
+                                            QStringLiteral("WakeScreen"));
+        } else if (box_.should_show_popup(*stored) && !drawer_->isVisible())
             popup_->present(*stored, box_.effective_timeout_ms(*stored), locked_);
     }
     drawer_->update_notifications(box_.all(), box_.do_not_disturb());

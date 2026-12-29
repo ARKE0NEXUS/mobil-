@@ -13,6 +13,7 @@
 #include "core/oom_score.h"
 #include "core/qr_payload.h"
 #include "core/recent_apps_model.h"
+#include "core/screen_rules.h"
 #include "core/spring.h"
 #include "core/svg_path.h"
 #include "core/text_util.h"
@@ -808,6 +809,33 @@ SHELL_TEST(brightness_perceptual_curve_and_wpctl_parser)
     CHECK(v2.has_value() && v2->percent == 45 && v2->muted);
     CHECK(!parse_wpctl_volume("Volume: -1.0").has_value());
     CHECK(!parse_wpctl_volume("no volume here").has_value());
+}
+
+SHELL_TEST(screen_sleeps_and_wakes)
+{
+    using shell::idle::Screen;
+    shell::idle::ScreenRules rules(true);
+    CHECK(rules.idle_for_short() == Screen::Dimmed);
+    CHECK(rules.activity() == Screen::On);
+    CHECK(rules.idle_for_short() == Screen::Dimmed);
+    // A ringing phone stays visible
+    CHECK(rules.idle_for_long(true) == Screen::Dimmed);
+    CHECK(rules.wake() == Screen::On);
+    CHECK(rules.idle_for_long(false) == Screen::Off);
+    CHECK(rules.idle_for_short() == Screen::Off);
+    // Touches in the pocket
+    CHECK(rules.activity() == Screen::Off);
+    CHECK(rules.power_key() == Screen::On);
+    CHECK(rules.power_key() == Screen::Off);
+    CHECK(rules.wake() == Screen::On);
+}
+
+SHELL_TEST(screen_wakes_by_touch_without_a_power_key)
+{
+    using shell::idle::Screen;
+    shell::idle::ScreenRules rules(false);
+    CHECK(rules.idle_for_long(false) == Screen::Off);
+    CHECK(rules.activity() == Screen::On);
 }
 
 SHELL_TEST(idle_manager_transitions_and_inhibitors)
