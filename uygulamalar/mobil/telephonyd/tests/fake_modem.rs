@@ -24,6 +24,7 @@ const MODEM_2: &str = "/org/freedesktop/ModemManager1/Modem/1";
 const CALL: &str = "/org/freedesktop/ModemManager1/Call/7";
 const CALL_2: &str = "/org/freedesktop/ModemManager1/Call/8";
 const MESSAGE: &str = "/org/freedesktop/ModemManager1/SMS/3";
+const WARNING: &str = "/org/freedesktop/ModemManager1/CBM/0";
 
 /// Everything the simulated programs were asked to do, in order
 type Log = Arc<Mutex<Vec<String>>>;
@@ -396,6 +397,64 @@ impl FakeMessaging {
     ) -> zbus::Result<()>;
 }
 
+struct FakeCbm {
+    state: u32,
+    channel: u32,
+    code: u32,
+    text: String,
+}
+
+#[zbus::interface(name = "org.freedesktop.ModemManager1.Cbm")]
+impl FakeCbm {
+    #[zbus(property)]
+    fn state(&self) -> u32 {
+        self.state
+    }
+    #[zbus(property)]
+    fn channel(&self) -> u32 {
+        self.channel
+    }
+    #[zbus(property)]
+    fn message_code(&self) -> u32 {
+        self.code
+    }
+    #[zbus(property)]
+    fn update(&self) -> u32 {
+        0
+    }
+    #[zbus(property)]
+    fn text(&self) -> &str {
+        &self.text
+    }
+}
+
+struct FakeBroadcasts(Log, Vec<(u32, u32)>);
+
+#[zbus::interface(name = "org.freedesktop.ModemManager1.Modem.CellBroadcast")]
+impl FakeBroadcasts {
+    fn list(&self) -> Vec<OwnedObjectPath> {
+        Vec::new()
+    }
+    async fn delete(
+        &self,
+        path: OwnedObjectPath,
+        #[zbus(object_server)] server: &zbus::ObjectServer,
+    ) {
+        server.remove::<FakeCbm, _>(&path).await.unwrap();
+        note(&self.0, "delete warning");
+    }
+    fn set_channels(&mut self, channels: Vec<(u32, u32)>) {
+        note(&self.0, format!("channels {channels:?}"));
+        self.1 = channels;
+    }
+    #[zbus(property)]
+    fn channels(&self) -> Vec<(u32, u32)> {
+        self.1.clone()
+    }
+    #[zbus(signal)]
+    async fn added(emitter: &SignalEmitter<'_>, path: ObjectPath<'_>) -> zbus::Result<()>;
+}
+
 struct FakeNotifications(Log);
 
 #[zbus::interface(name = "org.freedesktop.Notifications")]
@@ -409,10 +468,12 @@ impl FakeNotifications {
         summary: &str,
         body: &str,
         _actions: Vec<String>,
-        _hints: HashMap<String, OwnedValue>,
+        hints: HashMap<String, OwnedValue>,
         _timeout: i32,
     ) -> u32 {
-        note(&self.0, format!("notify {summary}: {body}"));
+        let urgent = hints.get("urgency") == Some(&OwnedValue::from(2_u8));
+        let kind = if urgent { "urgent" } else { "notify" };
+        note(&self.0, format!("{kind} {summary}: {body}"));
         41
     }
     fn close_notification(&self, id: u32) {
@@ -430,10 +491,12 @@ impl FakeFeedback {
         &self,
         _app: &str,
         event: &str,
-        _hints: HashMap<String, OwnedValue>,
+        hints: HashMap<String, OwnedValue>,
         timeout: i32,
     ) -> u32 {
-        note(&self.0, format!("feedback {event} {timeout}"));
+        let loud = hints.get("important") == Some(&OwnedValue::from(true));
+        let kind = if loud { "loud" } else { "feedback" };
+        note(&self.0, format!("{kind} {event} {timeout}"));
         5
     }
     fn end_feedback(&self, id: u32) {
@@ -563,6 +626,9 @@ impl Phone {
             };
             server.at(MODEM, messaging).await?;
             server.at(MODEM, FakeRadio).await?;
+            server
+                .at(MODEM, FakeBroadcasts(log.clone(), Vec::new()))
+                .await?;
             server.at(MODEM, FakeUssd(log.clone(), 1, 1)).await?;
             server.at(MODEM, FakeVoice(log.clone(), 1, true)).await?;
             let sim = |iccid| FakeSim {
@@ -744,6 +810,26 @@ impl Phone {
             FakeMessaging::added(&emitter, ObjectPath::try_from(MESSAGE)?, true).await
         })
         .unwrap();
+    }
+
+    fn warning_arrives(&self, state: u32, channel: u32, code: u32, text: &str) {
+        let warning = FakeCbm {
+            state,
+            channel,
+            code,
+            text: text.into(),
+        };
+        block_on(async {
+            self.fake.object_server().at(WARNING, warning).await?;
+            let emitter = SignalEmitter::new(&self.fake, MODEM)?;
+            FakeBroadcasts::added(&emitter, ObjectPath::try_from(WARNING)?).await
+        })
+        .unwrap();
+    }
+
+    fn count(&self, line: &str) -> usize {
+        let log = self.log.lock().unwrap();
+        log.iter().filter(|noted| *noted == line).count()
     }
 
     fn sim_waits_for(&self, lock: u32) {
@@ -1322,6 +1408,52 @@ fn a_blocked_message_is_kept_but_stays_silent() {
     phone.message_arrives("BANKA", "kod");
     phone.wait_logged("notify BANKA: kod");
     assert!(!phone.logged_start("notify REKLAM"));
+}
+
+#[test]
+fn warnings_of_the_network_are_shown_once_and_heard_in_silence() {
+    let phone = Phone::start("warning", &Setup::default());
+    wait_for("the channels", || phone.logged("channels [(4370, 4379)]"));
+    let gone = |times| {
+        wait_for("the end", || phone.count("delete warning") == times);
+    };
+
+    // The parts of a long warning arrive one by one
+    phone.warning_arrives(1, 4370, 7, "");
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(!phone.logged("delete warning"));
+    block_on(async {
+        let server = phone.fake.object_server();
+        let warning = server.interface::<_, FakeCbm>(WARNING).await?;
+        let mut facts = warning.get_mut().await;
+        (facts.state, facts.text) = (2, "Deprem".into());
+        facts.state_changed(warning.signal_emitter()).await
+    })
+    .unwrap();
+    gone(1);
+    assert_eq!(phone.count("urgent Acil durum uyarısı: Deprem"), 1);
+    assert_eq!(phone.count("loud alarm-clock-elapsed 10"), 1);
+
+    // Repeated by the network, then a new one with the same words
+    phone.warning_arrives(2, 4370, 7, "Deprem");
+    gone(2);
+    assert_eq!(phone.count("urgent Acil durum uyarısı: Deprem"), 1);
+    phone.warning_arrives(2, 4370, 8, "Deprem");
+    gone(3);
+    assert_eq!(phone.count("urgent Acil durum uyarısı: Deprem"), 2);
+    assert_eq!(phone.count("loud alarm-clock-elapsed 10"), 2);
+
+    phone.warning_arrives(2, 4379, 1, "Kayıp");
+    gone(4);
+    assert!(phone.logged("urgent Kayıp kişi uyarısı: Kayıp"));
+    assert_eq!(phone.count("loud alarm-clock-elapsed 10"), 2);
+    // Not a warning
+    phone.warning_arrives(2, 50, 1, "Hava");
+    gone(5);
+
+    let list = history::conversations(&phone.dir).unwrap();
+    let stored: usize = list.iter().map(|kept| kept.messages.len()).sum();
+    assert_eq!((list.len(), stored), (2, 3));
 }
 
 #[test]

@@ -1,6 +1,7 @@
 //! Logic shared by the Mobile OS apps and the settings service.
 //! No UI toolkit and no D-Bus here, so everything is testable on any host.
 
+pub mod alerts;
 pub mod attempts;
 pub mod blocked;
 pub mod contacts;

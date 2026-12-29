@@ -5,6 +5,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use async_io::Timer;
 use futures_lite::{future, StreamExt};
+use mobil_core::alerts::{self, Level};
 use mobil_core::blocked::Blocked;
 use mobil_core::history::{self, CallKind, Message as TextMessage};
 use mobil_core::phone::{self, Dial};
@@ -16,12 +17,20 @@ use zbus::message::Type;
 use zbus::zvariant::{DynamicType, OwnedObjectPath, Value};
 use zbus::{Connection, MatchRule, Message, MessageStream};
 
-use crate::modem::{self, Phase, Sim};
+use crate::modem::{self, Broadcast, Phase, Sim};
 use crate::Config;
 
 const APP_ID: &str = "io.github.arke0nexus.mobil.Phone";
 const NOTIFICATIONS: &str = "org.freedesktop.Notifications";
 const NOTIFICATIONS_PATH: &str = "/org/freedesktop/Notifications";
+/// Of the notification specification. A critical one stays until it is closed and is readable
+/// on the lock screen.
+const URGENCY_NORMAL: u8 = 1;
+const URGENCY_CRITICAL: u8 = 2;
+/// Seconds after which a warning that is still broadcast is shown again
+const WARN_AGAIN: u64 = 24 * 60 * 60;
+/// Seconds the warning sound lasts
+const WARNING_SOUND: i32 = 10;
 const FEEDBACK: &str = "org.sigxcpu.Feedback";
 const FEEDBACK_PATH: &str = "/org/sigxcpu/Feedback";
 /// GSM limit for a long message; also bounds what one call can write to disk
@@ -134,6 +143,8 @@ struct State {
     messages: HashSet<OwnedObjectPath>,
     /// Modem of each message whose parts are still arriving
     partial: HashMap<OwnedObjectPath, OwnedObjectPath>,
+    /// Warnings that were shown, and when
+    warnings: HashMap<Broadcast, u64>,
     /// Notification id to conversation; "" stands for the call log
     notifications: HashMap<u32, String>,
 }
@@ -374,7 +385,15 @@ impl Telephony {
     }
 
     async fn feedback(&self, event: &str, timeout: i32) -> Option<u32> {
-        let hints: HashMap<&str, Value<'_>> = HashMap::new();
+        self.feedback_with(event, timeout, HashMap::new()).await
+    }
+
+    async fn feedback_with(
+        &self,
+        event: &str,
+        timeout: i32,
+        hints: HashMap<&str, Value<'_>>,
+    ) -> Option<u32> {
         let reply = self
             .session
             .call_method(
@@ -396,7 +415,14 @@ impl Telephony {
 
     /// `target`: conversation to open on tap, or "" for the call log
     async fn notify(&self, title: &str, body: &str, target: &str) {
-        let hints = HashMap::from([("desktop-entry", Value::from(APP_ID))]);
+        self.notify_with(title, body, target, URGENCY_NORMAL).await;
+    }
+
+    async fn notify_with(&self, title: &str, body: &str, target: &str, urgency: u8) {
+        let hints = HashMap::from([
+            ("desktop-entry", Value::from(APP_ID)),
+            ("urgency", Value::from(urgency)),
+        ]);
         let actions = ["default", self.say("Open", "Aç")];
         let reply = self
             .session
@@ -545,6 +571,16 @@ impl Telephony {
         let waiting = modem::messages(&self.system, modem).await;
         for path in waiting.unwrap_or_default() {
             self.take_message(modem, &path).await;
+        }
+        let channels = alerts::channels(self.config.turkish);
+        match modem::listen_to_channels(&self.system, modem, channels).await {
+            Ok(()) => {
+                let waiting = modem::broadcasts(&self.system, modem).await;
+                for path in waiting.unwrap_or_default() {
+                    self.take_warning(modem, &path).await;
+                }
+            }
+            Err(error) => eprintln!("no emergency warnings from this modem: {error}"),
         }
     }
 
@@ -742,6 +778,71 @@ impl Telephony {
         removed.is_ok()
     }
 
+    async fn take_warning(&self, modem: &OwnedObjectPath, path: &OwnedObjectPath) {
+        let warning = match modem::received_broadcast(&self.system, path).await {
+            Ok(Some(warning)) => warning,
+            Ok(None) => {
+                let mut state = self.state();
+                state.partial.insert(path.clone(), modem.clone());
+                return;
+            }
+            Err(error) => {
+                eprintln!("broadcast not read: {error}");
+                return;
+            }
+        };
+        self.state().partial.remove(path);
+        if let Some(level) = alerts::level(warning.channel) {
+            if self.is_new(&warning) {
+                self.warn(level, warning.text, self.sim_of(modem)).await;
+            }
+        }
+        if let Err(error) = modem::delete_broadcast(&self.system, modem, path).await {
+            eprintln!("broadcast stays on the modem: {error}");
+        }
+    }
+
+    /// The network repeats a warning, and a second SIM card receives it too.
+    fn is_new(&self, warning: &Broadcast) -> bool {
+        let now = now();
+        let shown = &mut self.state().warnings;
+        shown.retain(|_, time| now.saturating_sub(*time) < WARN_AGAIN);
+        shown.insert(warning.clone(), now).is_none()
+    }
+
+    /// Shown first and stored later: a full disk must not hide a warning.
+    async fn warn(&self, level: Level, text: String, sim: String) {
+        let title = match level {
+            Level::National => self.say("Emergency alert", "Acil durum uyarısı"),
+            Level::Danger => self.say("Danger to life", "Hayati uyarı"),
+            Level::Missing => self.say("Missing person alert", "Kayıp kişi uyarısı"),
+        };
+        self.notify_with(title, &text, title, URGENCY_CRITICAL)
+            .await;
+        if self.state().calls.iter().any(Call::for_help) {
+            // Nothing may drown out the call for help
+        } else if level.is_loud() {
+            // The sound theme has no sound for "message-new-cellbroadcast"
+            let hints = HashMap::from([("important", Value::from(true))]);
+            self.feedback_with("alarm-clock-elapsed", WARNING_SOUND, hints)
+                .await;
+        } else {
+            self.feedback("message-new-sms", -1).await;
+        }
+        let message = TextMessage {
+            time: now(),
+            outgoing: false,
+            read: false,
+            number: title.to_string(),
+            text,
+            sim,
+        };
+        if let Err(error) = history::add_message(&self.config.data_dir, &message) {
+            eprintln!("warning not stored: {error}");
+        }
+        self.emit("HistoryChanged", &()).await;
+    }
+
     /// A call that is not listed yet is announced by `CallAdded`.
     async fn refresh_call(&self, path: &OwnedObjectPath) {
         let modem = {
@@ -783,6 +884,11 @@ impl Telephony {
                     self.take_message(&path, &message).await;
                 }
             }
+            (modem::CELL_BROADCAST, "Added") => {
+                if let Ok(warning) = object() {
+                    self.take_warning(&path, &warning).await;
+                }
+            }
             ("org.freedesktop.DBus.Properties", "PropertiesChanged") => {
                 let changed = body
                     .deserialize::<(String, HashMap<String, Value<'_>>, Vec<String>)>()
@@ -795,6 +901,12 @@ impl Telephony {
                         let owner = self.state().partial.get(&path).cloned();
                         if let Some(modem) = owner {
                             self.take_message(&modem, &path).await;
+                        }
+                    }
+                    modem::CBM => {
+                        let owner = self.state().partial.get(&path).cloned();
+                        if let Some(modem) = owner {
+                            self.take_warning(&modem, &path).await;
                         }
                     }
                     modem::MODEM | modem::MODEM_3GPP => {

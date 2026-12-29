@@ -10,6 +10,8 @@ pub const MODEM: &str = "org.freedesktop.ModemManager1.Modem";
 pub const MODEM_3GPP: &str = "org.freedesktop.ModemManager1.Modem.Modem3gpp";
 pub const VOICE: &str = "org.freedesktop.ModemManager1.Modem.Voice";
 pub const MESSAGING: &str = "org.freedesktop.ModemManager1.Modem.Messaging";
+pub const CELL_BROADCAST: &str = "org.freedesktop.ModemManager1.Modem.CellBroadcast";
+pub const CBM: &str = "org.freedesktop.ModemManager1.Cbm";
 pub const CALL: &str = "org.freedesktop.ModemManager1.Call";
 pub const SMS: &str = "org.freedesktop.ModemManager1.Sms";
 const USSD: &str = "org.freedesktop.ModemManager1.Modem.Modem3gpp.Ussd";
@@ -29,6 +31,8 @@ pub const LOCK_PUK: u32 = 4;
 const LOCK_PUK2: u32 = 5;
 /// MMSmsState
 const SMS_RECEIVED: u32 = 3;
+/// MMCbmState
+const CBM_RECEIVED: u32 = 2;
 
 type Properties = HashMap<String, OwnedValue>;
 type Objects = HashMap<OwnedObjectPath, HashMap<String, Properties>>;
@@ -412,6 +416,72 @@ pub async fn delete_message(
     path: &OwnedObjectPath,
 ) -> Result<()> {
     call(bus, modem, MESSAGING, "Delete", &(path,))
+        .await
+        .map(drop)
+}
+
+/// A warning that the network broadcasts. It is repeated with the same numbers for as long
+/// as it is valid.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Broadcast {
+    pub channel: u32,
+    pub code: u32,
+    pub update: u32,
+    pub text: String,
+}
+
+/// Fails when the modem cannot receive broadcasts.
+pub async fn listen_to_channels(
+    bus: &Connection,
+    modem: &OwnedObjectPath,
+    wanted: &[(u32, u32)],
+) -> Result<()> {
+    let facts = properties(bus, modem, CELL_BROADCAST).await?;
+    let current: Vec<(u32, u32)> = facts
+        .get("Channels")
+        .and_then(|value| value.try_clone().ok()?.try_into().ok())
+        .unwrap_or_default();
+    let heard = |(first, last): &(u32, u32)| {
+        let mut ranges = current.iter();
+        ranges.any(|(from, to)| from <= first && last <= to)
+    };
+    if wanted.iter().all(heard) {
+        return Ok(());
+    }
+    call(bus, modem, CELL_BROADCAST, "SetChannels", &(wanted,))
+        .await
+        .map(drop)
+}
+
+pub async fn broadcasts(bus: &Connection, modem: &OwnedObjectPath) -> Result<Vec<OwnedObjectPath>> {
+    call(bus, modem, CELL_BROADCAST, "List", &())
+        .await?
+        .body()
+        .deserialize()
+}
+
+/// `None` while parts are missing.
+pub async fn received_broadcast(
+    bus: &Connection,
+    path: &OwnedObjectPath,
+) -> Result<Option<Broadcast>> {
+    let facts = properties(bus, path, CBM).await?;
+    Ok(
+        (unsigned(&facts, "State") == CBM_RECEIVED).then(|| Broadcast {
+            channel: unsigned(&facts, "Channel"),
+            code: unsigned(&facts, "MessageCode"),
+            update: unsigned(&facts, "Update"),
+            text: text(&facts, "Text"),
+        }),
+    )
+}
+
+pub async fn delete_broadcast(
+    bus: &Connection,
+    modem: &OwnedObjectPath,
+    path: &OwnedObjectPath,
+) -> Result<()> {
+    call(bus, modem, CELL_BROADCAST, "Delete", &(path,))
         .await
         .map(drop)
 }
