@@ -116,9 +116,6 @@ msgstr "İlaçlar"
 msgid "Memory"
 msgstr "Bellek"
 
-msgid "Model"
-msgstr "Cihaz modeli"
-
 msgid "New PIN"
 msgstr "Yeni PIN"
 
@@ -193,9 +190,6 @@ msgstr "Bu telefonda sistem dosyaları değiştirilebilir durumda."
 
 msgid "System files"
 msgstr "Sistem dosyaları"
-
-msgid "System"
-msgstr "Sistem"
 
 msgid "The current PIN is wrong."
 msgstr "Mevcut PIN yanlış."
