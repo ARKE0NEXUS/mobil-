@@ -14,7 +14,7 @@ aracıdır: hangi yazılımın hangi sürümle ve nasıl derleneceğine `taban/`
 | T1 | Konsol tabanı: çekirdek, systemd, salt okunur kök, `/data`, güvenlik duvarı | derleme ve QEMU testi `Taban` iş akışında |
 | T2 | Grafik: Mesa, Qt 6 (QML yok), `phoc`, `pardusm-kabuk` | tarifler yazıldı, derlenmedi |
 | T3 | Ağ ve telefon: NetworkManager, ModemManager, BlueZ, PipeWire, ekran klavyesi | tarifler yazıldı, derlenmedi |
-| T4 | Uygulamalar: Sistem Merkezi ve Hoş Geldiniz (Rust + Slint) yazıldı; telefon, mesajlar, tarayıcı, Flatpak başlamadı | sürüyor |
+| T4 | Uygulamalar: Sistem Merkezi, Hoş Geldiniz, Telefon ve Mesajlar (Rust + Slint) yazıldı; gerçek modemle denenmedi; tarayıcı, Flatpak başlamadı | sürüyor |
 | T5 | A/B imaj güncelleme, `dm-verity`, imzalı açılış, şifreli `/data` | başlamadı |
 | T6 | Gerçek cihazlar: `amd64-uefi`, Snapdragon 845 | başlamadı |
 
@@ -30,7 +30,8 @@ yana durur; eski yol yeni taban aynı testleri geçince kaldırılır.
   bölümü yokken açılış. `IMAGE=mobil-image-shell` ile servisler de denetlenir.
 - `taban/qemu-kabuk-test.sh` — kilit ekranı, yanlış PIN, doğru PIN, ana ekran görüntüleri.
 - `uygulamalar/mobil/` — kendi uygulamalarımız: `core` (saf mantık), `settingsd` (PIN, güvenlik duvarı ve fabrika
-  ayarı için ayrıcalıklı servis), `center` (Slint arayüzü). Bağımlılık listesi `scripts/update-crates.sh` ile üretilir.
+  ayarı için ayrıcalıklı servis), `telephonyd` (arama ve mesaj servisi), `kit` (ortak arayüz parçaları), `center` ve `phone`
+  (Slint arayüzleri). Bağımlılık listesi `scripts/update-crates.sh` ile üretilir.
 
 Yeni tabanın ayar, güç, operatör ve güvenlik duvarı dosyaları `mobil-*` adıyla kendi tariflerinin içindedir; `paketler/`
 altındaki eski paketlere bağlı değildir. Kabuğun kaynak dizini ve ikilisi şimdilik `pardusm-kabuk` adını taşır; eski
@@ -40,6 +41,18 @@ taban kaldırılırken yeniden adlandırılacak.
 
 Arayüzler kök yetkisi almaz. `mobil-settingsd` sistem veri yolunda dinler, her değişiklikte **mevcut PIN'i** ister,
 kullanıcıyı veri yolundan öğrenir ve beşinci yanlış denemeden sonra bekleme süresini ikiye katlar (30 saniye – 1 saat).
+
+## Telefon ve mesajlar
+
+`mobil-telephonyd` kullanıcının oturumunda sürekli çalışır ve ModemManager ile konuşan tek bileşendir. Telefon ve
+Mesajlar uygulaması ile kilit ekranı ona oturum veri yolundan (`io.github.arke0nexus.mobil.Telephony`) bağlanır; bu
+yüzden uygulama kapalıyken de arama ve mesaj gelir, telefon kilitliyken arama yanıtlanır ve 112 aranır.
+
+- Modem yetkisi yalnızca arama, mesaj, ağ kodu ve SIM PIN içindir (`50-mobil-telephony.rules`).
+- Gelen mesaj önce diske yazılır, sonra modemden silinir. Kayıtlar kullanıcının ev dizininde düz metindir.
+- `telephonyd/tests/fake_modem.rs` sahte bir ModemManager ile servisi uçtan uca sınar; gerçek modem gerektirmez.
+- **Eksikler:** arama sesinin yönlendirilmesi, hoparlör ve sessiz düğmeleri, ikinci aramayı bekletme, MMS, çift SIM.
+  Ses yönlendirme cihaza bağlıdır ve T6'da ele alınacaktır.
 
 ## Disk düzeni
 
