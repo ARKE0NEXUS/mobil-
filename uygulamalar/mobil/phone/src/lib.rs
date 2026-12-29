@@ -468,16 +468,54 @@ fn run_action<T: Send + 'static>(
     });
 }
 
+/// Sends a network code, or an answer to the operator's menu, and shows what comes back.
+fn ask_operator(app: &Weak<AppWindow>, method: &'static str, text: String, sim: String) {
+    let Some(window) = app.upgrade() else { return };
+    let backend = window.global::<Backend>();
+    backend.set_code_running(true);
+    backend.set_code_sim(sim.as_str().into());
+    run_action(
+        app,
+        Notice::CodeFailed,
+        move || Ok(bus::ask_operator(method, &text, &sim)),
+        |app, outcome| {
+            let backend = app.global::<Backend>();
+            if !backend.get_code_running() {
+                // Closed in the meantime
+                return;
+            }
+            backend.set_code_running(false);
+            let (reply, waits) = outcome.unwrap_or_else(|error| {
+                show_error(app, &error, Notice::CodeFailed);
+                Default::default()
+            });
+            backend.set_code_waits(waits);
+            backend.set_code_reply(reply.into());
+        },
+    );
+}
+
+fn close_code(app: &AppWindow) {
+    let backend = app.global::<Backend>();
+    let open = backend.get_code_running() || backend.get_code_waits();
+    backend.set_code_running(false);
+    backend.set_code_waits(false);
+    backend.set_code_reply(SharedString::default());
+    if open {
+        let sim = backend.get_code_sim();
+        std::thread::spawn(move || {
+            if let Err(error) = bus::call("CancelCode", &(sim.as_str(),)) {
+                eprintln!("mobil-phone: code not cancelled: {error:?}");
+            }
+        });
+    }
+}
+
 fn dial(app: &Weak<AppWindow>, number: String) {
     let Some(window) = app.upgrade() else { return };
     let sim = window.global::<Backend>().get_call_sim().to_string();
     if let Some(Dial::Ussd(code)) = phone::dial_target(&number) {
-        run_action(
-            app,
-            Notice::CodeFailed,
-            move || bus::run_code(&code, &sim),
-            |app, reply| app.global::<Backend>().set_code_reply(reply.into()),
-        );
+        ask_operator(app, "RunCode", code, sim);
         return;
     }
     // The service opens the call window
@@ -712,6 +750,18 @@ fn connect_calls(app: &AppWindow, turkish: bool) {
     });
     let weak = app.as_weak();
     backend.on_dial(move |number| dial(&weak, number.into()));
+    let weak = app.as_weak();
+    backend.on_answer_code(move |text| {
+        let Some(app) = weak.upgrade() else { return };
+        let sim = app.global::<Backend>().get_code_sim();
+        ask_operator(&weak, "AnswerCode", text.into(), sim.into());
+    });
+    let weak = app.as_weak();
+    backend.on_close_code(move || {
+        if let Some(app) = weak.upgrade() {
+            close_code(&app);
+        }
+    });
     let weak = app.as_weak();
     backend.on_answer(move || {
         run_action(

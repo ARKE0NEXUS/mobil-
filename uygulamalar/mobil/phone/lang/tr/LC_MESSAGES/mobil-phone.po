@@ -266,6 +266,9 @@ msgstr "Aramayı mesajla reddetmek için"
 msgid "You hear when someone else calls during a call."
 msgstr "Görüşürken başka biri ararsa duyarsınız."
 
+msgid "Your answer"
+msgstr "Yanıtınız"
+
 msgid "{} characters at most"
 msgstr "En çok {} karakter"
 

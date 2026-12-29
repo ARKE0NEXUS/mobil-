@@ -82,7 +82,7 @@ component KeypadView inherits Rectangle {
             }
         }
     }
-    if Backend.code-reply != "": Rectangle {
+    if Backend.code-reply != "" || Backend.code-running: Rectangle {
         background: Theme.background.with-alpha(0.85);
         TouchArea { }
         Card {
@@ -91,8 +91,31 @@ component KeypadView inherits Rectangle {
             VerticalLayout {
                 padding: 18px;
                 spacing: 16px;
-                Paragraph { text: Backend.code-reply; color: Theme.text; }
-                PillButton { text: @tr("Close"); clicked => { Backend.code-reply = ""; } }
+                Paragraph {
+                    text: Backend.code-running ? @tr("Asking the operator...") : Backend.code-reply;
+                    color: Theme.text;
+                }
+                if Backend.code-waits && !Backend.code-running: HorizontalLayout {
+                    spacing: 10px;
+                    answer := Field {
+                        horizontal-stretch: 1;
+                        label: @tr("Your answer");
+                        accepted => { if (self.text != "") { Backend.answer-code(self.text); } }
+                    }
+                    VerticalLayout {
+                        alignment: end;
+                        PillButton {
+                            text: @tr("Send");
+                            enabled: answer.text != "";
+                            clicked => { Backend.answer-code(answer.text); }
+                        }
+                    }
+                }
+                PillButton {
+                    text: @tr("Close");
+                    primary: !Backend.code-waits && !Backend.code-running;
+                    clicked => { Backend.close-code(); }
+                }
             }
         }
     }

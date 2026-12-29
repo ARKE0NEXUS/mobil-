@@ -60,6 +60,8 @@ yüzden uygulama kapalıyken de arama ve mesaj gelir, telefon kilitliyken arama 
   numaralar ayrıca engellenir. Engellenen arama çalmadan reddedilir ve son aramalarda "Engellendi" olarak görünür. Mesaj
   silinmez: sessizce saklanır, konuşma engel kalkana kadar gizlenir. Rehberdeki kişiler başlangıç kuralından etkilenmez.
   Acil numaralar engellenemez; acil aramadan sonraki 48 saat kimse engellenmez, çünkü ekipler geri arayabilir.
+- **Operatör kodları:** `*123#` gibi kodlar `RunCode` ile çalışır. Yanıt bir menüyse `AnswerCode` seçimi gönderir, `CancelCode`
+  oturumu kapatır; açık kalmış menü sonraki kodu engellemez.
 - **Arama bekletme hizmeti:** ayarı operatör tutar; `CallWaiting`/`SetCallWaiting` her SIM için ağa sorar ve değiştirir.
   Operatör yanıt vermezse anahtar kapalı görünmez, "yanıt vermedi" yazar.
 - **Hazır mesajlar:** Telefon › Son aramalar › Arama ayarları'nda dört ret mesajı değiştirilebilir (en çok 100 karakter,

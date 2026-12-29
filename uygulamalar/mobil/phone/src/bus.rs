@@ -135,8 +135,13 @@ mod platform {
             .map_err(explain)
     }
 
-    pub fn run_code(code: &str, sim: &str) -> Result<String, ServiceError> {
-        call("RunCode", &(code, sim))?
+    /// `RunCode` or `AnswerCode`: the operator's text, and whether it waits for an answer
+    pub fn ask_operator(
+        method: &str,
+        text: &str,
+        sim: &str,
+    ) -> Result<(String, bool), ServiceError> {
+        call(method, &(text, sim))?
             .body()
             .deserialize()
             .map_err(explain)
@@ -186,7 +191,11 @@ mod platform {
     pub fn call_waiting(_sim: &str) -> Result<bool, ServiceError> {
         Err(ServiceError::Unavailable)
     }
-    pub fn run_code(_code: &str, _sim: &str) -> Result<String, ServiceError> {
+    pub fn ask_operator(
+        _method: &str,
+        _text: &str,
+        _sim: &str,
+    ) -> Result<(String, bool), ServiceError> {
         Err(ServiceError::Unavailable)
     }
     pub fn listen(_handle: impl FnMut(Event)) -> Result<(), ServiceError> {
@@ -194,7 +203,7 @@ mod platform {
     }
 }
 
-pub use platform::{call, call_waiting, current_call, listen, other_call, run_code, sims};
+pub use platform::{ask_operator, call, call_waiting, current_call, listen, other_call, sims};
 
 #[cfg(test)]
 mod tests {

@@ -288,6 +288,13 @@ fn every_page_renders() {
     backend.set_notice(Notice::None);
     backend.set_code_reply("Kalan kullanımınız: 5 GB, 200 dakika.".into());
     capture(&app, "tr-phone-code");
+    backend.set_code_reply("1 Kalan kullanım\n2 Paketler\n3 Fatura\n0 Geri".into());
+    backend.set_code_waits(true);
+    capture(&app, "tr-phone-code-menu");
+    backend.set_code_running(true);
+    capture(&app, "tr-phone-code-running");
+    backend.set_code_running(false);
+    backend.set_code_waits(false);
     backend.set_code_reply("".into());
 
     let mut locked = two_sims();

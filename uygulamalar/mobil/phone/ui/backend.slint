@@ -140,9 +140,15 @@ export global Backend {
     in property <bool> busy;
     in-out property <Notice> notice;
     in-out property <string> code-reply;
+    /// The reply is a menu that waits for an answer
+    in-out property <bool> code-waits;
+    in-out property <bool> code-running;
+    in-out property <string> code-sim;
 
     callback dial(number: string);
     callback answer();
+    callback answer-code(text: string);
+    callback close-code();
     callback hang-up();
     callback decline-with(text: string);
     callback ask-call-waiting();
