@@ -21,8 +21,19 @@ expect() {
     exit 1
 }
 
-adb install -r home/build/outputs/apk/debug/home-debug.apk
-adb install -r center/build/outputs/apk/debug/center-debug.apk
+# Right after the first start Android is still busy and may drop an installation
+install() {
+    for _ in 1 2 3 4 5 6; do
+        adb install -r "$1" && return
+        echo "installing again: $1"
+        sleep 15
+    done
+    adb logcat -d -b crash | tail -40
+    echo "[FAIL] $1 could not be installed"
+    exit 1
+}
+install home/build/outputs/apk/debug/home-debug.apk
+install center/build/outputs/apk/debug/center-debug.apk
 adb logcat -c
 
 adb shell cmd package set-home-activity "$home/.HomeActivity"

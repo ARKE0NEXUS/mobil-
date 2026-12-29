@@ -30,4 +30,4 @@ JDK 21, Android SDK 36 ve Gradle 8.14.3 ile:
 
     gradle assembleDebug testDebugUnitTest lintDebug
 
-Ekran resimleri `build/screens` klasörüne yazılır.
+Ekran resimleri her modülün `build/screens` klasörüne yazılır.

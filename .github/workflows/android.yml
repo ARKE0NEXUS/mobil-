@@ -64,7 +64,7 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: android-ekranlari
-          path: android/build/screens/
+          path: android/*/build/screens/*.png
           retention-days: 14
 
   ac:

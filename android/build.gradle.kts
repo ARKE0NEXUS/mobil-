@@ -16,8 +16,11 @@ subprojects {
         }
     }
     tasks.withType<Test>().configureEach {
-        // Where the tests leave the pictures of the screens
-        systemProperty("screens", rootProject.layout.buildDirectory.dir("screens").get().asFile.path)
+        // Where the tests leave the pictures of the screens; named as a result, so that they
+        // come back too when Gradle does not need to run the tests again
+        val screens = layout.buildDirectory.dir("screens")
+        outputs.dir(screens)
+        systemProperty("screens", screens.get().asFile.path)
         systemProperty("robolectric.pixelCopyRenderMode", "hardware")
         systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
         systemProperty("robolectric.dependency.repo.id", "maven-central-mirror")
