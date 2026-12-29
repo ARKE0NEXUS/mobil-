@@ -110,7 +110,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates g++ cmake make pkgconf \
             gcc qt6-base-dev qt6-wayland-dev liblayershellqtinterface-dev libwayland-dev libpam0g-dev clang-tidy binutils \
-            desktop-file-utils libxml2-utils
+            desktop-file-utils libxml2-utils dbus fonts-dejavu-core
       - name: Derle (uyarılar hata sayılır)
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON \
@@ -118,6 +118,16 @@ jobs:
           cmake --build build -j"$(nproc)"
       - name: Birim testleri
         run: ctest --test-dir build --output-on-failure
+      - name: Sahte telefon servisiyle arayüz testi ve kilit ekranı görüntüleri
+        run: |
+          mkdir ekranlar
+          QT_QPA_PLATFORM=offscreen SHELL_SCREENSHOTS="$PWD/ekranlar" dbus-run-session -- build/ui-tests
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: kabuk-ekranlari
+          path: uygulamalar/pardusm-kabuk/ekranlar/
+          retention-days: 14
       - name: QML / Qt Quick bağımlılığı yok
         run: |
           readelf -d build/pardusm-kabuk | grep NEEDED

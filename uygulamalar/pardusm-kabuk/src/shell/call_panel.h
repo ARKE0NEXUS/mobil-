@@ -1,11 +1,12 @@
-// Call card on the lock screen: answer, decline or end a call without unlocking,
-// and place emergency calls. Everything goes through the telephony service.
+// Call card on the lock screen: answer, decline (also with a ready message) or end a call
+// without unlocking, and place emergency calls. Everything goes through the telephony service.
 #pragma once
 
 #include <QFrame>
 
 class QLabel;
 class QPushButton;
+class QWidget;
 
 class CallPanel : public QFrame
 {
@@ -29,7 +30,7 @@ public Q_SLOTS:
 
 private:
     void ask_current_call();
-    void send(const QString &method);
+    void send(const QString &method, const QList<QVariant> &arguments = {});
     void update_lines();
 
     QLabel *name_label_ = nullptr;
@@ -38,7 +39,11 @@ private:
     QPushButton *answer_button_ = nullptr;
     QPushButton *end_button_ = nullptr;
     QPushButton *unlock_button_ = nullptr;
+    QPushButton *message_button_ = nullptr;
+    QWidget *messages_ = nullptr;
     bool has_call_ = false;
     bool rings_ = false;
     bool compact_ = false;
+    // The ready messages are shown instead of the buttons
+    bool choosing_ = false;
 };

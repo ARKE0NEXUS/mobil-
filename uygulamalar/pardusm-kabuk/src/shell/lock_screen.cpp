@@ -15,6 +15,7 @@
 #include "shell/camera_panel.h"
 #include "shell/call_panel.h"
 #include "shell/emergency_panel.h"
+#include "shell/sim_panel.h"
 
 #include <QCloseEvent>
 #include <QCoreApplication>
@@ -34,6 +35,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cstring>
 #include <strings.h>
 #include <thread>
 
@@ -142,8 +144,10 @@ void KeypadButton::paintEvent(QPaintEvent *)
     painter.translate(-center);
 
     const QRectF bounds = QRectF(rect()).adjusted(2, 2, -2, -2);
-    const bool is_confirm = (glyph_path_ == shell::layout::CONFIRM_GLYPH);
-    const bool is_delete = (glyph_path_ == shell::layout::BACKSPACE_GLYPH);
+    // By content: the same constant has another address in every source file
+    const auto shows = [this](const char *glyph) { return glyph_path_ && std::strcmp(glyph_path_, glyph) == 0; };
+    const bool is_confirm = shows(shell::layout::CONFIRM_GLYPH);
+    const bool is_delete = shows(shell::layout::BACKSPACE_GLYPH);
 
     // Subtle elevation underneath architectural rectangular keycap (no iOS circles!)
     if (isEnabled() && !isDown()) {
@@ -241,7 +245,23 @@ LockScreen::LockScreen(QWidget *parent)
     clock_font.setLetterSpacing(QFont::AbsoluteSpacing, -2.0);
     clock_label_->setFont(clock_font);
 
-    root->addWidget(clock_label_);
+    // A button, not a page that opens by itself: a phone PIN that is being typed must not
+    // end up on the SIM card
+    sim_button_ = new QPushButton(tr("SIM PIN"), this);
+    sim_button_->setAccessibleName(tr("SIM locked: enter the code"));
+    sim_button_->setFocusPolicy(Qt::NoFocus);
+    sim_button_->setMinimumHeight(44);
+    sim_button_->setStyleSheet(shell::theme::danger_pill_style());
+    sim_button_->hide();
+    connect(sim_button_, &QPushButton::clicked, this, [this] {
+        notify_user_activity();
+        set_sim_mode(true);
+    });
+    auto *clock_row = new QHBoxLayout;
+    clock_row->setSpacing(0);
+    clock_row->addWidget(clock_label_, 1);
+    clock_row->addWidget(sim_button_, 0, Qt::AlignBottom);
+    root->addLayout(clock_row);
     root->addSpacing(2);
     root->addWidget(date_label_);
     root->addStretch(1);
@@ -313,7 +333,6 @@ LockScreen::LockScreen(QWidget *parent)
     pad_row->addWidget(keypad_widget_);
     pad_row->addStretch(1);
     root->addLayout(pad_row);
-    root->addSpacing(18);
 
     emergency_panel_ = new EmergencyPanel(this);
     emergency_panel_->hide();
@@ -324,14 +343,28 @@ LockScreen::LockScreen(QWidget *parent)
     emg_row->addStretch(1);
     root->addLayout(emg_row);
 
+    // Up to their maximum width these cards use the whole width of a phone
+    constexpr int CARD_STRETCH = 1000;
     call_panel_ = new CallPanel(this);
     call_panel_->hide();
     connect(call_panel_, &CallPanel::call_changed, this, &LockScreen::set_call_mode);
     auto *call_row = new QHBoxLayout;
     call_row->addStretch(1);
-    call_row->addWidget(call_panel_, 1);
+    call_row->addWidget(call_panel_, CARD_STRETCH);
     call_row->addStretch(1);
     root->addLayout(call_row);
+
+    sim_panel_ = new SimPanel(this);
+    sim_panel_->hide();
+    connect(sim_panel_, &SimPanel::close_requested, this, [this] { set_sim_mode(false); });
+    connect(sim_panel_, &SimPanel::sims_changed, this, &LockScreen::update_panels);
+    for (KeypadButton *key : sim_panel_->findChildren<KeypadButton *>())
+        connect(key, &QAbstractButton::clicked, this, &LockScreen::notify_user_activity);
+    auto *sim_row = new QHBoxLayout;
+    sim_row->addStretch(1);
+    sim_row->addWidget(sim_panel_, CARD_STRETCH);
+    sim_row->addStretch(1);
+    root->addLayout(sim_row);
 
     camera_panel_ = new CameraPanel(true, this);
     camera_panel_->setMaximumWidth(460);
@@ -342,6 +375,7 @@ LockScreen::LockScreen(QWidget *parent)
     cam_row->addWidget(camera_panel_, 1);
     cam_row->addStretch(1);
     root->addLayout(cam_row);
+    root->addSpacing(18);
 
     auto *bottom_row = new QHBoxLayout;
     bottom_row->setContentsMargins(10, 0, 10, 0);
@@ -581,6 +615,7 @@ void LockScreen::lock_now()
     idle_timer_.start();
     set_camera_mode(false);
     set_emergency_mode(false);
+    set_sim_mode(false);
     set_password_mode(false);
     set_inputs_enabled(penalty_sec_ == 0);
     if (penalty_sec_ == 0)
@@ -589,6 +624,7 @@ void LockScreen::lock_now()
     raise();
     activateWindow();
     setFocus();
+    sim_panel_->refresh();
     if (system_controls_)
         system_controls_->set_osk_visible(false);
     update_locked_hint(true);
@@ -617,6 +653,7 @@ void LockScreen::unlock()
     shell::lock::clear_file(state_path_);
     set_inputs_enabled(true);
     scrub_buffers();
+    set_sim_mode(false);
     static_cast<PinDotsIndicator *>(pin_dots_)->set_state(0, 0.0);
     hide();
     update_locked_hint(false);
@@ -750,8 +787,23 @@ void LockScreen::set_emergency_mode(bool active)
     emergency_active_ = active;
     if (active) {
         camera_active_ = false;
+        set_sim_mode(false);
         emergency_panel_->refresh();
     }
+    update_panels();
+}
+
+void LockScreen::set_sim_mode(bool active)
+{
+    sim_active_ = active && sim_panel_->has_locked_sim();
+    if (sim_active_) {
+        emergency_active_ = false;
+        camera_active_ = false;
+        // The typed codes belong to different locks
+        scrub_buffers();
+        static_cast<PinDotsIndicator *>(pin_dots_)->set_state(0, 0.0);
+    }
+    sim_panel_->reset();
     update_panels();
 }
 
@@ -760,6 +812,7 @@ void LockScreen::set_camera_mode(bool active)
     camera_active_ = active;
     if (active) {
         emergency_active_ = false;
+        set_sim_mode(false);
         camera_panel_->set_locked_mode(true);
     }
     update_panels();
@@ -770,12 +823,13 @@ void LockScreen::set_call_mode(bool active)
     if (active) {
         // The camera must not keep running behind a call; wakes a dimmed screen
         camera_active_ = false;
+        set_sim_mode(false);
         notify_user_activity();
     }
     update_panels();
 }
 
-// One of call card, emergency card, camera or PIN entry is visible; during a call that
+// One of call card, emergency card, camera, SIM code or PIN entry is visible; during a call that
 // was answered, the PIN entry can share the screen with a button that ends the call.
 void LockScreen::update_panels()
 {
@@ -783,11 +837,18 @@ void LockScreen::update_panels()
     const bool covered = call && !call_panel_->is_compact();
     const bool emergency = !covered && emergency_active_;
     const bool camera = !covered && camera_active_;
-    const bool entry = !covered && !emergency && !camera;
+    if (!sim_panel_->has_locked_sim())
+        sim_active_ = false;
+    const bool sim = !covered && !emergency && !camera && sim_active_;
+    const bool entry = !covered && !emergency && !camera && !sim;
     // Hide first, so the layout never has to fit two cards at once
     for (QWidget *panel : {static_cast<QWidget *>(call_panel_), static_cast<QWidget *>(emergency_panel_),
-                           static_cast<QWidget *>(camera_panel_)})
+                           static_cast<QWidget *>(camera_panel_), static_cast<QWidget *>(sim_panel_)})
         panel->hide();
+    // The second keypad needs the room of the clock
+    clock_label_->setVisible(!sim);
+    date_label_->setVisible(!sim);
+    sim_button_->setVisible(entry && sim_panel_->has_locked_sim());
     status_label_->setVisible(entry);
     keypad_widget_->setVisible(entry && !password_mode_);
     pin_dots_->setVisible(entry && !password_mode_);
@@ -795,6 +856,7 @@ void LockScreen::update_panels()
     call_panel_->setVisible(call);
     emergency_panel_->setVisible(emergency);
     camera_panel_->setVisible(camera);
+    sim_panel_->setVisible(sim);
 }
 
 void LockScreen::update_clock()
@@ -834,11 +896,22 @@ void LockScreen::keyPressEvent(QKeyEvent *ev)
             set_emergency_mode(false);
         return;
     }
+    const int k = ev->key();
+    if (sim_active_) {
+        if (k >= Qt::Key_0 && k <= Qt::Key_9)
+            sim_panel_->append_digit(QChar(u'0' + (k - Qt::Key_0)));
+        else if (k == Qt::Key_Backspace)
+            sim_panel_->backspace();
+        else if (k == Qt::Key_Return || k == Qt::Key_Enter)
+            sim_panel_->submit();
+        else if (k == Qt::Key_Escape)
+            set_sim_mode(false);
+        return;
+    }
     if (password_mode_) {
         QWidget::keyPressEvent(ev);
         return;
     }
-    const int k = ev->key();
     if (k >= Qt::Key_0 && k <= Qt::Key_9)
         append_digit(QChar(u'0' + (k - Qt::Key_0)));
     else if (k == Qt::Key_Backspace)

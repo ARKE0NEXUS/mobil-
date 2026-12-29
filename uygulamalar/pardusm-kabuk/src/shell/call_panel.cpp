@@ -11,6 +11,8 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
+#include <algorithm>
+
 namespace {
 
 QLabel *add_line(QVBoxLayout *layout, const QString &style, QWidget *parent)
@@ -28,6 +30,13 @@ QDBusMessage telephony_call(const QString &method)
 {
     return QDBusMessage::createMethodCall(shell::dbus::TELEPHONY_SERVICE, shell::dbus::TELEPHONY_PATH,
                                           shell::dbus::TELEPHONY_SERVICE, method);
+}
+
+// Hidden callers, emergency services and short numbers cannot receive a message.
+bool can_receive_message(const QString &number)
+{
+    constexpr int SHORTEST = 7;
+    return std::count_if(number.begin(), number.end(), [](QChar c) { return c.isDigit(); }) >= SHORTEST;
 }
 
 }  // namespace
@@ -62,6 +71,38 @@ CallPanel::CallPanel(QWidget *parent) : QFrame(parent)
     row->addWidget(end_button_, 1);
     row->addWidget(answer_button_, 1);
     layout->addLayout(row);
+
+    const auto add_button = [this](const QString &text, QWidget *owner, QVBoxLayout *column) {
+        auto *button = new QPushButton(text, owner);
+        button->setAccessibleName(text);
+        button->setFocusPolicy(Qt::NoFocus);
+        button->setMinimumHeight(48);
+        button->setStyleSheet(shell::theme::secondary_button_style());
+        column->addWidget(button);
+        return button;
+    };
+    const auto choose = [this](bool on) {
+        choosing_ = on;
+        update_lines();
+    };
+    message_button_ = add_button(tr("Decline with a message"), this, layout);
+    connect(message_button_, &QPushButton::clicked, this, [choose] { choose(true); });
+
+    messages_ = new QWidget(this);
+    auto *messages = new QVBoxLayout(messages_);
+    messages->setContentsMargins(0, 0, 0, 0);
+    messages->setSpacing(6);
+    for (const QString &text : {tr("I can't talk now. I'll call back."), tr("I'm on my way."),
+                                tr("I'm in a meeting."), tr("Please send me a message.")}) {
+        connect(add_button(text, messages_, messages), &QPushButton::clicked, this, [this, choose, text] {
+            choose(false);
+            send(QStringLiteral("DeclineWith"), {text});
+        });
+    }
+    auto *back_button = add_button(tr("Back"), messages_, messages);
+    back_button->setStyleSheet(shell::theme::action_button_style(14));
+    connect(back_button, &QPushButton::clicked, this, [choose] { choose(false); });
+    layout->addWidget(messages_);
 
     unlock_button_ = new QPushButton(tr("Unlock phone"), this);
     unlock_button_->setAccessibleName(tr("Unlock phone"));
@@ -98,10 +139,11 @@ void CallPanel::ask_current_call()
     });
 }
 
-void CallPanel::send(const QString &method)
+void CallPanel::send(const QString &method, const QList<QVariant> &arguments)
 {
-    auto *watcher =
-        new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(telephony_call(method)), this);
+    QDBusMessage msg = telephony_call(method);
+    msg.setArguments(arguments);
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(msg), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [method](QDBusPendingCallWatcher *self) {
         if (self->isError())
             shell::log_line(QStringLiteral("PARDUSM-LOCK %1 failed: %2").arg(method, self->error().message()));
@@ -118,6 +160,8 @@ void CallPanel::show_call(const QString &state, const QString &number, const QSt
     rings_ = state == QLatin1String("incoming");
     if (rings_ || !has_call_)
         compact_ = false;
+    if (!rings_ || number != number_label_->text())
+        choosing_ = false;
     if (has_call_) {
         state_label_->setText(rings_                                    ? tr("Incoming call")
                               : state == QLatin1String("active")   ? tr("In call")
@@ -141,6 +185,14 @@ void CallPanel::update_lines()
     name_label_->setVisible(!compact_);
     number_label_->setVisible(!compact_ && !number_label_->text().isEmpty()
                               && number_label_->text() != name_label_->text());
-    answer_button_->setVisible(rings_);
+    // Hide first, so the card never has to fit both
+    if (choosing_) {
+        for (QWidget *button : {end_button_, answer_button_, message_button_})
+            button->hide();
+    }
+    messages_->setVisible(choosing_);
+    end_button_->setVisible(!choosing_);
+    answer_button_->setVisible(rings_ && !choosing_);
+    message_button_->setVisible(rings_ && !choosing_ && can_receive_message(number_label_->text()));
     unlock_button_->setVisible(!compact_ && !rings_);
 }

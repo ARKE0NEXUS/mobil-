@@ -1,6 +1,6 @@
 // Lock screen overlay surface (--lock): PAM password/PIN check off the UI thread,
 // exponential persistent brute-force lockout, hardware power-key & logind integration,
-// idle auto-dim on lock screen, Emergency (112) medical card access, and calls.
+// idle auto-dim on lock screen, Emergency (112) medical card access, calls, and SIM PIN.
 #pragma once
 
 #include "core/idle_manager.h"
@@ -27,6 +27,7 @@ class QDBusPendingCallWatcher;
 class QLabel;
 class QLineEdit;
 class QPushButton;
+class SimPanel;
 class SystemControls;
 
 // Circular keypad button compressing with spring animation on press.
@@ -65,8 +66,10 @@ public:
     void set_emergency_mode(bool active);
     void set_camera_mode(bool active);
     void set_call_mode(bool active);
+    void set_sim_mode(bool active);
     bool is_emergency_active() const { return emergency_active_; }
     bool is_camera_active() const { return camera_active_; }
+    bool is_sim_active() const { return sim_active_; }
 
 public Q_SLOTS:
     // Preserved D-Bus slot/signal signatures for logind & IPC compatibility.
@@ -120,6 +123,7 @@ private:
     bool password_mode_ = false;
     bool emergency_active_ = false;
     bool camera_active_ = false;
+    bool sim_active_ = false;
     bool dimmed_by_idle_ = false;
     int pre_dim_brightness_ = 50;
     int failure_count_ = 0;
@@ -139,6 +143,8 @@ private:
     CallPanel *call_panel_ = nullptr;
     EmergencyPanel *emergency_panel_ = nullptr;
     CameraPanel *camera_panel_ = nullptr;
+    SimPanel *sim_panel_ = nullptr;
+    QPushButton *sim_button_ = nullptr;
     QPushButton *emergency_button_ = nullptr;
     QPushButton *camera_quick_btn_ = nullptr;
     PowerKeyListener *power_key_ = nullptr;

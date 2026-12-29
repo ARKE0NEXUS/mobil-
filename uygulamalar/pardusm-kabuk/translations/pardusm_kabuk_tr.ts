@@ -61,6 +61,14 @@
         <translation>Mobil İşletim Sistemi kilit ekranı</translation>
     </message>
     <message>
+        <source>SIM PIN</source>
+        <translation>SIM kilitli</translation>
+    </message>
+    <message>
+        <source>SIM locked: enter the code</source>
+        <translation>SIM kilitli: kodu gir</translation>
+    </message>
+    <message>
         <source>Password</source>
         <translation>Parola</translation>
     </message>
@@ -179,6 +187,89 @@ Kilidi açtıktan sonra Sistem Merkezi'ndeki acil durum kartını doldurun.</tra
     </message>
 </context>
 <context>
+    <name>SimPanel</name>
+    <message>
+        <source>Key %1</source>
+        <translation>Tuş %1</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Sil</translation>
+    </message>
+    <message>
+        <source>Confirm</source>
+        <translation>Onayla</translation>
+    </message>
+    <message>
+        <source>Back to lock screen</source>
+        <translation>Kilit ekranına dön</translation>
+    </message>
+    <message>
+        <source>The PUK code has 8 digits.</source>
+        <translation>PUK kodu 8 hanelidir.</translation>
+    </message>
+    <message>
+        <source>A SIM PIN has 4 to 8 digits.</source>
+        <translation>SIM PIN'i 4-8 hanelidir.</translation>
+    </message>
+    <message>
+        <source>The two PINs are different. Choose a new PIN again.</source>
+        <translation>İki PIN birbirinden farklı. Yeni PIN'i baştan seçin.</translation>
+    </message>
+    <message>
+        <source>The SIM card did not accept this PUK code.</source>
+        <translation>SIM kart bu PUK kodunu kabul etmedi.</translation>
+    </message>
+    <message>
+        <source>The SIM card did not accept this PIN.</source>
+        <translation>SIM kart bu PIN'i kabul etmedi.</translation>
+    </message>
+    <message>
+        <source>PIN of %1</source>
+        <translation>%1 PIN'i</translation>
+    </message>
+    <message>
+        <source>PUK code of %1</source>
+        <translation>%1 PUK kodu</translation>
+    </message>
+    <message>
+        <source>New PIN for %1</source>
+        <translation>%1 için yeni PIN</translation>
+    </message>
+    <message>
+        <source>Repeat the new PIN</source>
+        <translation>Yeni PIN'i yineleyin</translation>
+    </message>
+    <message>
+        <source>Checking…</source>
+        <translation>Denetleniyor…</translation>
+    </message>
+    <message>
+        <source>Your operator gives you this code.</source>
+        <translation>Bu kodu operatörünüz verir.</translation>
+    </message>
+    <message>
+        <source>4 to 8 digits</source>
+        <translation>4-8 hane</translation>
+    </message>
+    <message>
+        <source>Last attempt. After it only the PUK code helps.</source>
+        <translation>Son deneme. Sonra yalnızca PUK kodu açar.</translation>
+    </message>
+    <message>
+        <source>Last attempt. After it the SIM card is unusable.</source>
+        <translation>Son deneme. Sonra SIM kart kullanılamaz.</translation>
+    </message>
+    <message>
+        <source>Attempts left: %1</source>
+        <translation>Kalan deneme: %1</translation>
+    </message>
+    <message>
+        <source>%1 digits entered</source>
+        <translation>%1 hane girildi</translation>
+    </message>
+</context>
+<context>
     <name>CallPanel</name>
     <message>
         <source>Answer</source>
@@ -191,6 +282,30 @@ Kilidi açtıktan sonra Sistem Merkezi'ndeki acil durum kartını doldurun.</tra
     <message>
         <source>Hang up</source>
         <translation>Görüşmeyi bitir</translation>
+    </message>
+    <message>
+        <source>Decline with a message</source>
+        <translation>Mesajla reddet</translation>
+    </message>
+    <message>
+        <source>I can't talk now. I'll call back.</source>
+        <translation>Konuşamıyorum, sonra ararım.</translation>
+    </message>
+    <message>
+        <source>I'm on my way.</source>
+        <translation>Yoldayım.</translation>
+    </message>
+    <message>
+        <source>I'm in a meeting.</source>
+        <translation>Toplantıdayım.</translation>
+    </message>
+    <message>
+        <source>Please send me a message.</source>
+        <translation>Lütfen mesaj yaz.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Geri</translation>
     </message>
     <message>
         <source>Unlock phone</source>

@@ -149,6 +149,13 @@ inline QString call_box_style()
         " border: 1px solid rgba(15,23,42,26); border-radius: 16px; }");
 }
 
+inline QString sim_box_style()
+{
+    return QStringLiteral(
+        "SimPanel { background: rgba(255,255,255,244);"
+        " border: 1px solid rgba(15,23,42,26); border-radius: 16px; }");
+}
+
 inline QString emergency_box_style()
 {
     return QStringLiteral(

@@ -1,6 +1,7 @@
 // Headless (QT_QPA_PLATFORM=offscreen) unit tests for Qt 6 Widgets shell surfaces (GL6.02).
 // Exercises NotificationManager, QuickSettingsDrawer, StatusBar, NavBar, HomeScreen,
 // RecentAppsView, LockScreen, EmergencyPanel, BluetoothPanel, and TsTranslator XML i18n catalog.
+#include "common/dbus_contract.h"
 #include "common/translator.h"
 #include "platform/toplevel_tracker.h"
 #include "platform/bluetooth_manager.h"
@@ -13,9 +14,14 @@
 #include "shell/notification_popup.h"
 #include "shell/quick_settings_drawer.h"
 #include "shell/recent_apps_view.h"
+#include "shell/sim_panel.h"
 #include "shell/status_bar.h"
 
 #include <QApplication>
+#include <QDBusArgument>
+#include <QDBusMetaType>
+#include <QDBusVirtualObject>
+#include <QElapsedTimer>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
@@ -37,6 +43,83 @@ void check_impl(bool cond, const char *expr, int line)
 }
 
 #define CHECK(x) check_impl((x), #x, __LINE__)
+
+// Pictures for people to look at, only when SHELL_SCREENSHOTS names a folder.
+void save_screen(QWidget &widget, const QString &name)
+{
+    const QString folder = qEnvironmentVariable("SHELL_SCREENSHOTS");
+    if (!folder.isEmpty())
+        CHECK(widget.grab().save(folder + QLatin1Char('/') + name + QStringLiteral(".png")));
+}
+
+QPushButton *button_named(const QWidget &owner, const QString &name)
+{
+    for (QPushButton *btn : owner.findChildren<QPushButton *>()) {
+        if (btn->accessibleName() == name)
+            return btn;
+    }
+    return nullptr;
+}
+
+void press(QWidget &widget, const QString &keys)
+{
+    for (const QChar c : keys) {
+        const int key = c == QLatin1Char('\n') ? static_cast<int>(Qt::Key_Return) : static_cast<int>(c.unicode());
+        QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier);
+        QApplication::sendEvent(&widget, &event);
+    }
+}
+
+template <typename Condition> bool wait_until(Condition done)
+{
+    QElapsedTimer clock;
+    clock.start();
+    while (!done() && clock.elapsed() < 5000)
+        QApplication::processEvents(QEventLoop::AllEvents, 20);
+    return done();
+}
+
+struct BusSim {
+    uint lock = 0;
+};
+
+QDBusArgument &operator<<(QDBusArgument &out, const BusSim &sim)
+{
+    out.beginStructure();
+    out << QStringLiteral("8990A") << QStringLiteral("SIM 1") << 1U << QStringLiteral("Test") << true << 2 << 0U
+        << sim.lock << 3U << true << true;
+    out.endStructure();
+    return out;
+}
+
+const QDBusArgument &operator>>(const QDBusArgument &in, BusSim &)
+{
+    return in;
+}
+
+// Stands in for mobil-telephonyd on the session bus.
+class FakeTelephony : public QDBusVirtualObject
+{
+public:
+    uint lock = 2;
+    QStringList log;
+
+    QString introspect(const QString &) const override { return {}; }
+    bool handleMessage(const QDBusMessage &msg, const QDBusConnection &bus) override
+    {
+        if (msg.member() == QLatin1String("Sims"))
+            return bus.send(msg.createReply(QVariant::fromValue(QList<BusSim>{{lock}})));
+        QStringList words{msg.member()};
+        for (const QVariant &argument : msg.arguments())
+            words << argument.toString();
+        log << words.join(QLatin1Char(' '));
+        if (words.value(1) == QLatin1String("0000"))
+            return bus.send(msg.createErrorReply(QStringLiteral("test.Failed"), QStringLiteral("incorrect password")));
+        if (msg.member().contains(QLatin1String("Sim")))
+            lock = 0;
+        return bus.send(msg.createReply());
+    }
+};
 
 void test_notifications_and_drawer()
 {
@@ -255,6 +338,214 @@ void test_lock_screen_call_card()
     CHECK(!card->is_compact());
 }
 
+bool says(const QWidget &owner, const QString &text)
+{
+    for (const QLabel *label : owner.findChildren<QLabel *>()) {
+        if (label->isVisible() && label->text().contains(text))
+            return true;
+    }
+    return false;
+}
+
+void click(const QWidget &owner, const QString &name)
+{
+    QPushButton *button = button_named(owner, name);
+    CHECK(button != nullptr && button->isVisible());
+    if (button)
+        button->click();
+}
+
+bool shows(const QWidget &owner, const QString &name)
+{
+    const QPushButton *button = button_named(owner, name);
+    return button != nullptr && button->isVisible();
+}
+
+// Nothing may be pushed over the edge of the smallest screens.
+bool fits_phone(const QWidget &screen, int height)
+{
+    QApplication::processEvents();
+    const QSize needed = screen.minimumSizeHint();
+    if (needed.width() > 360 || needed.height() > height)
+        std::fprintf(stderr, "  needs %dx%d\n", needed.width(), needed.height());
+    return needed.width() <= 360 && needed.height() <= height;
+}
+
+const QString SIM_BUTTON = QStringLiteral("SIM locked: enter the code");
+
+void test_decline_with_a_message()
+{
+    LockScreen lock;
+    lock.resize(360, 640);
+    lock.lock_now();
+    auto *card = lock.findChild<CallPanel *>();
+    const auto ring = [card](const QString &number) {
+        card->show_call(QStringLiteral("incoming"), number, QStringLiteral("Test"), true, 0, QString());
+    };
+    CHECK(fits_phone(lock, 640));
+    const QString decline = QStringLiteral("Decline with a message");
+    // Hidden callers and emergency services cannot be written to
+    ring(QString());
+    CHECK(!shows(*card, decline));
+    ring(QStringLiteral("112"));
+    CHECK(!shows(*card, decline));
+
+    ring(QStringLiteral("+905550000000"));
+    click(*card, decline);
+    CHECK(!shows(*card, QStringLiteral("Answer")));
+    CHECK(shows(*card, QStringLiteral("I'm on my way.")));
+    CHECK(fits_phone(lock, 640));
+    // The same call is reported again, for example when the network changes
+    ring(QStringLiteral("+905550000000"));
+    CHECK(shows(*card, QStringLiteral("I'm on my way.")));
+    click(*card, QStringLiteral("Back"));
+    CHECK(shows(*card, QStringLiteral("Answer")));
+
+    // Another caller must not get the message
+    click(*card, decline);
+    ring(QStringLiteral("+905550000001"));
+    CHECK(shows(*card, QStringLiteral("Answer")));
+    CHECK(!shows(*card, QStringLiteral("I'm on my way.")));
+}
+
+void test_lock_screen_sim_code()
+{
+    LockScreen lock;
+    lock.resize(360, 720);
+    lock.lock_now();
+    auto *panel = lock.findChild<SimPanel *>();
+    CHECK(!shows(lock, SIM_BUTTON));
+    lock.set_sim_mode(true);
+    CHECK(!lock.is_sim_active());
+
+    panel->show_sims({{QStringLiteral("A"), QStringLiteral("SIM 1"), 4, 10},
+                      {QStringLiteral("B"), QStringLiteral("SIM 2"), 2, 3}});
+    // Only offered: whoever types the phone PIN must not be moved to another keypad
+    CHECK(!lock.is_sim_active());
+    CHECK(fits_phone(lock, 720));
+    click(lock, SIM_BUTTON);
+    CHECK(lock.is_sim_active());
+    CHECK(lock.is_locked());
+    CHECK(says(*panel, QStringLiteral("PIN of SIM 2")));
+    CHECK(says(*panel, QStringLiteral("Attempts left: 3")));
+    press(lock, QStringLiteral("12\n"));
+    CHECK(says(*panel, QStringLiteral("4 to 8 digits")));
+    CHECK(says(*panel, QString(2, QChar(0x2022))));
+
+    lock.findChild<CallPanel *>()->show_call(QStringLiteral("incoming"), QString(), QStringLiteral("Test"), true, 0,
+                                             QString());
+    CHECK(!lock.is_sim_active());
+    lock.findChild<CallPanel *>()->show_call(QStringLiteral("none"), QString(), QString(), false, 0, QString());
+
+    panel->show_sims({{QStringLiteral("A"), QStringLiteral("SIM 1"), 4, 1}});
+    click(lock, SIM_BUTTON);
+    CHECK(says(*panel, QStringLiteral("PUK code of SIM 1")));
+    CHECK(says(*panel, QStringLiteral("unusable")));
+    CHECK(fits_phone(lock, 720));
+    press(lock, QStringLiteral("1234\n"));
+    CHECK(says(*panel, QStringLiteral("has 8 digits")));
+    press(lock, QStringLiteral("56789\n"));
+    CHECK(says(*panel, QStringLiteral("New PIN for SIM 1")));
+    press(lock, QStringLiteral("4321\n"));
+    CHECK(says(*panel, QStringLiteral("Repeat the new PIN")));
+    press(lock, QStringLiteral("1111\n"));
+    CHECK(says(*panel, QStringLiteral("are different")));
+    CHECK(says(*panel, QStringLiteral("New PIN for SIM 1")));
+
+    panel->show_sims({{QStringLiteral("A"), QStringLiteral("SIM 1"), 0, 0}});
+    CHECK(!lock.is_sim_active());
+    CHECK(!shows(lock, SIM_BUTTON));
+    CHECK(lock.is_locked());
+}
+
+void test_lock_screen_talks_to_the_telephony_service()
+{
+    if (!QDBusConnection::sessionBus().isConnected()) {
+        std::printf("  (no session bus: the telephony service is not simulated)\n");
+        return;
+    }
+    qDBusRegisterMetaType<BusSim>();
+    qDBusRegisterMetaType<QList<BusSim>>();
+    FakeTelephony fake;
+    QDBusConnection bus = QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("telephony"));
+    CHECK(bus.registerVirtualObject(shell::dbus::TELEPHONY_PATH, &fake));
+    CHECK(bus.registerService(shell::dbus::TELEPHONY_SERVICE));
+    const auto signal = [&bus](const QString &name, const QVariantList &arguments) {
+        QDBusMessage msg =
+            QDBusMessage::createSignal(shell::dbus::TELEPHONY_PATH, shell::dbus::TELEPHONY_SERVICE, name);
+        msg.setArguments(arguments);
+        CHECK(bus.send(msg));
+    };
+
+    LockScreen lock;
+    lock.resize(360, 720);
+    lock.lock_now();
+    CHECK(wait_until([&lock] { return shows(lock, SIM_BUTTON); }));
+    click(lock, SIM_BUTTON);
+    press(lock, QStringLiteral("0000\n"));
+    CHECK(wait_until([&lock] { return says(lock, QStringLiteral("did not accept this PIN")); }));
+    CHECK(lock.is_sim_active());
+    press(lock, QStringLiteral("1234\n"));
+    CHECK(wait_until([&lock] { return !lock.is_sim_active(); }));
+    CHECK(fake.log.contains(QStringLiteral("UnlockSim 1234 8990A")));
+    CHECK(lock.is_locked());
+
+    fake.lock = 4;
+    signal(QStringLiteral("NetworkChanged"), {});
+    CHECK(wait_until([&lock] { return shows(lock, SIM_BUTTON); }));
+    click(lock, SIM_BUTTON);
+    press(lock, QStringLiteral("12345678\n4321\n4321\n"));
+    CHECK(wait_until([&lock] { return !lock.is_sim_active(); }));
+    CHECK(fake.log.contains(QStringLiteral("ResetSimPin 12345678 4321 8990A")));
+
+    signal(QStringLiteral("CallChanged"),
+           {QStringLiteral("incoming"), QStringLiteral("+905550000000"), QStringLiteral("Test"), true, 0U, QString()});
+    CHECK(wait_until([&lock] { return shows(lock, QStringLiteral("Decline with a message")); }));
+    click(lock, QStringLiteral("Decline with a message"));
+    click(lock, QStringLiteral("I'm on my way."));
+    CHECK(wait_until([&fake] { return fake.log.contains(QStringLiteral("DeclineWith I'm on my way.")); }));
+    QDBusConnection::disconnectFromBus(QStringLiteral("telephony"));
+}
+
+// The narrowest supported phone, in Turkish, whose texts are the longer ones.
+void save_turkish_screens()
+{
+    shell::i18n::TsTranslator turkish;
+    CHECK(turkish.load_ts(QStringLiteral(":/translations/pardusm_kabuk_tr.ts")));
+    QApplication::installTranslator(&turkish);
+    const QByteArray locale = qgetenv("LC_ALL");
+    qputenv("LC_ALL", "tr_TR.UTF-8");
+    for (const int height : {640, 720}) {
+        const QString size = QStringLiteral("-%1").arg(height);
+        LockScreen lock;
+        lock.resize(360, height);
+        lock.lock_now();
+        auto *panel = lock.findChild<SimPanel *>();
+        auto *card = lock.findChild<CallPanel *>();
+        panel->show_sims({{QStringLiteral("A"), QStringLiteral("SIM 1"), 2, 3}});
+        save_screen(lock, QStringLiteral("lock") + size);
+        lock.set_sim_mode(true);
+        press(lock, QStringLiteral("123"));
+        save_screen(lock, QStringLiteral("sim-pin") + size);
+        press(lock, QStringLiteral("\n"));
+        save_screen(lock, QStringLiteral("sim-pin-short") + size);
+        panel->show_sims({{QStringLiteral("A"), QStringLiteral("SIM 1"), 4, 1}});
+        press(lock, QStringLiteral("12345678"));
+        save_screen(lock, QStringLiteral("sim-puk") + size);
+        press(lock, QStringLiteral("\n1234\n4321\n"));
+        CHECK(fits_phone(lock, height));
+        save_screen(lock, QStringLiteral("sim-new-pin") + size);
+        card->show_call(QStringLiteral("incoming"), QStringLiteral("0555 000 00 00"), QStringLiteral("İpek Örnek"),
+                        true, 0, QStringLiteral("SIM 2"));
+        save_screen(lock, QStringLiteral("call") + size);
+        button_named(*card, turkish.translate("CallPanel", "Decline with a message"))->click();
+        CHECK(fits_phone(lock, height));
+        save_screen(lock, QStringLiteral("call-messages") + size);
+    }
+    QApplication::removeTranslator(&turkish);
+    qputenv("LC_ALL", locale);
+}
+
 void test_bluetooth_page()
 {
     // No BlueZ on the test bus: the page must explain why and keep every control labelled.
@@ -347,6 +638,9 @@ int main(int argc, char **argv)
         {"recent_apps_view", test_recent_apps_view},
         {"lock_screen_emergency_panel", test_lock_screen_emergency_panel},
         {"lock_screen_call_card", test_lock_screen_call_card},
+        {"decline_with_a_message", test_decline_with_a_message},
+        {"lock_screen_sim_code", test_lock_screen_sim_code},
+        {"lock_screen_talks_to_the_telephony_service", test_lock_screen_talks_to_the_telephony_service},
         {"turkish_ts_translator", test_turkish_ts_translator},
     };
 
@@ -358,6 +652,8 @@ int main(int argc, char **argv)
         failed += ok ? 0 : 1;
         std::printf("  [%s] %s\n", ok ? "PASS" : "FAIL", sc.name);
     }
+    if (!qEnvironmentVariableIsEmpty("SHELL_SCREENSHOTS"))
+        save_turkish_screens();
     std::printf("UI RESULT: %zu passed, %d failed\n",
                 (sizeof(scenarios) / sizeof(scenarios[0])) - static_cast<std::size_t>(failed), failed);
     return failed == 0 ? 0 : 1;
