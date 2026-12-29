@@ -3,7 +3,7 @@ name: Uygulamalar
 # Rust + Slint uygulamaları (uygulamalar/mobil): biçim, clippy, testler ve ekran resimleri
 on:
   push:
-    paths: ['uygulamalar/mobil/**', '.github/workflows/uygulamalar.yml']
+    paths: ['uygulamalar/mobil/**', 'scripts/update-crates.sh', '.github/workflows/uygulamalar.yml']
   workflow_dispatch:
 
 concurrency:
@@ -17,6 +17,10 @@ jobs:
   uygulamalar:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        is: [test, clippy]
     defaults:
       run:
         working-directory: uygulamalar/mobil
@@ -25,8 +29,11 @@ jobs:
       MOBIL_SCREENS: ${{ github.workspace }}/ekranlar
     steps:
       - uses: actions/checkout@v5
-      - name: Rust 1.94 (tabandaki sürüm)
+      - name: Araçlar (Rust sürümü tabandakiyle aynı)
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libfontconfig-dev fonts-dejavu-core python3-pil >/dev/null
           rustup toolchain install 1.94.1 --profile minimal -c clippy -c rustfmt
           rustup default 1.94.1
       - uses: actions/cache@v5
@@ -34,20 +41,19 @@ jobs:
           path: |
             ~/.cargo/registry
             uygulamalar/mobil/target
-          key: mobil-${{ hashFiles('uygulamalar/mobil/Cargo.lock') }}
-      - name: Biçim
-        run: cargo fmt --all --check && bash ../../scripts/update-crates.sh --check
+          key: mobil-${{ matrix.is }}-${{ hashFiles('uygulamalar/mobil/Cargo.lock') }}
+      - name: Biçim, bağımlılık listesi ve clippy
+        if: matrix.is == 'clippy'
+        run: |
+          cargo fmt --all --check
+          bash ../../scripts/update-crates.sh --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Derle ve test et
-        run: |
-          fc-list | grep -q DejaVuSans.ttf || sudo apt-get install -y --no-install-recommends fonts-dejavu-core
-          cargo test --workspace --locked --no-fail-fast
-      - name: Clippy
-        if: ${{ !cancelled() }}
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        if: matrix.is == 'test'
+        run: cargo test --workspace --locked --no-fail-fast
       - name: Ekranları PNG yap
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.is == 'test' }}
         run: |
-          python3 -c 'import PIL' 2>/dev/null || sudo apt-get install -y --no-install-recommends python3-pil
           python3 - <<'P'
           import glob, os
           from PIL import Image
@@ -55,7 +61,7 @@ jobs:
               Image.open(f).save(f[:-3] + "png"); os.remove(f)
           P
       - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.is == 'test' }}
         with:
           name: uygulama-ekranlari
           path: ekranlar/
