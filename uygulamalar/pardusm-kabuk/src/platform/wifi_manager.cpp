@@ -41,6 +41,8 @@ WifiManager::~WifiManager()
 {
     for (QProcess *proc : {scan_proc_, op_proc_}) {
         if (proc && proc->state() != QProcess::NotRunning) {
+            // Its result would reach pages that are already gone
+            proc->disconnect();
             proc->kill();
             proc->waitForFinished(100);
         }
