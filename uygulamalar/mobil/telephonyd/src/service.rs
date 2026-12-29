@@ -102,6 +102,10 @@ struct Call {
 }
 
 impl Call {
+    fn for_help(&self) -> bool {
+        !self.incoming && phone::is_emergency(&self.number)
+    }
+
     fn seconds(&self) -> u32 {
         self.answered.map_or(0, |since| {
             u32::try_from(since.elapsed().as_secs()).unwrap_or(u32::MAX)
@@ -113,7 +117,7 @@ impl Call {
 struct State {
     modems: Vec<OwnedObjectPath>,
     sims: Vec<Sim>,
-    /// Oldest first; the first one is shown
+    /// Oldest first; `ranked` tells which one is shown
     calls: Vec<Call>,
     /// Blocked calls that are being ended
     rejected: HashSet<OwnedObjectPath>,
@@ -125,6 +129,33 @@ struct State {
     partial: HashMap<OwnedObjectPath, OwnedObjectPath>,
     /// Notification id to conversation; "" stands for the call log
     notifications: HashMap<u32, String>,
+}
+
+impl State {
+    /// The most urgent call first: that one is shown, answered and ended. A ringing call goes
+    /// before the current one, but nothing covers a call for help.
+    fn ranked(&self) -> Vec<&Call> {
+        let mut calls: Vec<&Call> = self.calls.iter().collect();
+        calls.sort_by_key(|call| match call.phase {
+            _ if call.for_help() => 0,
+            Phase::Incoming => 1,
+            Phase::Dialing | Phase::Alerting => 2,
+            Phase::Active => 3,
+            Phase::Held | Phase::Ended => 4,
+        });
+        calls
+    }
+
+    fn shown(&self) -> Option<&Call> {
+        self.ranked().first().copied()
+    }
+
+    /// Marks the shown call as declined by the user.
+    fn decline(&mut self, path: &OwnedObjectPath) {
+        if let Some(call) = self.calls.iter_mut().find(|call| call.path == *path) {
+            call.declined = true;
+        }
+    }
 }
 
 struct Telephony {
@@ -179,8 +210,7 @@ impl Telephony {
     }
 
     fn expects_help(&self) -> bool {
-        let calling = |call: &Call| !call.incoming && phone::is_emergency(&call.number);
-        if self.state().calls.iter().any(calling) {
+        if self.state().calls.iter().any(Call::for_help) {
             return true;
         }
         let since = now().saturating_sub(HELP_CALLS_BACK);
@@ -273,11 +303,12 @@ impl Telephony {
         }
     }
 
-    /// The call to show. The name is empty when there is no call.
-    fn current(&self) -> CurrentCall {
+    /// The call to show (0), or the one behind it (1).
+    fn call_info(&self, rank: usize) -> CurrentCall {
         let (state, number, incoming, seconds, sim) = {
             let state = self.state();
-            let Some(call) = state.calls.first() else {
+            let ranked = state.ranked();
+            let Some(call) = ranked.get(rank) else {
                 return CurrentCall::default();
             };
             let shown = match call.phase {
@@ -303,8 +334,13 @@ impl Telephony {
 
     /// Tells the apps about the current call and rings when it has to.
     async fn publish_call(&self) {
-        let current = self.current();
-        let rings = current.0 == CallState::Incoming.as_str();
+        let current = self.call_info(0);
+        // Not into the ear of someone who is talking: `update_call` gives a short sign then
+        let rings = {
+            let state = self.state();
+            let mut calls = state.calls.iter();
+            !state.calls.is_empty() && calls.all(|call| call.phase == Phase::Incoming)
+        };
         self.emit("CallChanged", &current).await;
         let ring = self.state().ring;
         match (rings, ring) {
@@ -549,6 +585,14 @@ impl Telephony {
         };
         self.publish_call().await;
         if is_new {
+            let talking = {
+                let state = self.state();
+                let mut calls = state.calls.iter();
+                calls.any(|call| call.phase != Phase::Incoming && !call.for_help())
+            };
+            if facts.phase == Phase::Incoming && talking {
+                self.feedback("message-new-instant", -1).await;
+            }
             self.open_app(&["--call"]);
         }
     }
@@ -895,29 +939,75 @@ impl Interface {
     }
 
     async fn answer(&self) -> Result<()> {
-        let path = self
-            .0
-            .state()
-            .calls
-            .first()
-            .filter(|call| call.phase == Phase::Incoming)
-            .map(|call| call.path.clone())
-            .ok_or_else(|| Error::NoCall("nothing rings".into()))?;
-        modem::control_call(&self.0.system, &path, "Accept")
+        let system = &self.0.system;
+        let (path, to_hold, waits) = {
+            let state = self.0.state();
+            let call = state
+                .shown()
+                .filter(|call| call.phase == Phase::Incoming)
+                .ok_or_else(|| Error::NoCall("nothing rings".into()))?;
+            let mut others = state.calls.iter().filter(|c| c.phase != Phase::Incoming);
+            let other = others.next();
+            // Networks keep one call on hold, not two, and none that is not answered yet
+            if others.next().is_some()
+                || other.is_some_and(|c| !matches!(c.phase, Phase::Active | Phase::Held))
+            {
+                return Err(Error::Busy("the other calls cannot be put on hold".into()));
+            }
+            // ModemManager refuses `Accept` for a call that waits behind another one
+            let waits = other.is_some_and(|other| other.modem == call.modem);
+            let to_hold = other
+                .filter(|other| waits || other.phase == Phase::Active)
+                .map(|other| other.modem.clone());
+            (call.path.clone(), to_hold, waits)
+        };
+        if let Some(modem) = to_hold {
+            modem::hold_and_accept(system, &modem)
+                .await
+                .map_err(failed)?;
+        }
+        if waits {
+            return Ok(());
+        }
+        modem::control_call(system, &path, "Accept")
             .await
             .map_err(failed)
+    }
+
+    /// Changes between two calls. A single call is put on hold, or resumed.
+    async fn switch_calls(&self) -> Result<()> {
+        let modems = {
+            let state = self.0.state();
+            let settled = |call: &Call| matches!(call.phase, Phase::Active | Phase::Held);
+            if state.calls.is_empty() {
+                return Err(Error::NoCall("no call".into()));
+            }
+            if !state.calls.iter().all(settled) || state.calls.iter().any(Call::for_help) {
+                return Err(Error::Busy("this call cannot be put on hold".into()));
+            }
+            // The active call first, so that nobody hears the other one
+            let ranked = state.ranked().into_iter();
+            let mut modems: Vec<_> = ranked.map(|call| call.modem.clone()).collect();
+            modems.dedup();
+            modems
+        };
+        for modem in &modems {
+            modem::hold_and_accept(&self.0.system, modem)
+                .await
+                .map_err(failed)?;
+        }
+        Ok(())
     }
 
     /// Ends or declines the current call.
     async fn hang_up(&self) -> Result<()> {
         let path = {
             let mut state = self.0.state();
-            let call = state
-                .calls
-                .first_mut()
-                .ok_or_else(|| Error::NoCall("no call".into()))?;
-            call.declined = true;
-            call.path.clone()
+            let call = state.shown();
+            let path = call.map(|call| call.path.clone());
+            let path = path.ok_or_else(|| Error::NoCall("no call".into()))?;
+            state.decline(&path);
+            path
         };
         modem::control_call(&self.0.system, &path, "Hangup")
             .await
@@ -932,16 +1022,16 @@ impl Interface {
         let (path, modem, sim, number) = {
             let mut state = phone.state();
             let call = state
-                .calls
-                .first_mut()
+                .shown()
                 .filter(|call| call.phase == Phase::Incoming)
                 .ok_or_else(|| Error::NoCall("nothing rings".into()))?;
             let Some(Dial::Call(number)) = phone::dial_target(&call.number) else {
                 return Err(Error::InvalidNumber("not a number to write to".into()));
             };
-            call.declined = true;
             let (path, modem) = (call.path.clone(), call.modem.clone());
-            (path, modem, call.sim.clone(), number)
+            let sim = call.sim.clone();
+            state.decline(&path);
+            (path, modem, sim, number)
         };
         modem::control_call(&phone.system, &path, "Hangup")
             .await
@@ -962,8 +1052,7 @@ impl Interface {
         let path = self
             .0
             .state()
-            .calls
-            .first()
+            .shown()
             .map(|call| call.path.clone())
             .ok_or_else(|| Error::NoCall("no call".into()))?;
         modem::send_tone(&self.0.system, &path, &tone)
@@ -973,7 +1062,14 @@ impl Interface {
 
     #[zbus(out_args("state", "number", "name", "incoming", "seconds", "sim"))]
     fn current_call(&self) -> (String, String, String, bool, u32, String) {
-        let CurrentCall(state, number, name, incoming, seconds, sim) = self.0.current();
+        let CurrentCall(state, number, name, incoming, seconds, sim) = self.0.call_info(0);
+        (state, number, name, incoming, seconds, sim)
+    }
+
+    /// The call that waits behind the current one; `CallChanged` also announces its changes.
+    #[zbus(out_args("state", "number", "name", "incoming", "seconds", "sim"))]
+    fn other_call(&self) -> (String, String, String, bool, u32, String) {
+        let CurrentCall(state, number, name, incoming, seconds, sim) = self.0.call_info(1);
         (state, number, name, incoming, seconds, sim)
     }
 

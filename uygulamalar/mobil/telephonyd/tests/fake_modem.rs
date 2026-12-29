@@ -22,6 +22,7 @@ const SIM: &str = "/org/freedesktop/ModemManager1/SIM/0";
 const SIM_2: &str = "/org/freedesktop/ModemManager1/SIM/1";
 const MODEM_2: &str = "/org/freedesktop/ModemManager1/Modem/1";
 const CALL: &str = "/org/freedesktop/ModemManager1/Call/7";
+const CALL_2: &str = "/org/freedesktop/ModemManager1/Call/8";
 const MESSAGE: &str = "/org/freedesktop/ModemManager1/SMS/3";
 
 /// Everything the simulated programs were asked to do, in order
@@ -175,6 +176,9 @@ impl FakeCall {
         &mut self,
         #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
     ) -> zbus::fdo::Result<()> {
+        if self.state != 3 {
+            return Err(fdo::Error::Failed("this call was not ringing".into()));
+        }
         note(&self.log, "accept");
         self.state = 4;
         Ok(Self::phase_changed(&emitter, 3, 4, 3).await?)
@@ -232,6 +236,35 @@ impl FakeVoice {
         };
         server.at(CALL, call).await.unwrap();
         path(CALL)
+    }
+    async fn hold_and_accept(
+        &self,
+        #[zbus(object_server)] server: &zbus::ObjectServer,
+    ) -> fdo::Result<()> {
+        note(&self.0, format!("hold and accept on {}", self.1));
+        let mut calls = Vec::new();
+        for path in [CALL, CALL_2] {
+            if let Ok(call) = server.interface::<_, FakeCall>(path).await {
+                let (modem, state) = {
+                    let content = call.get().await;
+                    (content.modem, content.state)
+                };
+                if modem == self.1 {
+                    calls.push((call, state));
+                }
+            }
+        }
+        let waiting = calls.iter().any(|(_, state)| matches!(state, 3 | 6));
+        for (call, old) in calls {
+            let new = match old {
+                4 => 5,
+                5 if waiting => 5,
+                _ => 4,
+            };
+            call.get_mut().await.state = new;
+            FakeCall::phase_changed(call.signal_emitter(), old, new, 0).await?;
+        }
+        Ok(())
     }
     fn hangup_all(&self) {
         note(&self.0, "hangup all");
@@ -578,6 +611,21 @@ impl Phone {
         reply.body().deserialize().unwrap()
     }
 
+    /// State and number of the current call and of the one behind it
+    fn both(&self) -> [(String, String); 2] {
+        ["CurrentCall", "OtherCall"].map(|method| {
+            let reply = self.call(method, &()).unwrap();
+            let body = reply.body();
+            let call: (String, String, String, bool, u32, String) = body.deserialize().unwrap();
+            (call.0, call.1)
+        })
+    }
+
+    fn wait_both(&self, current: (&str, &str), other: (&str, &str)) {
+        let expected = [current, other].map(|(a, b)| (a.to_string(), b.to_string()));
+        wait_for(&format!("{expected:?}"), || self.both() == expected);
+    }
+
     fn logged(&self, entry: &str) -> bool {
         self.log.lock().unwrap().iter().any(|line| line == entry)
     }
@@ -614,17 +662,21 @@ impl Phone {
     }
 
     fn announce_call(&self, modem: &str, number: &str) {
+        self.announce(CALL, modem, number, 3);
+    }
+
+    fn announce(&self, path: &'static str, modem: &str, number: &str, state: i32) {
         let call = FakeCall {
             log: self.log.clone(),
             modem: 1 + u32::from(modem == MODEM_2),
-            state: 3,
+            state,
             direction: 1,
             number: number.into(),
         };
         block_on(async {
-            self.fake.object_server().at(CALL, call).await?;
+            self.fake.object_server().at(path, call).await?;
             let emitter = SignalEmitter::new(&self.fake, modem)?;
-            FakeVoice::call_added(&emitter, ObjectPath::try_from(CALL)?).await
+            FakeVoice::call_added(&emitter, ObjectPath::try_from(path)?).await
         })
         .unwrap();
     }
@@ -1298,4 +1350,91 @@ fn a_call_can_be_declined_with_a_message() {
         phone.call("HangUp", &()).unwrap();
         phone.wait_logged("delete call");
     }
+}
+
+const FIRST: &str = "+905550000000";
+const SECOND: &str = "+905550000001";
+
+#[test]
+fn a_waiting_call_is_answered_while_the_first_one_is_held() {
+    let phone = Phone::start("waiting", &Setup::default());
+    phone.ring(FIRST);
+    phone.call("Answer", &()).unwrap();
+    phone.wait_both(("active", FIRST), ("none", ""));
+    phone.wait_logged("end feedback 5");
+    phone.log.lock().unwrap().clear();
+
+    phone.announce(CALL_2, MODEM, SECOND, 6);
+    phone.wait_both(("incoming", SECOND), ("active", FIRST));
+    // A short sign instead of the ring tone
+    phone.wait_logged("feedback message-new-instant -1");
+    assert!(!phone.logged("feedback phone-incoming-call 0"));
+    assert_eq!(phone.call("SwitchCalls", &()).unwrap_err(), "Busy");
+
+    phone.call("Answer", &()).unwrap();
+    phone.wait_both(("active", SECOND), ("held", FIRST));
+    assert!(!phone.logged("accept"));
+    phone.call("SwitchCalls", &()).unwrap();
+    phone.wait_both(("active", FIRST), ("held", SECOND));
+    phone.call("HangUp", &()).unwrap();
+    phone.wait_both(("held", SECOND), ("none", ""));
+    phone.call("SwitchCalls", &()).unwrap();
+    phone.wait_both(("active", SECOND), ("none", ""));
+}
+
+#[test]
+fn declining_a_waiting_call_keeps_the_first_one() {
+    let phone = Phone::start("wait-decline", &Setup::default());
+    phone.ring(FIRST);
+    phone.call("Answer", &()).unwrap();
+    phone.wait_both(("active", FIRST), ("none", ""));
+    phone.announce(CALL_2, MODEM, SECOND, 6);
+    phone.wait_both(("incoming", SECOND), ("active", FIRST));
+    phone.call("HangUp", &()).unwrap();
+    phone.wait_both(("active", FIRST), ("none", ""));
+    wait_for("the log", || {
+        log_of(&phone.dir) == [(CallKind::Incoming, SECOND.to_string())]
+    });
+}
+
+#[test]
+fn calls_on_two_cards_take_turns() {
+    let setup = Setup {
+        second_modem: true,
+        ..Default::default()
+    };
+    let phone = Phone::start("wait-cards", &setup);
+    phone.ring(FIRST);
+    phone.call("Answer", &()).unwrap();
+    phone.wait_both(("active", FIRST), ("none", ""));
+    phone.log.lock().unwrap().clear();
+    phone.announce(CALL_2, MODEM_2, SECOND, 3);
+    phone.wait_both(("incoming", SECOND), ("active", FIRST));
+    phone.call("Answer", &()).unwrap();
+    phone.wait_both(("active", SECOND), ("held", FIRST));
+    // The first call is silent before the second one can hear it
+    let log = phone.log.lock().unwrap().clone();
+    let position = |entry: &str| log.iter().position(|line| line == entry).unwrap();
+    assert!(position("hold and accept on 1") < position("accept"));
+
+    phone.log.lock().unwrap().clear();
+    phone.call("SwitchCalls", &()).unwrap();
+    phone.wait_both(("active", FIRST), ("held", SECOND));
+    let log = phone.log.lock().unwrap().clone();
+    let position = |entry: &str| log.iter().position(|line| line == entry).unwrap();
+    assert!(position("hold and accept on 2") < position("hold and accept on 1"));
+}
+
+#[test]
+fn nothing_covers_or_holds_an_emergency_call() {
+    let phone = Phone::start("wait-112", &Setup::default());
+    phone.call("Dial", &("112",)).unwrap();
+    phone.network_sets(4);
+    phone.wait_both(("active", "112"), ("none", ""));
+    assert_eq!(phone.call("SwitchCalls", &()).unwrap_err(), "Busy");
+    phone.announce(CALL_2, MODEM, SECOND, 6);
+    phone.wait_both(("active", "112"), ("incoming", SECOND));
+    assert_eq!(phone.call("Answer", &()).unwrap_err(), "NoCall");
+    assert_eq!(phone.call("SwitchCalls", &()).unwrap_err(), "Busy");
+    assert!(!phone.logged_start("hold and accept"));
 }

@@ -360,6 +360,14 @@ pub async fn hang_up_all(bus: &Connection, modem: &OwnedObjectPath) -> Result<()
     call(bus, modem, VOICE, "HangupAll", &()).await.map(drop)
 }
 
+/// Puts the active call of this modem on hold and takes the waiting one, or else the one
+/// that was on hold. With a single call it only holds or resumes it.
+pub async fn hold_and_accept(bus: &Connection, modem: &OwnedObjectPath) -> Result<()> {
+    call(bus, modem, VOICE, "HoldAndAccept", &())
+        .await
+        .map(drop)
+}
+
 pub async fn delete_call(bus: &Connection, modem: &OwnedObjectPath, path: &OwnedObjectPath) {
     // Already gone on most modems
     let _ = call(bus, modem, VOICE, "DeleteCall", &(path,)).await;
