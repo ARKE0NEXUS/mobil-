@@ -60,6 +60,10 @@ yüzden uygulama kapalıyken de arama ve mesaj gelir, telefon kilitliyken arama 
   numaralar ayrıca engellenir. Engellenen arama çalmadan reddedilir ve son aramalarda "Engellendi" olarak görünür. Mesaj
   silinmez: sessizce saklanır, konuşma engel kalkana kadar gizlenir. Rehberdeki kişiler başlangıç kuralından etkilenmez.
   Acil numaralar engellenemez; acil aramadan sonraki 48 saat kimse engellenmez, çünkü ekipler geri arayabilir.
+- **Kilit ekranı:** gelen arama hazır bir mesajla reddedilebilir; mesaj aramanın geldiği SIM'den gider, gönderilemezse
+  bildirim çıkar. SIM kart kilitliyse saatin yanında "SIM kilitli" düğmesi görünür; PIN, PUK ve yeni PIN oradan girilir.
+  Bu sayfa kendiliğinden açılmaz: o sırada yazılan telefon PIN'i karta gidip bir deneme hakkı yakardı. Biçimi yanlış
+  kod karta gönderilmez, PUK yalnızca kart PUK beklerken gönderilir (10 yanlış PUK kartı kalıcı olarak bozar).
 - `telephonyd/tests/fake_modem.rs` sahte bir ModemManager ile servisi uçtan uca sınar; gerçek modem gerektirmez.
 - **Eksikler:** arama sesinin yönlendirilmesi, hoparlör ve sessiz düğmeleri, ikinci aramayı bekletme, MMS, SIM başına
   zil sesi ve renk, mobil veri için SIM seçimi (NetworkManager).

@@ -446,9 +446,9 @@ Ayrıntı: `docs/KABUK-TASARIM.md`. Kabuk süreçlerinin hiçbiri `libQt6Qml`/`l
 - [~] K2.02 (`0dc33b6`, CI `49772287874` ve `49773691546` yeşil: panel tetiklemeli çekmece ilk sürüm; kalan: yaylı kaydırma ve yana atma fiziği) Bildirim çekmecesi yüzeyi ve fiziği: üst kenardan yaylı aşağı açılma, hızlı ayarlar ızgarası, yana kaydırarak kapatma, uzun basınca bildirim ayarı (`GL2.04` panel tetiklemesiyle).
 - [~] K2.03 (`0dc33b6`, CI `49772287874` ve `49773691546` yeşil: temel hızlı ayar ızgarası; `0.8.0`: Bluetooth döşemesi BlueZ'den gerçek durumu okuyor + Bluetooth cihazları alt sayfası; kalan: canlı NM/PipeWire/VPN alt sayfaları ve ses çıkışı seçici) Hızlı ayarlar (`DR5.5`): Wi-Fi, mobil veri, Bluetooth, uçak kipi, el feneri, döndürme kilidi,
   karanlık tema, gece ışığı, rahatsız etme/odaklanma, konum, sıcak nokta, VPN, parlaklık sürgüsü, ses sürgüsü ve ses çıkışı seçici (`SY4.19`).
-- [ ] K2.04 Gelen arama ekranı (kilitliyken de, ayrı yüksek öncelikli yüzey): `gnome-calls` / ModemManager ile; yanıtlama/reddetme/mesajla reddetme, yakınlık sensörü ekran kapatma (`SY3.06`).
+- [~] K2.04 (kilit ekranında yanıtlama, reddetme ve hazır mesajla reddetme yazıldı, sahte servisle sınandı; yakınlık sensörü ve gerçek arama denemesi (C) kaldı) Gelen arama ekranı (kilitliyken de, ayrı yüksek öncelikli yüzey): `gnome-calls` / ModemManager ile; yanıtlama/reddetme/mesajla reddetme, yakınlık sensörü ekran kapatma (`SY3.06`).
 - [~] K2.05 (112 ve gelen arama artık `mobil-telephonyd` üzerinden; gerçek arama denemesi (C); `0.7.0`: `emergency_info` veri modeli + `emergency_panel` acil arama/tıbbi kart arayüzü eklendi; CI/QEMU doğrulaması bekleniyor) Kilitliyken acil arama (112) tuş takımı ve tıbbi bilgi kartı (kan grubu, alerji, acil kişiler; `SY3.05`).
-- [ ] K2.06 SIM PIN / PUK doğrulama ekranı (`ModemManager` üzerinden, kalan deneme sayısıyla; `SY3.08`).
+- [~] K2.06 (kilit ekranında PIN, PUK ve yeni PIN girişi yazıldı, sahte modem ve sahte servisle sınandı; gerçek SIM denemesi (C) kaldı) SIM PIN / PUK doğrulama ekranı (`ModemManager` üzerinden, kalan deneme sayısıyla; `SY3.08`).
 - [~] K2.07 (`0.7.0`: Qt'siz `idle_manager` karartma/kilitleme durum makinesi ve `core_tests` testleri eklendi; compositor idle protokol bağlantısı kalan) Boşta karartma ve kilitleme (`ext-idle-notify` / `wlr-idle`; ekran kapatma: `wlr-output-power`; kilit zaman aşımı ayarı).
 - [~] K2.08 (`0.7.0`: `brightness` gamma 2.2 algısal eğrisi + `system_controls` sysfs/logind parlaklık kontrolü yazıldı; ortam ışığı sensörü kalan) Ekran parlaklığı (`backlight`, `logind SetBrightness`, logaritmik eğri) ve ortam ışığı sensörüyle uyarlamalı otomatik parlaklık (hissteresisli).
 - [ ] K2.09 Ekran döndürme (`iio-sensor-proxy` → `wlr-output-management`), döndürme kilidi ve kilitliyken köşede "döndür" öneri düğmesi.
@@ -972,9 +972,9 @@ her biri `DR1` tamamlanma tanımına göre (QEMU ekran görüntüsü + Türkçe/
 - [~] SY3.03 Çok yanlışta katlanan bekleme ekranı (`GL1.06`).
 - [ ] SY3.04 Kilitli bildirim özeti, MPRIS medya denetimi (`GL1.02`), kamera/el feneri kısayolu (`GL1.03`).
 - [~] SY3.05 (`0.7.0`: `emergency_info` + `emergency_panel` eklendi; CI/QEMU doğrulaması bekleniyor) Acil arama (112) tuş takımı ve tıbbi bilgi kartı (`K2.05`).
-- [ ] SY3.06 Gelen arama (kilitliyken tam ekran, mesajla reddetme; `K2.04`).
+- [~] SY3.06 Gelen arama (kilitliyken tam ekran, mesajla reddetme; `K2.04`).
 - [ ] SY3.07 Acil durum uyarısı tam ekran (AFAD hücre yayını; `E1.07`).
-- [ ] SY3.08 SIM PIN / PUK ekranı (`K2.06`).
+- [~] SY3.08 SIM PIN / PUK ekranı (`K2.06`).
 - [ ] SY3.09 Kilit ekranı şarj/pil ayrıntısı, parmak izi halkası (`GL1.05`) ve AOD görünümü (`E4.05`).
 - [ ] SY3.10 İş profili ayrı kilit ekranı ve çocuk profili "süre doldu / ebeveyn PIN'i" ekranı (`MS1.25`, `E10.01`).
 
