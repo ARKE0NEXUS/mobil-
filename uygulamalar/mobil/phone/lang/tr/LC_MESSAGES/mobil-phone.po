@@ -101,9 +101,6 @@ msgstr "Kullanılmıyor"
 msgid "On hold"
 msgstr "Beklemede"
 
-msgid "PIN of {0}, {1} attempts left"
-msgstr "{0} PIN'i, {1} deneme kaldı"
-
 msgid "Phone"
 msgstr "Telefon"
 
@@ -187,6 +184,9 @@ msgstr "Mesaj yaz"
 
 msgid "Your calls appear here."
 msgstr "Aramalarınız burada görünür."
+
+msgid "{0} attempts left for the PIN of {1}"
+msgstr "{0} deneme kaldı: {1} PIN'i"
 
 msgid "{0} SMS, {1} characters left"
 msgstr "{0} SMS, {1} karakter kaldı"

@@ -126,19 +126,28 @@ export component StatusBar inherits VerticalLayout {
         overflow: elide;
     }
     if Backend.locked-sim.lock == 2: Card {
-        // One line, so that the keypad and the call button still fit below it
-        HorizontalLayout {
+        VerticalLayout {
             padding: 14px;
-            spacing: 10px;
-            sim-pin := Field {
-                horizontal-stretch: 1;
-                label: Backend.sims.length > 1
-                    ? @tr("PIN of {0}, {1} attempts left", Backend.locked-sim.name, Backend.locked-sim.retries)
+            spacing: 6px;
+            // The attempts come first: a long card name must not hide them
+            pin-label := Text {
+                text: Backend.sims.length > 1
+                    ? @tr("{0} attempts left for the PIN of {1}", Backend.locked-sim.retries, Backend.locked-sim.name)
                     : @tr("SIM PIN, {} attempts left", Backend.locked-sim.retries);
-                input-type: InputType.password;
+                color: Theme.muted;
+                font-size: 13px;
+                font-weight: 600;
+                overflow: elide;
             }
-            VerticalLayout {
-                alignment: end;
+            // One line, so that the keypad and the call button still fit below it
+            HorizontalLayout {
+                spacing: 10px;
+                sim-pin := Field {
+                    horizontal-stretch: 1;
+                    label: pin-label.text;
+                    show-label: false;
+                    input-type: InputType.password;
+                }
                 PillButton {
                     text: @tr("Unlock");
                     enabled: !Backend.busy && sim-pin.text != "";

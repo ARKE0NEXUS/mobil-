@@ -189,18 +189,19 @@ export component IconButton inherits Rectangle {
 
 export component Field inherits VerticalLayout {
     in property <string> label;
+    /// False when the page shows the label itself; screen readers still get it
+    in property <bool> show-label: true;
     in property <InputType> input-type: InputType.text;
     in-out property <string> text <=> input.text;
     callback accepted();
     callback edited();
 
     spacing: 6px;
-    Text {
+    if root.show-label: Text {
         text: root.label;
         color: Theme.muted;
         font-size: 13px;
         font-weight: 600;
-        overflow: elide;
     }
     Rectangle {
         height: 50px;
