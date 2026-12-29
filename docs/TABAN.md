@@ -50,8 +50,15 @@ yüzden uygulama kapalıyken de arama ve mesaj gelir, telefon kilitliyken arama 
 
 - Modem yetkisi yalnızca arama, mesaj, ağ kodu ve SIM PIN içindir (`50-mobil-telephony.rules`).
 - Gelen mesaj önce diske yazılır, sonra modemden silinir. Kayıtlar kullanıcının ev dizininde düz metindir.
+- **Çift SIM** iki biçimde desteklenir. İki modem varsa iki kart da aynı anda çalışır; arama ve mesaj için ayrı
+  varsayılan seçilir, tek bir arama ya da mesaj için kart değiştirilebilir. Tek modemde iki yuva varsa aynı anda tek
+  kart çalışır; "SIM kartlar" sayfasından ötekine geçilir ve modem yeniden başlar.
+- Kart adları ve varsayılanlar `sims.tsv` dosyasındadır; kayıtlar kartı üzerindeki numarayla (ICCID) tanır. Seçilen kart
+  kullanılamıyorsa servis başka karta geçmez, hata verir. Acil aramada ise önce hizmeti en iyi olan modem, olmazsa öteki
+  denenir.
 - `telephonyd/tests/fake_modem.rs` sahte bir ModemManager ile servisi uçtan uca sınar; gerçek modem gerektirmez.
-- **Eksikler:** arama sesinin yönlendirilmesi, hoparlör ve sessiz düğmeleri, ikinci aramayı bekletme, MMS, çift SIM.
+- **Eksikler:** arama sesinin yönlendirilmesi, hoparlör ve sessiz düğmeleri, ikinci aramayı bekletme, MMS, SIM başına
+  zil sesi ve renk, mobil veri için SIM seçimi (NetworkManager).
   Ses yönlendirme cihaza bağlıdır ve T6'da ele alınacaktır.
 
 ## Disk düzeni

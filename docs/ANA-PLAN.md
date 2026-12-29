@@ -514,7 +514,7 @@ Ayrıntı: `docs/KABUK-TASARIM.md`. Kabuk süreçlerinin hiçbiri `libQt6Qml`/`l
 - [x] U1.02 Hoş Geldin (`uygulamalar/pardusm-hosgeldin`, Rust + GTK4): ilk ayarlar, zorunlu parola değişimi, şifreleme adımı (QEMU 03 ekranı, CI 49532150529).
 - [x] U1.03 Varsayılan uygulamalar (GNOME mobil uyumlu temel seti, `geary`).
 - [ ] U1.04 Birleşik Ayarlar uygulaması: Merkez ile GNOME Ayarlar'ın mobil karşılığının tek uygulamada birleştirilmesi (`SY5.01`–`SY5.19`, `GL7.01`).
-- [~] U1.05 (yeni taban için kendi Telefon ve Mesajlar uygulamamız yazıldı: `uygulamalar/mobil/phone`, servis `telephonyd`, `+90`/`05xx` eşleştirme; sahte modemle sınandı; gerçek SIM ile deneme (C), çift SIM, MMS ve numara engelleme kaldı) Telefon ve Mesajlar uyarlamaları: `gnome-calls`/`chatty` üzerinde Türk operatör APN/MMS (`MS1.03`), çift SIM (`E1.01`), numara engelleme (`E1.06`), `+90` numara eşleştirme (`E22.05`).
+- [~] U1.05 (yeni taban için kendi Telefon ve Mesajlar uygulamamız yazıldı: `uygulamalar/mobil/phone`, servis `telephonyd`, `+90`/`05xx` eşleştirme; sahte modemle sınandı; çift SIM için `E1.01`; gerçek SIM ile deneme (C), MMS ve numara engelleme kaldı) Telefon ve Mesajlar uyarlamaları: `gnome-calls`/`chatty` üzerinde Türk operatör APN/MMS (`MS1.03`), çift SIM (`E1.01`), numara engelleme (`E1.06`), `+90` numara eşleştirme (`E22.05`).
 - [ ] U1.06 **Uygulama Mağazası istemcisi:** `MS1.10` ve `DR5.3` arka ucunu kullanan mobil öncelikli mağaza arayüzü (`SY6.09`; GNOME Yazılım'ın yerini aşamalı olarak alır).
 - [ ] U1.07 Seçili Pardus uygulamalarının mobil arayüz uyarlaması (360 px genişlik, dokunma, karanlık tema): Pardus Yazılım Merkezi, Pardus Hata Bildirici, Pardus Kalem (uyumluluk tarama matrisi: `E6.02`).
 - [ ] U1.08 Android uygulamaları (isteğe bağlı): Waydroid — saf ana hat çekirdekte (`MÇ1.23` `binderfs` + Mesa `freedreno`/`turnip` donanım hızlandırma; Halium gerektirmez), yalıtımlı dosya/izin köprüsü. Banka ve Play Integrity gerektiren uygulamalar hedef değil (dürüst not).
@@ -617,7 +617,7 @@ sınıflar için isteğe bağlı modül ve ETAP'la ortak bileşen paylaşımı (
 Gözden geçirmede bulunan boşluklar ve ileri düzey mobil işletim sistemi yetenekleri. Her madde ilgili katmana bağlıdır (parantez içinde).
 
 ### E1. Telefon ve mesajlaşmanın ayrıntıları (MS)
-- [ ] E1.01 Çift SIM (DSDS): SIM seçimi (arama/veri/SMS için ayrı varsayılanlar), SIM adları, renkleri, SIM başına zil sesi ve aramada SIM değiştirme.
+- [~] E1.01 (iki modem ya da tek modemde iki yuva: arama/mesaj varsayılanları, SIM adları, arama ve mesaj başına SIM seçimi, yuva değiştirme, kayıtlarda ve kilit ekranında SIM adı yazıldı, sahte modemle sınandı; gerçek çift SIM ile deneme (C), veri SIM'i, renk, SIM başına zil sesi ve görüşme sırasında SIM değiştirme kaldı) Çift SIM (DSDS): SIM seçimi (arama/veri/SMS için ayrı varsayılanlar), SIM adları, renkleri, SIM başına zil sesi ve aramada SIM değiştirme.
 - [ ] E1.02 eSIM: cihaz ve modem desteği araştırması (`lpac` / `ModemManager` eSIM), QR ile profil ekleme/silme/etkinleştirme.
 - [ ] E1.03 USSD kodları (bakiye, paket sorgulama) ve SIM Araç Takımı (STK) operatör menüleri.
 - [ ] E1.04 Arama yönlendirme, arama bekletme, numara gizleme (`ModemManager`/`ofono` ek servis arayüzü).
