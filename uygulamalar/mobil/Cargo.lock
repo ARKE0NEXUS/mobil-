@@ -2572,6 +2572,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mobil-telephonyd"
+version = "0.1.0"
+dependencies = [
+ "futures-lite",
+ "mobil-core",
+ "serde",
+ "zbus",
+]
+
+[[package]]
 name = "moxcms"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

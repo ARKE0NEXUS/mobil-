@@ -2,7 +2,8 @@
 //! guide, and `--first-start` the guide only when it is still needed.
 
 use mobil_center::ui::AppWindow;
-use mobil_center::{connect, factory_pin_in_use, select_language, ui_language, welcome, APP_ID};
+use mobil_center::{connect, factory_pin_in_use, select_language, welcome, APP_ID};
+use mobil_core::desktop::ui_language;
 use slint::ComponentHandle;
 
 fn main() -> Result<(), slint::PlatformError> {

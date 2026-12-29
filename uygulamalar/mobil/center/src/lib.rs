@@ -2,7 +2,6 @@
 //! connects it to the device facts, the user's files and the settings service.
 
 mod bus;
-pub mod desktop;
 pub mod welcome;
 
 pub mod ui {
@@ -12,26 +11,13 @@ pub mod ui {
 
 use mobil_core::emergency::{self, EmergencyCard};
 use mobil_core::pin::{self, PinError};
-use mobil_core::{device, report};
+use mobil_core::{desktop, device, report};
 use slint::{ComponentHandle, Weak};
 use ui::{AppWindow, Backend, CardData, DeviceFacts, Notice, Theme};
 
 pub use bus::{ServiceError, Status};
 
 pub const APP_ID: &str = "io.github.arke0nexus.mobil.Center";
-
-/// Language of the UI from the usual environment variables; "" means English.
-pub fn ui_language(lookup: impl Fn(&str) -> Option<String>) -> &'static str {
-    let locale = ["LC_ALL", "LC_MESSAGES", "LANG"]
-        .iter()
-        .find_map(|name| lookup(name).filter(|value| !value.is_empty()))
-        .unwrap_or_default();
-    if locale.starts_with("tr") {
-        "tr"
-    } else {
-        ""
-    }
-}
 
 pub fn select_language(language: &str) {
     if let Err(error) = slint::select_bundled_translation(language) {
@@ -257,28 +243,6 @@ mod tests {
         assert_eq!(check_new_pin("123456", "123456"), Err(Notice::PinTooSimple));
         assert_eq!(check_new_pin("12", "12"), Err(Notice::PinLength));
         assert_eq!(check_new_pin("abcdef", "abcdef"), Err(Notice::PinNotDigits));
-    }
-
-    #[test]
-    fn language_follows_the_locale_priority() {
-        let env = |pairs: &'static [(&str, &str)]| {
-            move |name: &str| {
-                pairs
-                    .iter()
-                    .find(|(key, _)| *key == name)
-                    .map(|(_, value)| (*value).to_string())
-            }
-        };
-        assert_eq!(ui_language(env(&[("LANG", "tr_TR.UTF-8")])), "tr");
-        assert_eq!(
-            ui_language(env(&[("LANG", "tr_TR.UTF-8"), ("LC_ALL", "C")])),
-            ""
-        );
-        assert_eq!(
-            ui_language(env(&[("LC_ALL", ""), ("LANG", "tr_TR.UTF-8")])),
-            "tr"
-        );
-        assert_eq!(ui_language(env(&[])), "");
     }
 
     #[test]

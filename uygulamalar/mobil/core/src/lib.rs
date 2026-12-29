@@ -2,6 +2,8 @@
 //! No UI toolkit and no D-Bus here, so everything is testable on any host.
 
 pub mod attempts;
+pub mod contacts;
+pub mod desktop;
 pub mod device;
 pub mod emergency;
 pub mod files;
@@ -9,6 +11,8 @@ pub mod history;
 pub mod phone;
 pub mod pin;
 pub mod report;
+pub mod sms;
+pub mod telephony;
 
 /// Well-known bus name, object path and interface of the settings service.
 pub const SERVICE_NAME: &str = "io.github.arke0nexus.mobil.Settings";

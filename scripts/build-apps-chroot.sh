@@ -19,6 +19,8 @@ shift
 APPS=("$@")
 if [ ${#APPS[@]} -eq 0 ]; then
     for manifest in "$ROOT_DIR"/uygulamalar/*/Cargo.toml "$ROOT_DIR"/uygulamalar/*/CMakeLists.txt; do
+        # The new apps are only built for the source-built base (taban/)
+        [ "$manifest" != "$ROOT_DIR/uygulamalar/mobil/Cargo.toml" ] || continue
         [ -f "$manifest" ] && APPS+=("$(basename "$(dirname "$manifest")")")
     done
 fi
