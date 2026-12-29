@@ -22,7 +22,7 @@ jobs:
       - name: shellcheck
         run: |
           mapfile -t EK_BETIK < <(grep -rlE '^#!/bin/(ba)?sh' paketler uygulamalar/*/veri 2>/dev/null || true)
-          shellcheck -S warning -x build.sh hooks/*.sh scripts/*.sh tests/*.sh "${EK_BETIK[@]}"
+          shellcheck -S warning -x build.sh hooks/*.sh scripts/*.sh tests/*.sh taban/*.sh "${EK_BETIK[@]}"
       - name: Paket betikleri (sh/bash söz dizimi)
         run: |
           set -e

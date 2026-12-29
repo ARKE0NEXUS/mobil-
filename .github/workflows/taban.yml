@@ -1,0 +1,82 @@
+name: Taban
+
+# Dağıtımsız, kaynaktan derlenen taban (Yocto): derler ve QEMU'da sınar.
+# Bütün katmanlar taban/kas.yml içinde commit'e sabitlidir. Ayrıntı: docs/TABAN.md
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [taban, ana]
+    paths: ["taban/**", ".github/workflows/taban.yml"]
+
+concurrency:
+  group: taban-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  taban:
+    name: Kaynaktan taban (x86_64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    env:
+      KAS_WORK_DIR: /mnt/yocto
+      DL_DIR: /mnt/yocto/downloads
+      SSTATE_DIR: /mnt/yocto/sstate
+    steps:
+      - uses: actions/checkout@v5
+      - name: Yer aç
+        run: |
+          df -h / /mnt
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift /usr/local/share/boost
+          sudo docker image prune -af >/dev/null 2>&1 || true
+          sudo mkdir -p "$KAS_WORK_DIR" && sudo chown "$(id -un):" "$KAS_WORK_DIR"
+          df -h / /mnt
+      - name: Araçlar
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential chrpath cpio debianutils diffstat file gawk git iputils-ping libacl1 locales lz4 \
+            python3 python3-git python3-jinja2 python3-pexpect python3-pip python3-subunit python3-venv socat \
+            texinfo unzip wget xz-utils zstd qemu-system-x86 e2fsprogs
+          sudo locale-gen en_US.UTF-8
+          python3 -m venv "$HOME/kas" && "$HOME/kas/bin/pip" install --quiet kas==5.5
+          # BitBake yalıtımı için ayrıcalıksız kullanıcı ad alanları; QEMU için KVM
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          [ -e /dev/kvm ] && sudo chmod 666 /dev/kvm || true
+      - name: Derleme önbelleği
+        uses: actions/cache/restore@v4
+        with:
+          path: /mnt/yocto/sstate
+          key: taban-sstate-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: taban-sstate-
+      - name: Tarifleri çözümle
+        run: LANG=en_US.UTF-8 "$HOME/kas/bin/kas" shell taban/kas.yml -c "bitbake -n mobil-image-base" 2>&1 | tail -n 40
+        shell: bash -eo pipefail {0}
+      - name: Derle
+        run: LANG=en_US.UTF-8 timeout --signal=INT --kill-after=5m 310m "$HOME/kas/bin/kas" build taban/kas.yml
+      - name: Önbelleği kaydet
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /mnt/yocto/sstate
+          key: taban-sstate-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: QEMU açılış testi
+        run: bash taban/qemu-test.sh "$KAS_WORK_DIR/build/tmp/deploy/images/qemux86-64" "$PWD/sonuc"
+      - name: Çıktıları topla
+        if: always()
+        run: |
+          mkdir -p sonuc
+          D="$KAS_WORK_DIR/build/tmp/deploy/images/qemux86-64"
+          cp -L "$D/bzImage" "$D"/mobil-image-base-qemux86-64.rootfs.{erofs-lz4,manifest} sonuc/ 2>/dev/null || true
+          (cd "$KAS_WORK_DIR/build/tmp" 2>/dev/null && find work* -path '*/temp/log.do_*' -size -2M -newermt '-355 min' -name '*.[0-9]*' -print0 | xargs -0 -r grep -lE '^(ERROR|error:)|: error:' | head -20 | tar -czf "$GITHUB_WORKSPACE/sonuc/hata-gunlukleri.tar.gz" -T -) || true
+          df -h /mnt; du -sh "$SSTATE_DIR" || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: taban-qemux86-64
+          path: sonuc/
+          retention-days: 14

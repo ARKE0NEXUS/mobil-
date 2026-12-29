@@ -1,0 +1,44 @@
+#!/bin/sh
+# Early init: mounts the data partition and the /etc overlay, then starts systemd.
+# Rendered by overlayfs-etc.bbclass with str.format(), so literal braces must be doubled.
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+DATA={OVERLAYFS_ETC_MOUNT_POINT}
+
+say() {{ echo "mobil-preinit: $*" > /dev/kmsg 2>/dev/null || echo "mobil-preinit: $*"; }}
+
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+
+dev=""
+tries=0
+while [ "$tries" -lt 25 ]; do
+    dev=$(findfs "{OVERLAYFS_ETC_DEVICE}" 2>/dev/null) && break
+    dev=""
+    tries=$((tries + 1))
+    sleep 0.2
+done
+
+mounted=0
+if [ -n "$dev" ]; then
+    e2fsck -p "$dev" > /dev/kmsg 2>&1
+    # Exit codes 0-2 mean clean or repaired
+    [ "$?" -le 2 ] || say "data partition $dev needs attention"
+    mount -n -t {OVERLAYFS_ETC_FSTYPE} -o {OVERLAYFS_ETC_MOUNT_OPTIONS} "$dev" "$DATA" && mounted=1
+fi
+if [ "$mounted" -eq 0 ]; then
+    # Still boot without the data partition; nothing written in this session survives
+    say "no usable data partition, using temporary storage"
+    mount -n -t tmpfs -o mode=0755,nosuid,nodev mobil-gecici "$DATA"
+fi
+
+mkdir -p "$DATA/overlay-etc/upper" "$DATA/overlay-etc/work" "$DATA/var" "$DATA/home"
+mount -n -t overlay \
+    -o "lowerdir=/etc,upperdir=$DATA/overlay-etc/upper,workdir=$DATA/overlay-etc/work" \
+    -o index=off,xino=off,redirect_dir=off,metacopy=off \
+    overlay /etc || say "mounting the /etc overlay failed"
+mount -n --bind "$DATA/var" /var || say "mounting /var failed"
+mount -n --bind "$DATA/home" /home || say "mounting /home failed"
+
+umount /sys
+umount /proc
+exec {SBIN_INIT_NAME} "$@"

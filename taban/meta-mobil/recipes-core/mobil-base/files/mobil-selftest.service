@@ -1,0 +1,14 @@
+[Unit]
+Description=Mobile OS boot self-test
+# Inert on normal boots; taban/qemu-test.sh adds this kernel argument
+ConditionKernelCommandLine=mobil.selftest
+After=multi-user.target
+
+[Service]
+# exec, not oneshot: the script waits for the boot job queue to drain
+Type=exec
+ExecStart=/usr/libexec/mobil-selftest
+StandardOutput=journal+console
+
+[Install]
+WantedBy=multi-user.target

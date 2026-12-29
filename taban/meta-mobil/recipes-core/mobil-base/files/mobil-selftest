@@ -1,0 +1,43 @@
+#!/bin/sh
+# Boot self-test: prints "MOBIL-TEST <name> ok|fail <detail>" and powers off.
+# Runs only with the kernel argument mobil.selftest (see mobil-selftest.service).
+set -u
+
+out() { echo "MOBIL-TEST $*"; }
+check() {
+    name="$1"; detail="$2"; shift 2
+    if "$@" >/dev/null 2>&1; then out "$name ok $detail"; else out "$name fail $detail"; fi
+}
+mount_field() { awk -v m="$1" -v f="$2" '$2 == m {v = $f} END {print v}' /proc/mounts; }
+cannot_write() { ! touch "$1" 2>/dev/null; }
+no_package_manager() {
+    for tool in apt dpkg opkg rpm dnf; do
+        command -v "$tool" && return 1
+    done
+    return 0
+}
+
+# Let the remaining jobs settle, but do not hang on a stuck unit
+state=$(timeout 60 systemctl is-system-running --wait 2>/dev/null)
+failed=$(systemctl list-units --failed --plain --no-legend 2>/dev/null | awk '{print $1}' | tr '\n' ' ')
+
+. /etc/os-release
+root_type=$(mount_field / 3)
+data_type=$(mount_field /data 3)
+boots=$(cat /var/lib/mobil-boots 2>/dev/null || echo 0)
+boots=$((boots + 1))
+
+check identity "$PRETTY_NAME" test "$ID" = mobil
+check root-erofs "$root_type" test "$root_type" = erofs
+check root-immutable "/usr" cannot_write /usr/mobil-write-test
+check etc-overlay "$(mount_field /etc 3)" test "$(mount_field /etc 3)" = overlay
+check etc-writable "/etc" sh -c 'touch /etc/mobil-write-test && rm /etc/mobil-write-test'
+check var-writable "/var/lib" sh -c "echo $boots > /var/lib/mobil-boots"
+check machine-id "present" test -s /etc/machine-id
+check no-package-manager "-" no_package_manager
+check firewall "inet pardusm" nft list table inet pardusm
+check no-failed-units "${failed:-none}" test -z "$failed"
+out "info state=$state data=$data_type boots=$boots machine=$(cat /etc/machine-id) kernel=$(uname -r)"
+out "done"
+sync
+systemctl --no-block poweroff
