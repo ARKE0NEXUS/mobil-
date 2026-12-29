@@ -111,6 +111,7 @@ if(NOT SHELL_CORE_ONLY)
         src/shell/call_panel.cpp
         src/shell/sim_panel.cpp
         src/shell/lock_screen.cpp
+        src/shell/alert_screen.cpp
         src/shell/notification_popup.cpp
         src/shell/quick_settings_drawer.cpp
         src/shell/bluetooth_panel.cpp

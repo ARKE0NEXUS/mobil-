@@ -92,6 +92,13 @@ bool setup(QWidget *window, SurfaceRole role)
         layer_win->setExclusiveZone(0);
         layer_win->setKeyboardInteractivity(W::KeyboardInteractivityNone);
         break;
+    case SurfaceRole::Alert:
+        layer_win->setScope(QStringLiteral("pardusm-alert"));
+        layer_win->setLayer(W::LayerOverlay);
+        layer_win->setAnchors(all_edges);
+        layer_win->setExclusiveZone(-1);
+        layer_win->setKeyboardInteractivity(W::KeyboardInteractivityNone);
+        break;
     case SurfaceRole::Drawer:
         layer_win->setScope(QStringLiteral("pardusm-drawer"));
         layer_win->setLayer(W::LayerOverlay);

@@ -16,6 +16,8 @@ enum class SurfaceRole {
     Lock,
     // Floating popup card directly below the status bar without reserving space.
     Notification,
+    // Full-screen emergency warning, above the lock screen.
+    Alert,
     // Full-screen overlay drawer taking keyboard input when shown.
     Drawer,
     // Full-screen overlay task switcher taking keyboard input when shown.

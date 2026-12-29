@@ -333,6 +333,21 @@ Kilidi açtıktan sonra Sistem Merkezi'ndeki acil durum kartını doldurun.</tra
     </message>
 </context>
 <context>
+    <name>AlertScreen</name>
+    <message>
+        <source>Emergency warning</source>
+        <translation>Acil durum uyarısı</translation>
+    </message>
+    <message>
+        <source>You can read it again in Messages.</source>
+        <translation>Mesajlar'da yeniden okuyabilirsiniz.</translation>
+    </message>
+    <message>
+        <source>I have read it</source>
+        <translation>Okudum</translation>
+    </message>
+</context>
+<context>
     <name>NotificationPopup</name>
     <message>
         <source>Mobile OS notification</source>

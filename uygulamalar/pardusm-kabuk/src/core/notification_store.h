@@ -34,6 +34,7 @@ struct Notification {
     std::int32_t timeout_ms = -1;  // <0 server default, 0 sticky, >0 explicit ms
     std::int64_t timestamp_ms = 0;
     bool persistent = false;
+    bool emergency = false;  // fills the screen, also when locked
 };
 
 // Converts flat D-Bus ["key0", "label0", ...] list into paired Action entries.

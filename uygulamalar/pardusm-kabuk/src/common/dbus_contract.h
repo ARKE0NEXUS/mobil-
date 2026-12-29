@@ -47,6 +47,8 @@ inline const QString FDO_NOTIFY_SERVICE = QStringLiteral("org.freedesktop.Notifi
 inline const QString FDO_NOTIFY_PATH = QStringLiteral("/org/freedesktop/Notifications");
 
 inline const QString TELEPHONY_SERVICE = QStringLiteral("io.github.arke0nexus.mobil.Telephony");
+// Notification category for full-screen warnings; only honoured from the telephony service
+inline const QString EMERGENCY_CATEGORY = QStringLiteral("x-mobil.emergency");
 inline const QString TELEPHONY_PATH = QStringLiteral("/io/github/arke0nexus/mobil/Telephony");
 
 // --- Standard system D-Bus interfaces ---

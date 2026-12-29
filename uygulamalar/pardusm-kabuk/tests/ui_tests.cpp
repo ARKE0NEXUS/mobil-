@@ -5,6 +5,7 @@
 #include "common/translator.h"
 #include "platform/toplevel_tracker.h"
 #include "platform/bluetooth_manager.h"
+#include "shell/alert_screen.h"
 #include "shell/bluetooth_panel.h"
 #include "shell/call_panel.h"
 #include "shell/home_screen.h"
@@ -124,6 +125,44 @@ public:
     }
 };
 
+void test_alert_screen()
+{
+    AlertScreen alert;
+    std::uint32_t read = 0;
+    QObject::connect(&alert, &AlertScreen::acknowledged, [&read](std::uint32_t id) { read = id; });
+    shell::notify::Notification item;
+    item.id = 1;
+    item.summary = "Acil durum uyarısı";
+    item.body = "AFAD: Bölgenizde şiddetli deprem oldu. Binalardan uzak durun, açık alana çıkın.";
+    item.timestamp_ms = 1767000000000;
+    alert.present(item);
+    CHECK(alert.isVisible());
+    save_screen(alert, QStringLiteral("alert"));
+    // The text is white: nothing light may be behind it
+    const QImage picture = alert.grab().toImage();
+    CHECK(picture.pixelColor(alert.width() / 2, alert.height() / 2) == picture.pixelColor(2, 2));
+
+    item.id = 2;
+    item.summary = "Hayati uyarı";
+    for (int i = 0; i < 4; ++i)
+        item.body += "\n" + item.body.substr(0, 180);
+    alert.present(item);
+    CHECK(alert.active_id() == 2);
+    save_screen(alert, QStringLiteral("alert-long"));
+    for (const QLabel *label : alert.findChildren<QLabel *>())
+        CHECK(label->width() <= alert.width());
+
+    auto *close = alert.findChild<QPushButton *>();
+    CHECK(close->geometry().bottom() < alert.height());
+    close->click();
+    CHECK(read == 2);
+    CHECK(alert.isVisible() && alert.active_id() == 1);
+    alert.remove(1);
+    CHECK(!alert.isVisible());
+    alert.bring_to_front();
+    CHECK(!alert.isVisible());
+}
+
 void test_notifications_and_drawer()
 {
     NotificationManager manager(false);
@@ -153,6 +192,20 @@ void test_notifications_and_drawer()
          shell::notify::Urgency::Critical, 0, 300, true});
     CHECK(manager.popup()->isVisible());
     CHECK(manager.popup()->active_id() == id3);
+
+    // A warning covers the screen, stays when the phone is locked and leaves when it was read
+    const std::uint32_t id4 = manager.receive_notification(
+        {0, "Phone", "", "Emergency alert", "Earthquake", {},
+         shell::notify::Urgency::Critical, -1, 400, false, true});
+    CHECK(manager.alert()->isVisible());
+    CHECK(manager.alert()->active_id() == id4);
+    CHECK(manager.popup()->active_id() == id3);
+    manager.set_locked(true);
+    CHECK(manager.alert()->isVisible());
+    manager.set_locked(false);
+    manager.alert()->findChild<QPushButton *>()->click();
+    CHECK(!manager.alert()->isVisible());
+    CHECK(!manager.box().find(id4));
 
     manager.open_drawer();
     CHECK(manager.drawer()->isVisible());
@@ -640,6 +693,7 @@ int main(int argc, char **argv)
         void (*fn)();
     };
     const Scenario scenarios[] = {
+        {"alert_screen", test_alert_screen},
         {"notifications_and_drawer", test_notifications_and_drawer},
         {"bluetooth_page", test_bluetooth_page},
         {"status_panel_and_nav_bar", test_status_panel_and_nav_bar},

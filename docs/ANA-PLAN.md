@@ -623,7 +623,7 @@ Gözden geçirmede bulunan boşluklar ve ileri düzey mobil işletim sistemi yet
 - [~] E1.04 (görüşme sırasında gelen aramayı yanıtlama, ikinci numarayı arama, bekletme ve aramalar arasında geçiş yazıldı, sahte modemle sınandı; bekletme hizmeti SIM başına açılıp kapatılıyor; gerçek SIM ile deneme (C) kaldı; yönlendirme ve numara gizleme için ModemManager'da arayüz yok, operatör koduyla göndermek modeme göre değişir: gerçek modemde denenecek) Arama yönlendirme, arama bekletme, numara gizleme (`ModemManager`/`ofono` ek servis arayüzü).
 - [ ] E1.05 Sesli mesaj (voicemail) numarası, bildirimi ve görsel sesli mesaj (VVM) araştırması.
 - [~] E1.06 (numara, gönderen adı, başlangıç (`0850*`) ve gizli numara engelleme yazıldı, rehber beyaz liste sayılıyor; sahte modemle sınandı; gerçek arama denemesi (C) ve isteğe bağlı topluluk listesi kaldı) Numara engelleme ve istenmeyen arama/SMS süzgeci (yerel kara/beyaz liste, isteğe bağlı topluluk listesi, gizli numara reddi).
-- [~] E1.07 (uyarı kanallarını dinleme, sessizde de sesli kritik bildirim ve kaydı yazıldı, sahte modemle sınandı; tam ekran (`SY3.07`), kilit açılmadan önce çalışma (BFU) ve gerçek modem kaldı: ModemManager 1.24 hücre yayınını yalnızca AT komutlarıyla (`+CSCB`) alıyor, AT kapısı olmayan QMI modem için ek iş gerekir) **Hücre yayını (Cell Broadcast) acil durum uyarıları:** AFAD/operatör uyarıları; deprem
+- [~] E1.07 (uyarı kanallarını dinleme, sessizde de sesli kritik bildirim ve kaydı yazıldı, sahte modemle sınandı; tam ekran uyarı: `SY3.07`; kilit açılmadan önce çalışma (BFU), kapalı ekranı uyandırma (`K2.07`) ve gerçek modem kaldı: ModemManager 1.24 hücre yayınını yalnızca AT komutlarıyla (`+CSCB`) alıyor, AT kapısı olmayan QMI modem için ek iş gerekir) **Hücre yayını (Cell Broadcast) acil durum uyarıları:** AFAD/operatör uyarıları; deprem
   ve afet uyarısı tam ekran (`SY3.07`), sessiz kipi aşan sesle ve BFU kilitliyken bile çalışır (Türkiye için kritik; operatör ve mevzuat desteği araştırılır: `Y1.19`, `DR5.13`).
 - [ ] E1.08 **112 konum bildirimi (AML):** acil aramada konumun SMS/HTTPS ile otomatik iletilmesi;
   Türkiye'deki 112 altyapısı ve yasal çerçeve araştırması (`Y1.19`, `DR5.13`).
@@ -973,7 +973,7 @@ her biri `DR1` tamamlanma tanımına göre (QEMU ekran görüntüsü + Türkçe/
 - [ ] SY3.04 Kilitli bildirim özeti, MPRIS medya denetimi (`GL1.02`), kamera/el feneri kısayolu (`GL1.03`).
 - [~] SY3.05 (`0.7.0`: `emergency_info` + `emergency_panel` eklendi; CI/QEMU doğrulaması bekleniyor) Acil arama (112) tuş takımı ve tıbbi bilgi kartı (`K2.05`).
 - [~] SY3.06 Gelen arama (kilitliyken tam ekran, mesajla reddetme; `K2.04`).
-- [ ] SY3.07 Acil durum uyarısı tam ekran (AFAD hücre yayını; `E1.07`).
+- [~] SY3.07 (kabukta yazıldı: kilitliyken de görünür, okunana kadar kalır, yalnızca telefon servisinden kabul edilir; QEMU ve cihaz denemesi kaldı) Acil durum uyarısı tam ekran (AFAD hücre yayını; `E1.07`).
 - [~] SY3.08 SIM PIN / PUK ekranı (`K2.06`).
 - [ ] SY3.09 Kilit ekranı şarj/pil ayrıntısı, parmak izi halkası (`GL1.05`) ve AOD görünümü (`E4.05`).
 - [ ] SY3.10 İş profili ayrı kilit ekranı ve çocuk profili "süre doldu / ebeveyn PIN'i" ekranı (`MS1.25`, `E10.01`).

@@ -62,7 +62,8 @@ yüzden uygulama kapalıyken de arama ve mesaj gelir, telefon kilitliyken arama 
   Acil numaralar engellenemez; acil aramadan sonraki 48 saat kimse engellenmez, çünkü ekipler geri arayabilir.
 - **Acil durum uyarıları:** telefon servisi hücre yayınının 4370-4379 kanallarını dinler (dil Türkçe değilse 4383-4392'yi de);
   4370 devletin uyarısı, 4371-4378 hayati uyarı, 4379 kayıp kişi (kaynak: Android'in Türkiye ayarı). Deneme kanalları dinlenmez.
-  Uyarı kritik bildirim olur, ilk ikisi telefon sessizdeyken de çalar; aynı uyarının tekrarı 24 saat yeniden gösterilmez.
+  İlk ikisi ekranı kaplar (`x-mobil.emergency`, kabuk bunu yalnızca telefon servisinden kabul eder) ve telefon sessizdeyken de
+  çalar; kayıp kişi uyarısı kritik bildirimdir. Hepsi Mesajlar'da saklanır; aynı uyarının tekrarı 24 saat yeniden gösterilmez.
 - **Operatör kodları:** `*123#` gibi kodlar `RunCode` ile çalışır. Yanıt bir menüyse `AnswerCode` seçimi gönderir, `CancelCode`
   oturumu kapatır; açık kalmış menü sonraki kodu engellemez.
 - **Arama bekletme hizmeti:** ayarı operatör tutar; `CallWaiting`/`SetCallWaiting` her SIM için ağa sorar ve değiştirir.

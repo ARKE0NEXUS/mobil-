@@ -4,6 +4,7 @@
 
 #include "core/notification_store.h"
 
+#include <QDBusContext>
 #include <QObject>
 #include <QStringList>
 #include <QVariantMap>
@@ -12,13 +13,14 @@
 #include <memory>
 #include <vector>
 
+class AlertScreen;
 class NotificationManager;
 class NotificationPopup;
 class QDBusPendingCallWatcher;
 class QuickSettingsDrawer;
 
 // org.freedesktop.Notifications 1.2 D-Bus adapter
-class NotificationServer : public QObject
+class NotificationServer : public QObject, protected QDBusContext
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "org.freedesktop.Notifications")
@@ -39,6 +41,8 @@ Q_SIGNALS:
     Q_SCRIPTABLE void ActionInvoked(uint id, const QString &action_key);
 
 private:
+    bool is_from_telephony() const;
+
     NotificationManager *manager_;
 };
 
@@ -83,6 +87,7 @@ public:
     void set_do_not_disturb(bool enabled);
 
     const shell::notify::NotificationBox &box() const { return box_; }
+    AlertScreen *alert() const { return alert_.get(); }
     NotificationPopup *popup() const { return popup_.get(); }
     QuickSettingsDrawer *drawer() const { return drawer_.get(); }
     bool is_layer_shell() const { return layer_shell_; }
@@ -98,6 +103,7 @@ private:
     shell::notify::NotificationBox box_;
     NotificationServer *fdo_server_ = nullptr;
     DrawerController *drawer_ctrl_ = nullptr;
+    std::unique_ptr<AlertScreen> alert_;
     std::unique_ptr<NotificationPopup> popup_;
     std::unique_ptr<QuickSettingsDrawer> drawer_;
     std::vector<QDBusPendingCallWatcher *> pending_calls_;

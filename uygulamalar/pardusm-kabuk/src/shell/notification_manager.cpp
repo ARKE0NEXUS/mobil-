@@ -3,20 +3,26 @@
 #include "common/dbus_contract.h"
 #include "common/log.h"
 #include "platform/layer_shell.h"
+#include "shell/alert_screen.h"
 #include "shell/notification_popup.h"
 #include "shell/quick_settings_drawer.h"
 
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDBusVariant>
 #include <QDateTime>
+#include <QTimer>
 
 #include <algorithm>
 #include <utility>
 
 namespace {
+
+// Until the lock screen has opened its own surface
+constexpr int LOCK_SURFACE_MS = 400;
 
 QVariant read_hint(const QVariantMap &hints, const QString &key, const QVariant &fallback)
 {
@@ -55,6 +61,9 @@ uint NotificationServer::Notify(const QString &app_name, uint replaces_id, const
     item.urgency = shell::notify::parse_urgency(read_hint(hints, QStringLiteral("urgency"), 1).toInt());
     item.persistent = read_hint(hints, QStringLiteral("resident"), false).toBool();
 
+    const QString category = read_hint(hints, QStringLiteral("category"), QString()).toString();
+    item.emergency = category == shell::dbus::EMERGENCY_CATEGORY && is_from_telephony();
+
     std::vector<std::string> action_pairs;
     action_pairs.reserve(static_cast<std::size_t>(actions.size()));
     for (const QString &s : actions)
@@ -62,6 +71,15 @@ uint NotificationServer::Notify(const QString &app_name, uint replaces_id, const
     item.actions = shell::notify::parse_actions(action_pairs);
 
     return manager_->receive_notification(std::move(item), replaces_id);
+}
+
+// No other program may cover the screen with a warning.
+bool NotificationServer::is_from_telephony() const
+{
+    if (!calledFromDBus())
+        return false;
+    const QDBusReply<QString> owner = connection().interface()->serviceOwner(shell::dbus::TELEPHONY_SERVICE);
+    return owner.isValid() && owner.value() == message().service();
 }
 
 void NotificationServer::CloseNotification(uint id)
@@ -109,12 +127,15 @@ bool DrawerController::DoNotDisturb() const
 
 NotificationManager::NotificationManager(bool register_dbus, QObject *parent)
     : QObject(parent),
+      alert_(std::make_unique<AlertScreen>()),
       popup_(std::make_unique<NotificationPopup>()),
       drawer_(std::make_unique<QuickSettingsDrawer>())
 {
     fdo_server_ = new NotificationServer(this, this);
     drawer_ctrl_ = new DrawerController(this, this);
 
+    connect(alert_.get(), &AlertScreen::acknowledged, this,
+            [this](std::uint32_t id) { close_notification(id, 2); });
     connect(popup_.get(), &NotificationPopup::closed, this, [this](std::uint32_t id, std::uint32_t reason) {
         if (reason == 2)
             close_notification(id, 2);
@@ -179,8 +200,9 @@ NotificationManager::~NotificationManager() = default;
 void NotificationManager::setup_layers()
 {
     const bool popup_ok = shell::layer::setup(popup_.get(), shell::layer::SurfaceRole::Notification);
+    const bool alert_ok = shell::layer::setup(alert_.get(), shell::layer::SurfaceRole::Alert);
     const bool drawer_ok = shell::layer::setup(drawer_.get(), shell::layer::SurfaceRole::Drawer);
-    layer_shell_ = popup_ok && drawer_ok;
+    layer_shell_ = popup_ok && alert_ok && drawer_ok;
     shell::log_line(QStringLiteral("PARDUSM-NOTIFY ready: layer-shell=%1 dbus=%2")
                         .arg(layer_shell_ ? QStringLiteral("yes") : QStringLiteral("no"),
                              dbus_ready_ ? QStringLiteral("yes") : QStringLiteral("no")));
@@ -190,8 +212,10 @@ void NotificationManager::set_locked(bool locked)
 {
     locked_ = locked;
     drawer_->set_locked(locked_);
-    if (locked_)
+    if (locked_) {
         popup_->dismiss();
+        QTimer::singleShot(LOCK_SURFACE_MS, alert_.get(), &AlertScreen::bring_to_front);
+    }
     drawer_->update_notifications(box_.all(), box_.do_not_disturb());
 }
 
@@ -203,7 +227,9 @@ std::uint32_t NotificationManager::receive_notification(shell::notify::Notificat
                             .arg(id)
                             .arg(QString::fromStdString(stored->app_name))
                             .arg(static_cast<int>(stored->urgency)));
-        if (box_.should_show_popup(*stored) && !drawer_->isVisible())
+        if (stored->emergency)
+            alert_->present(*stored);
+        else if (box_.should_show_popup(*stored) && !drawer_->isVisible())
             popup_->present(*stored, box_.effective_timeout_ms(*stored), locked_);
     }
     drawer_->update_notifications(box_.all(), box_.do_not_disturb());
@@ -213,6 +239,7 @@ std::uint32_t NotificationManager::receive_notification(shell::notify::Notificat
 
 void NotificationManager::close_notification(std::uint32_t id, std::uint32_t reason)
 {
+    alert_->remove(id);
     if (popup_->active_id() == id)
         popup_->dismiss();
     if (box_.close(id)) {
