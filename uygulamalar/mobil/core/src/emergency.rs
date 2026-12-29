@@ -1,7 +1,7 @@
 //! Emergency card shown on the lock screen without unlocking the phone.
 //! Plain `key=value` lines, read by the shell's lock screen as well.
 
-use std::io::Write;
+use crate::files;
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
@@ -74,14 +74,7 @@ pub fn encode(card: &EmergencyCard) -> String {
 
 /// `$XDG_CONFIG_HOME/mobil`, falling back to `~/.config/mobil`.
 pub fn config_dir() -> Option<PathBuf> {
-    let absolute = |name: &str| {
-        std::env::var_os(name)
-            .map(PathBuf::from)
-            .filter(|path| path.is_absolute())
-    };
-    absolute("XDG_CONFIG_HOME")
-        .or_else(|| absolute("HOME").map(|home| home.join(".config")))
-        .map(|dir| dir.join("mobil"))
+    files::user_dir("XDG_CONFIG_HOME", ".config")
 }
 
 pub fn load(dir: &Path) -> EmergencyCard {
@@ -92,18 +85,7 @@ pub fn load(dir: &Path) -> EmergencyCard {
 
 /// Replaces the card atomically; health data is readable by the owner only.
 pub fn save(dir: &Path, card: &EmergencyCard) -> io::Result<()> {
-    fs::create_dir_all(dir)?;
-    let target = dir.join("emergency.conf");
-    let temporary = dir.join(".emergency.conf.new");
-    let mut options = fs::OpenOptions::new();
-    options.write(true).create(true).truncate(true);
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    let mut file = options.open(&temporary)?;
-    file.write_all(encode(card).as_bytes())?;
-    file.sync_all()?;
-    drop(file);
-    fs::rename(temporary, target)
+    files::replace(dir, "emergency.conf", encode(card).as_bytes())
 }
 
 #[cfg(test)]

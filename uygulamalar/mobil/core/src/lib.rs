@@ -4,6 +4,9 @@
 pub mod attempts;
 pub mod device;
 pub mod emergency;
+pub mod files;
+pub mod history;
+pub mod phone;
 pub mod pin;
 pub mod report;
 
