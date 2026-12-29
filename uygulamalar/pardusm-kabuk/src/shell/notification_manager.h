@@ -3,12 +3,14 @@
 #pragma once
 
 #include "core/notification_store.h"
+#include "shell/system_warnings.h"
 
 #include <QDBusContext>
 #include <QObject>
 #include <QStringList>
 #include <QVariantMap>
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -90,6 +92,7 @@ public:
     AlertScreen *alert() const { return alert_.get(); }
     NotificationPopup *popup() const { return popup_.get(); }
     QuickSettingsDrawer *drawer() const { return drawer_.get(); }
+    SystemWarnings *warnings() { return &warnings_; }
     bool is_layer_shell() const { return layer_shell_; }
     bool is_dbus_ready() const { return dbus_ready_; }
     bool is_locked() const { return locked_; }
@@ -106,6 +109,9 @@ private:
     std::unique_ptr<AlertScreen> alert_;
     std::unique_ptr<NotificationPopup> popup_;
     std::unique_ptr<QuickSettingsDrawer> drawer_;
+    SystemWarnings warnings_;
+    // Notification of each kind of warning, 0 when there is none
+    std::array<std::uint32_t, SystemWarnings::KindCount> warning_ids_{};
     std::vector<QDBusPendingCallWatcher *> pending_calls_;
     bool layer_shell_ = false;
     bool dbus_ready_ = false;

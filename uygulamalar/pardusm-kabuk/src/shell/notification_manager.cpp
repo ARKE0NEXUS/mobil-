@@ -163,7 +163,16 @@ NotificationManager::NotificationManager(bool register_dbus, QObject *parent)
 
     drawer_->update_notifications(box_.all(), box_.do_not_disturb());
 
+    connect(&warnings_, &SystemWarnings::raised, this,
+            [this](SystemWarnings::Kind kind, const shell::notify::Notification &item) {
+                warning_ids_[kind] = receive_notification(item, warning_ids_[kind]);
+            });
+    connect(&warnings_, &SystemWarnings::cleared, this, [this](SystemWarnings::Kind kind) {
+        close_notification(std::exchange(warning_ids_[kind], 0), 3);
+    });
+
     if (register_dbus) {
+        warnings_.start();
         QDBusConnection bus = QDBusConnection::sessionBus();
         if (bus.isConnected()) {
             const bool fdo_ok = bus.registerService(shell::dbus::FDO_NOTIFY_SERVICE)

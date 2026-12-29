@@ -348,6 +348,45 @@ Kilidi açtıktan sonra Sistem Merkezi'ndeki acil durum kartını doldurun.</tra
     </message>
 </context>
 <context>
+    <name>SystemWarnings</name>
+    <message>
+        <source>%1 left. Delete files or apps that you do not need.</source>
+        <translation>%1 kaldı. Gerekmeyen dosya ve uygulamaları silin.</translation>
+    </message>
+    <message>
+        <source>%1 left. New messages and photos may not be saved.</source>
+        <translation>%1 kaldı. Yeni mesaj ve fotoğraflar kaydedilemeyebilir.</translation>
+    </message>
+    <message>
+        <source>Battery</source>
+        <translation>Pil</translation>
+    </message>
+    <message>
+        <source>Battery at %1%</source>
+        <translation>Pil %%1</translation>
+    </message>
+    <message>
+        <source>Connect the charger soon.</source>
+        <translation>Yakında şarja takın.</translation>
+    </message>
+    <message>
+        <source>Storage</source>
+        <translation>Depolama</translation>
+    </message>
+    <message>
+        <source>Storage is almost full</source>
+        <translation>Depolama dolmak üzere</translation>
+    </message>
+    <message>
+        <source>Storage is full</source>
+        <translation>Depolama doldu</translation>
+    </message>
+    <message>
+        <source>The phone will turn off soon. Connect the charger now.</source>
+        <translation>Telefon birazdan kapanacak. Hemen şarja takın.</translation>
+    </message>
+</context>
+<context>
     <name>NotificationPopup</name>
     <message>
         <source>Mobile OS notification</source>

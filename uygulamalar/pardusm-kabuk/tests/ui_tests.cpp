@@ -17,6 +17,7 @@
 #include "shell/recent_apps_view.h"
 #include "shell/sim_panel.h"
 #include "shell/status_bar.h"
+#include "shell/system_warnings.h"
 
 #include <QApplication>
 #include <QDBusArgument>
@@ -125,6 +126,43 @@ public:
     }
 };
 
+void test_system_warnings()
+{
+    SystemWarnings warnings;
+    QStringList seen;
+    QObject::connect(&warnings, &SystemWarnings::raised,
+                     [&seen](SystemWarnings::Kind, const shell::notify::Notification &item) {
+                         const bool critical = item.urgency == shell::notify::Urgency::Critical;
+                         seen << QString::fromStdString(item.summary) + (critical ? QStringLiteral("!") : QString());
+                     });
+    QObject::connect(&warnings, &SystemWarnings::cleared, [&seen] { seen << QStringLiteral("-"); });
+
+    warnings.battery_changed(false, 0, 0);  // no battery in this device
+    warnings.battery_changed(true, 40, 2);
+    CHECK(seen.isEmpty());
+    warnings.battery_changed(true, 14.6, 2);
+    warnings.battery_changed(true, 14, 2);
+    warnings.battery_changed(true, 5, 2);
+    warnings.battery_changed(true, 5, 1);
+    CHECK(seen == QStringList({QStringLiteral("Battery at 15%"), QStringLiteral("Battery at 5%!"),
+                               QStringLiteral("-")}));
+
+    seen.clear();
+    constexpr qint64 MIB = 1024 * 1024;
+    warnings.storage_changed(2048 * MIB, 65536 * MIB);
+    CHECK(seen.isEmpty());
+    warnings.storage_changed(1000 * MIB, 65536 * MIB);
+    warnings.storage_changed(100 * MIB, 65536 * MIB);
+    warnings.storage_changed(500 * MIB, 65536 * MIB);  // better, but still low
+    warnings.storage_changed(4096 * MIB, 65536 * MIB);
+    CHECK(seen == QStringList({QStringLiteral("Storage is almost full"), QStringLiteral("Storage is full!"),
+                               QStringLiteral("-")}));
+    // A small disk is not "almost full" all the time
+    seen.clear();
+    warnings.storage_changed(500 * MIB, 4096 * MIB);
+    CHECK(seen.isEmpty());
+}
+
 void test_alert_screen()
 {
     AlertScreen alert;
@@ -206,6 +244,16 @@ void test_notifications_and_drawer()
     manager.alert()->findChild<QPushButton *>()->click();
     CHECK(!manager.alert()->isVisible());
     CHECK(!manager.box().find(id4));
+
+    // A warning about the battery is replaced when it gets worse and leaves with the charger
+    const std::size_t before = manager.box().count();
+    manager.warnings()->battery_changed(true, 15, 2);
+    CHECK(manager.box().count() == before + 1);
+    manager.warnings()->battery_changed(true, 5, 2);
+    CHECK(manager.box().count() == before + 1);
+    CHECK(manager.popup()->visible_summary().contains(QStringLiteral("5%")));
+    manager.warnings()->battery_changed(true, 5, 1);
+    CHECK(manager.box().count() == before);
 
     manager.open_drawer();
     CHECK(manager.drawer()->isVisible());
@@ -693,6 +741,7 @@ int main(int argc, char **argv)
         void (*fn)();
     };
     const Scenario scenarios[] = {
+        {"system_warnings", test_system_warnings},
         {"alert_screen", test_alert_screen},
         {"notifications_and_drawer", test_notifications_and_drawer},
         {"bluetooth_page", test_bluetooth_page},

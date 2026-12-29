@@ -8,6 +8,7 @@
 #include "core/idle_manager.h"
 #include "core/layout_catalog.h"
 #include "core/lock_state.h"
+#include "core/low_watch.h"
 #include "core/notification_store.h"
 #include "core/oom_score.h"
 #include "core/qr_payload.h"
@@ -564,6 +565,36 @@ SHELL_TEST(windows_desktop_id_and_wm_class_matching)
     CHECK_EQ(list.find_by_desktop("firefox.desktop", "firefox-esr"), std::optional<std::uint32_t>(3));
     CHECK_EQ(list.find_by_desktop("org.gnome.Clocks.desktop"), std::optional<std::uint32_t>(7));
     CHECK(!list.find_by_desktop("org.gnome.Maps.desktop").has_value());
+}
+
+SHELL_TEST(low_watch_warns_once_per_level)
+{
+    using shell::warn::Level;
+    shell::warn::LowWatch watch(15, 5, 2);
+    CHECK(!watch.update(16));
+    CHECK(watch.update(15));
+    CHECK(watch.level() == Level::Low);
+    // The reading trembles around the limit
+    CHECK(!watch.update(16));
+    CHECK(!watch.update(14));
+    CHECK(watch.update(5));
+    CHECK(watch.level() == Level::Critical);
+    CHECK(!watch.update(7));
+    CHECK(watch.update(8));
+    CHECK(watch.level() == Level::Low);
+    CHECK(watch.update(18));
+    CHECK(watch.level() == Level::None);
+}
+
+SHELL_TEST(low_watch_is_quiet_while_charging)
+{
+    using shell::warn::Level;
+    shell::warn::LowWatch watch(15, 5, 2);
+    CHECK(!watch.update(3, true));
+    CHECK(watch.update(3));
+    CHECK(watch.level() == Level::Critical);
+    CHECK(watch.update(3, true));
+    CHECK(watch.level() == Level::None);
 }
 
 SHELL_TEST(notifications_push_and_replace)

@@ -44,7 +44,8 @@ add_library(shell_core STATIC
     src/core/bluetooth_model.cpp
     src/core/wifi_model.cpp
     src/core/qr_payload.cpp
-    src/core/oom_score.cpp)
+    src/core/oom_score.cpp
+    src/core/low_watch.cpp)
 target_include_directories(shell_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 enable_testing()
@@ -113,6 +114,7 @@ if(NOT SHELL_CORE_ONLY)
         src/shell/lock_screen.cpp
         src/shell/alert_screen.cpp
         src/shell/notification_popup.cpp
+        src/shell/system_warnings.cpp
         src/shell/quick_settings_drawer.cpp
         src/shell/bluetooth_panel.cpp
         src/shell/wifi_panel.cpp

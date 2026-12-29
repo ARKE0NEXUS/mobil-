@@ -455,7 +455,7 @@ Ayrıntı: `docs/KABUK-TASARIM.md`. Kabuk süreçlerinin hiçbiri `libQt6Qml`/`l
 - [ ] K2.10 `polkit` kimlik doğrulama aracısı (yetki isteyen uygulamalar için PIN/parmak izi penceresi; `SY4.12`).
 - [ ] K2.11 Ekran klavyesi denetimi: `text-input-v3`/`input-method-v2` üzerinden metin alanı odağında açma/kapama; Türkçe Q ve F düzenleri (`E3`, `E22`).
 - [~] K2.12 (`0.7.0`: `brightness` PipeWire ses ayrıştırıcısı + `system_controls` ve hızlı ayar çekmecesi ses denetimi yazıldı; akış seçici kalan) Ses denetimi: donanım ses düğmeleri (`PipeWire`), akış seçici (zil/medya/arama/alarm: `MS1.17`), ses çıkışı değiştirici ve sessiz/titreşim göstergesi (`SY4.10`).
-- [ ] K2.13 Pil düşük (%15/%5) uyarıları, aşırı ısınma/düşük depolama bildirimleri, şarj animasyonu, güç tasarrufu kipi (`SY4.16`).
+- [~] K2.13 (pil %15/%5 ve depolama dolu uyarıları yazıldı, birim testleri var; gerçek pil denemesi, aşırı ısınma, şarj animasyonu ve güç tasarrufu kaldı) Pil düşük (%15/%5) uyarıları, aşırı ısınma/düşük depolama bildirimleri, şarj animasyonu, güç tasarrufu kipi (`SY4.16`).
 - [ ] K2.14 Ekran görüntüsü (güç + ses kısma, `screencopy` ile), kayan önizleme kartı, kırpma/işaretleme ve paylaşım (`SY4.11`, `E16.01`).
 - [~] K2.15 (`d839c1b`: kilit D-Bus sinyali ve kilitliyken hassas hızlı ayar/bildirim sınırı yazıldı; CI doğrulaması bekleniyor) Kilit ekranı güvenlik sınırları: kilitliyken uçak kipi, mobil veri kapatma, sıcak nokta, USB veri ve hassas hızlı ayarları PIN'siz değiştirme engeli (`G1.05`, `E18.02`).
 - [ ] K2.16 Bildirim kanalları, sessiz bildirimler ve 24 saatlik bildirim geçmişi (yanlışlıkla kaydırılan bildirimleri geri görme; `MS1.09`, `SY4.24`).
