@@ -23,7 +23,7 @@
     <string name="device_name">Device name</string>
     <string name="model">Model</string>
     <string name="storage">Storage</string>
-    <string name="used_of">%1$s of %2$s used</string>
+    <string name="used_of">%1$s of %2$s</string>
     <string name="android_version">Android version</string>
     <string name="security_update">Security update</string>
     <string name="build">Build</string>

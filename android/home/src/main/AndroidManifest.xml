@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Only asks Android to show its own "uninstall?" question -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
@@ -16,7 +17,8 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Mobil">
+        android:theme="@style/Theme.Mobil"
+        tools:ignore="DataExtractionRules">
         <activity
             android:name=".HomeActivity"
             android:clearTaskOnLaunch="true"

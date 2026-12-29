@@ -6,6 +6,7 @@ import android.graphics.Paint
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import io.github.arke0nexus.mobil.kit.MobilTheme
 import io.github.arke0nexus.mobil.testing.savePicture
 import org.junit.Assert.assertEquals
@@ -92,6 +94,8 @@ class HomeScreenTest {
     fun small() {
         show()
         rule.onNodeWithText("Ayarlar").assertIsDisplayed()
+        // The last icon of the dock must not be squeezed on the narrowest phones
+        rule.onNodeWithContentDescription("Telefon").assertWidthIsAtLeast(56.dp)
         savePicture(rule.activity, "home-small")
     }
 

@@ -61,7 +61,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 private const val COLUMNS = 4
-private val RowHeight = 100.dp
+private val RowHeight = 106.dp
 
 @Composable
 fun HomeScreen(
@@ -146,6 +146,8 @@ private fun Pages(
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val dots = 24.dp
         val rows = rowsFor((maxHeight - dots).value, RowHeight.value)
+        // Rows share the height that is left, but stay close enough to read as one group
+        val rowHeight = ((maxHeight - dots) / rows).coerceIn(RowHeight, 128.dp)
         val pages = remember(apps, rows) { apps.chunked(rows * COLUMNS) }
         if (pages.isEmpty()) {
             Text(
@@ -168,7 +170,7 @@ private fun Pages(
             HorizontalPager(pager, Modifier.weight(1f), verticalAlignment = Alignment.Top) { index ->
                 Column(Modifier.padding(horizontal = 14.dp)) {
                     for (row in pages[index].chunked(COLUMNS)) {
-                        Row(Modifier.fillMaxWidth().height(RowHeight)) {
+                        Row(Modifier.fillMaxWidth().height(rowHeight)) {
                             for (app in row) {
                                 Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) { icon(app, 58.dp, true) }
                             }
@@ -227,11 +229,13 @@ private fun Dock(apps: List<App>, icon: @Composable (App, Dp, Boolean) -> Unit) 
     Row(
         Modifier
             .padding(start = 24.dp, end = 24.dp, bottom = 12.dp)
+            .widthIn(max = 420.dp)
+            .fillMaxWidth()
             .clip(shape)
             .background(Mobil.colors.surface.copy(alpha = if (Mobil.colors.dark) 0.6f else 0.7f))
             .border(1.dp, Mobil.colors.border.copy(alpha = 0.7f), shape)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = 6.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
         for (app in apps) icon(app, 56.dp, false)
     }
@@ -273,7 +277,7 @@ private fun AppIcon(
                     lineHeight = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

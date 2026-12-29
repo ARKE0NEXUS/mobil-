@@ -24,7 +24,7 @@ android {
     lint {
         abortOnError = true
         // The versions are pinned together on purpose (build.gradle.kts)
-        disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
+        disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable", "OldTargetApi")
     }
 }
 

@@ -23,7 +23,7 @@
     <string name="device_name">Cihaz adı</string>
     <string name="model">Model</string>
     <string name="storage">Depolama</string>
-    <string name="used_of">%1$s / %2$s dolu</string>
+    <string name="used_of">%1$s / %2$s</string>
     <string name="android_version">Android sürümü</string>
     <string name="security_update">Güvenlik güncellemesi</string>
     <string name="build">Derleme</string>
