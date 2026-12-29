@@ -247,7 +247,7 @@ LockScreen::LockScreen(QWidget *parent)
     clock_label_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     QFont clock_font = font();
     clock_font.setPixelSize(68);
-    clock_font.setWeight(QFont::Bold);
+    clock_font.setWeight(QFont::DemiBold);
     clock_font.setLetterSpacing(QFont::AbsoluteSpacing, -2.0);
     clock_label_->setFont(clock_font);
 
@@ -256,20 +256,19 @@ LockScreen::LockScreen(QWidget *parent)
     sim_button_ = new QPushButton(tr("SIM PIN"), this);
     sim_button_->setAccessibleName(tr("SIM locked: enter the code"));
     sim_button_->setFocusPolicy(Qt::NoFocus);
-    sim_button_->setMinimumHeight(44);
-    sim_button_->setStyleSheet(shell::theme::danger_pill_style());
+    // The gap above belongs to the button, so that it is gone while the button is hidden
+    sim_button_->setMinimumHeight(54);
+    sim_button_->setStyleSheet(shell::theme::danger_pill_style() + QStringLiteral(" QPushButton { margin-top: 10px; }"));
     sim_button_->hide();
     connect(sim_button_, &QPushButton::clicked, this, [this] {
         notify_user_activity();
         set_sim_mode(true);
     });
-    auto *clock_row = new QHBoxLayout;
-    clock_row->setSpacing(0);
-    clock_row->addWidget(clock_label_, 1);
-    clock_row->addWidget(sim_button_, 0, Qt::AlignBottom);
-    root->addLayout(clock_row);
+    root->addWidget(clock_label_);
     root->addSpacing(2);
     root->addWidget(date_label_);
+    // Below the date: next to the clock or a long date it would not fit
+    root->addWidget(sim_button_, 0, Qt::AlignLeft);
     root->addStretch(1);
 
     status_label_ = new QLabel(this);
@@ -1003,7 +1002,7 @@ void LockScreen::resizeEvent(QResizeEvent *ev)
         grid->setHorizontalSpacing(diameter < 68 ? 8 : 12);
     }
     QFont clock_font = clock_label_->font();
-    clock_font.setPixelSize(short_side >= 900 ? 96 : (height() < 700 ? 54 : 68));
+    clock_font.setPixelSize(short_side >= 900 ? 96 : (height() < 700 ? 46 : 68));
     clock_label_->setFont(clock_font);
     if (auto *vbox = qobject_cast<QVBoxLayout *>(layout()))
         vbox->setContentsMargins(24, std::max(38, height() * 6 / 100), 24, std::max(16, height() * 3 / 100));
