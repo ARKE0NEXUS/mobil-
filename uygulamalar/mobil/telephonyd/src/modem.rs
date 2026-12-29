@@ -14,7 +14,7 @@ pub const CELL_BROADCAST: &str = "org.freedesktop.ModemManager1.Modem.CellBroadc
 pub const CBM: &str = "org.freedesktop.ModemManager1.Cbm";
 pub const CALL: &str = "org.freedesktop.ModemManager1.Call";
 pub const SMS: &str = "org.freedesktop.ModemManager1.Sms";
-const USSD: &str = "org.freedesktop.ModemManager1.Modem.Modem3gpp.Ussd";
+pub const USSD: &str = "org.freedesktop.ModemManager1.Modem.Modem3gpp.Ussd";
 /// MMModem3gppUssdSessionState: the operator waits for the user
 const USSD_WAITS: u32 = 3;
 const SIM: &str = "org.freedesktop.ModemManager1.Sim";

@@ -143,8 +143,8 @@ impl FakeRadio {
     }
 }
 
-/// The last field is the session state
-struct FakeUssd(Log, u32, u32);
+/// Log, number of the modem, session state, and what the operator said unasked
+struct FakeUssd(Log, u32, u32, String);
 
 #[zbus::interface(name = "org.freedesktop.ModemManager1.Modem.Modem3gpp.Ussd")]
 impl FakeUssd {
@@ -173,6 +173,14 @@ impl FakeUssd {
     #[zbus(property)]
     fn state(&self) -> u32 {
         self.2
+    }
+    #[zbus(property)]
+    fn network_request(&self) -> &str {
+        &self.3
+    }
+    #[zbus(property)]
+    fn network_notification(&self) -> &str {
+        &self.3
     }
 }
 
@@ -636,7 +644,9 @@ impl Phone {
             server
                 .at(MODEM, FakeBroadcasts(log.clone(), Vec::new()))
                 .await?;
-            server.at(MODEM, FakeUssd(log.clone(), 1, 1)).await?;
+            server
+                .at(MODEM, FakeUssd(log.clone(), 1, 1, String::new()))
+                .await?;
             server.at(MODEM, FakeVoice(log.clone(), 1, true)).await?;
             let sim = |iccid| FakeSim {
                 log: log.clone(),
@@ -668,7 +678,9 @@ impl Phone {
             };
             server.at(MODEM_2, messaging).await?;
             server.at(MODEM_2, FakeRadio).await?;
-            server.at(MODEM_2, FakeUssd(log.clone(), 2, 1)).await?;
+            server
+                .at(MODEM_2, FakeUssd(log.clone(), 2, 1, String::new()))
+                .await?;
             server.at(MODEM_2, FakeVoice(log.clone(), 2, false)).await?;
             let modem = FakeModem {
                 log: log.clone(),
@@ -1461,6 +1473,48 @@ fn warnings_of_the_network_are_shown_once_and_heard_in_silence() {
     let list = history::conversations(&phone.dir).unwrap();
     let stored: usize = list.iter().map(|kept| kept.messages.len()).sum();
     assert_eq!((list.len(), stored), (2, 3));
+}
+
+#[test]
+fn the_operator_can_speak_first() {
+    let phone = Phone::start("operator", &Setup::default());
+    let says = |text: &str, waits: bool| {
+        block_on(async {
+            let server = phone.fake.object_server();
+            let ussd = server.interface::<_, FakeUssd>(MODEM).await?;
+            let mut facts = ussd.get_mut().await;
+            (facts.2, facts.3) = (if waits { 3 } else { 1 }, text.into());
+            if waits {
+                facts.network_request_changed(ussd.signal_emitter()).await
+            } else {
+                facts
+                    .network_notification_changed(ussd.signal_emitter())
+                    .await
+            }
+        })
+        .unwrap();
+        phone.wait_logged(&format!("notify Operatör mesajı: {text}"));
+    };
+    let said = || -> (String, bool, String) {
+        let reply = phone.call("OperatorText", &()).unwrap();
+        reply.body().deserialize().unwrap()
+    };
+    assert_eq!(said().0, "");
+    says("Paketiniz bitti", false);
+    assert_eq!(said(), ("Paketiniz bitti".into(), false, "8990A".into()));
+    says("1 Yenile", true);
+    assert_eq!(said(), ("1 Yenile".into(), true, "8990A".into()));
+
+    block_on(async {
+        let emitter = SignalEmitter::new(&phone.fake, "/org/freedesktop/Notifications")?;
+        FakeNotifications::action_invoked(&emitter, 41, "default").await
+    })
+    .unwrap();
+    wait_for("the text", || phone.opened() == "--operator-text\n");
+    let reply = phone.call("AnswerCode", &("1", "8990A")).unwrap();
+    let (answer, waits): (String, bool) = reply.body().deserialize().unwrap();
+    assert_eq!((answer.as_str(), waits), ("reply to 1", false));
+    assert_eq!(said().0, "");
 }
 
 #[test]

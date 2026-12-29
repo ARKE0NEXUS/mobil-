@@ -146,8 +146,31 @@ struct State {
     partial: HashMap<OwnedObjectPath, OwnedObjectPath>,
     /// Warnings that were shown, and when
     warnings: HashMap<Broadcast, u64>,
-    /// Notification id to conversation; "" stands for the call log
-    notifications: HashMap<u32, String>,
+    /// The last thing the operator said without being asked
+    operator_text: Option<OperatorText>,
+    /// What a tap on each notification opens
+    notifications: HashMap<u32, Target>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Target {
+    CallLog,
+    Conversation(String),
+    OperatorText,
+}
+
+impl Target {
+    fn conversation(key: impl Into<String>) -> Self {
+        Self::Conversation(key.into())
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+struct OperatorText {
+    text: String,
+    /// It is a menu that waits for `AnswerCode`
+    waits: bool,
+    sim: String,
 }
 
 impl State {
@@ -414,8 +437,7 @@ impl Telephony {
         }
     }
 
-    /// `target`: conversation to open on tap, or "" for the call log
-    async fn notify(&self, title: &str, body: &str, target: &str) {
+    async fn notify(&self, title: &str, body: &str, target: Target) {
         self.notify_with(title, body, target, HashMap::new()).await;
     }
 
@@ -423,7 +445,7 @@ impl Telephony {
         &self,
         title: &str,
         body: &str,
-        target: &str,
+        target: Target,
         mut hints: HashMap<&str, Value<'_>>,
     ) {
         hints.insert("desktop-entry", Value::from(APP_ID));
@@ -449,13 +471,13 @@ impl Telephony {
             .await;
         match reply.and_then(|reply| reply.body().deserialize::<u32>()) {
             Ok(id) => {
-                self.state().notifications.insert(id, target.to_string());
+                self.state().notifications.insert(id, target);
             }
             Err(error) => eprintln!("notification not shown: {error}"),
         }
     }
 
-    async fn close_notifications(&self, target: &str) {
+    async fn close_notifications(&self, target: &Target) {
         let ids: Vec<u32> = self
             .state()
             .notifications
@@ -719,8 +741,12 @@ impl Telephony {
         modem::delete_call(&self.system, &call.modem, path).await;
         if kind == CallKind::Missed {
             let name = self.with_sim(self.caller_name(&call.number), &call.sim);
-            self.notify(self.say("Missed call", "Cevapsız arama"), &name, "")
-                .await;
+            self.notify(
+                self.say("Missed call", "Cevapsız arama"),
+                &name,
+                Target::CallLog,
+            )
+            .await;
         }
     }
 
@@ -776,10 +802,40 @@ impl Telephony {
             return removed.is_ok();
         }
         let title = self.with_sim(self.caller_name(&message.number), &message.sim);
-        self.notify(&title, &message.text, &phone::key(&message.number))
-            .await;
+        let target = Target::conversation(phone::key(&message.number));
+        self.notify(&title, &message.text, target).await;
         self.feedback("message-new-sms", -1).await;
         removed.is_ok()
+    }
+
+    /// A text or a menu that no code of the user asked for.
+    async fn operator_says(&self, modem: &OwnedObjectPath, text: &str, waits: bool) {
+        if text.is_empty() {
+            return;
+        }
+        let sim = self.sim_of(modem);
+        let title = self.say("Operator message", "Operatör mesajı");
+        let title = self.with_sim(title.into(), &sim);
+        self.close_notifications(&Target::OperatorText).await;
+        self.state().operator_text = Some(OperatorText {
+            text: text.into(),
+            waits,
+            sim,
+        });
+        self.notify(&title, text, Target::OperatorText).await;
+        self.feedback("message-new-instant", -1).await;
+    }
+
+    /// The menu was answered or closed; a plain text stays readable.
+    async fn forget_operator_menu(&self) {
+        let menu = {
+            let mut state = self.state();
+            let open = state.operator_text.as_ref().is_some_and(|said| said.waits);
+            open.then(|| state.operator_text.take()).flatten()
+        };
+        if menu.is_some() {
+            self.close_notifications(&Target::OperatorText).await;
+        }
     }
 
     async fn take_warning(&self, modem: &OwnedObjectPath, path: &OwnedObjectPath) {
@@ -825,7 +881,8 @@ impl Telephony {
         if level.is_urgent() {
             hints.insert("category", Value::from(EMERGENCY_CATEGORY));
         }
-        self.notify_with(title, &text, title, hints).await;
+        self.notify_with(title, &text, Target::conversation(title), hints)
+            .await;
         if self.state().calls.iter().any(Call::for_help) {
             // Nothing may drown out the call for help
         } else if level.is_urgent() {
@@ -897,11 +954,19 @@ impl Telephony {
                 }
             }
             ("org.freedesktop.DBus.Properties", "PropertiesChanged") => {
-                let changed = body
+                let (changed, facts, _) = body
                     .deserialize::<(String, HashMap<String, Value<'_>>, Vec<String>)>()
-                    .map(|(interface, _, _)| interface)
                     .unwrap_or_default();
                 match changed.as_str() {
+                    modem::USSD => {
+                        for (name, waits) in
+                            [("NetworkNotification", false), ("NetworkRequest", true)]
+                        {
+                            if let Some(Value::Str(text)) = facts.get(name) {
+                                self.operator_says(&path, text, waits).await;
+                            }
+                        }
+                    }
                     // The number may come after the first ring
                     modem::CALL => self.refresh_call(&path).await,
                     modem::SMS => {
@@ -940,10 +1005,11 @@ impl Telephony {
             return;
         };
         let target = self.state().notifications.remove(&id);
-        match target.as_deref() {
+        match target {
             None => {}
-            Some("") => self.open_app(&["--history"]),
-            Some(conversation) => self.open_app(&["--conversation", conversation]),
+            Some(Target::CallLog) => self.open_app(&["--history"]),
+            Some(Target::Conversation(key)) => self.open_app(&["--conversation", &key]),
+            Some(Target::OperatorText) => self.open_app(&["--operator-text"]),
         }
     }
 }
@@ -1203,7 +1269,8 @@ impl Interface {
         if sent.is_err() {
             let title = phone.say("Message not sent", "Mesaj gönderilemedi");
             let name = phone.caller_name(&number);
-            phone.notify(title, &name, &phone::key(&number)).await;
+            let target = Target::conversation(phone::key(&number));
+            phone.notify(title, &name, target).await;
         }
         sent
     }
@@ -1250,14 +1317,18 @@ impl Interface {
 
     async fn mark_read(&self, conversation: String) -> Result<()> {
         history::mark_read(&self.0.config.data_dir, &conversation).map_err(failed)?;
-        self.0.close_notifications(&conversation).await;
+        self.0
+            .close_notifications(&Target::conversation(&conversation))
+            .await;
         self.0.emit("HistoryChanged", &()).await;
         Ok(())
     }
 
     async fn delete_conversation(&self, conversation: String) -> Result<()> {
         history::delete_conversation(&self.0.config.data_dir, &conversation).map_err(failed)?;
-        self.0.close_notifications(&conversation).await;
+        self.0
+            .close_notifications(&Target::conversation(&conversation))
+            .await;
         self.0.emit("HistoryChanged", &()).await;
         Ok(())
     }
@@ -1272,7 +1343,8 @@ impl Interface {
             }
         };
         self.0.change_blocked(change).await?;
-        self.0.close_notifications(&phone::key(&address)).await;
+        let target = Target::conversation(phone::key(&address));
+        self.0.close_notifications(&target).await;
         Ok(())
     }
 
@@ -1321,9 +1393,17 @@ impl Interface {
             return Err(Error::InvalidNumber("not a network code".into()));
         };
         let sim = self.0.choose_sim(&sim, Purpose::Calls)?;
+        self.0.forget_operator_menu().await;
         modem::ussd(&self.0.system, &sim.modem, &code)
             .await
             .map_err(failed)
+    }
+
+    /// What the operator said last without being asked; empty when there is nothing.
+    #[zbus(out_args("text", "waits", "sim"))]
+    fn operator_text(&self) -> (String, bool, String) {
+        let said = self.0.state().operator_text.clone().unwrap_or_default();
+        (said.text, said.waits, said.sim)
     }
 
     #[zbus(out_args("text", "waits"))]
@@ -1333,6 +1413,7 @@ impl Interface {
             return Err(Error::Failed("not an answer".into()));
         }
         let sim = self.0.choose_sim(&sim, Purpose::Calls)?;
+        self.0.forget_operator_menu().await;
         modem::answer_ussd(&self.0.system, &sim.modem, &text)
             .await
             .map_err(failed)
@@ -1340,6 +1421,7 @@ impl Interface {
 
     async fn cancel_code(&self, sim: String) -> Result<()> {
         let sim = self.0.choose_sim(&sim, Purpose::Calls)?;
+        self.0.forget_operator_menu().await;
         modem::cancel_ussd(&self.0.system, &sim.modem)
             .await
             .map_err(failed)
