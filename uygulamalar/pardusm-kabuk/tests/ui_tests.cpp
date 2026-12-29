@@ -27,6 +27,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPainter>
 #include <QPixmap>
 #include <QPushButton>
 
@@ -617,6 +618,60 @@ void test_lock_screen_talks_to_the_telephony_service()
     QDBusConnection::disconnectFromBus(QStringLiteral("telephony"));
 }
 
+// What someone sees after unlocking: the panel, the home screen or an app list, and the bar below
+void save_phone(QWidget &middle, ToplevelTracker &tracker, const QString &name)
+{
+    constexpr int WIDTH = 360;
+    constexpr int HEIGHT = 720;
+    StatusBar panel;
+    panel.resize(WIDTH, StatusBar::HEIGHT);
+    panel.set_notification_state(2, false);
+    NavBar nav(&tracker);
+    nav.resize(WIDTH, NavBar::HEIGHT);
+    middle.resize(WIDTH, HEIGHT - StatusBar::HEIGHT - NavBar::HEIGHT);
+    QPixmap picture(WIDTH, HEIGHT);
+    QPainter painter(&picture);
+    painter.drawPixmap(0, StatusBar::HEIGHT, middle.grab());
+    painter.drawPixmap(0, 0, panel.grab());
+    painter.drawPixmap(0, HEIGHT - NavBar::HEIGHT, nav.grab());
+    painter.end();
+    const QString folder = qEnvironmentVariable("SHELL_SCREENSHOTS");
+    CHECK(picture.save(folder + QLatin1Char('/') + name + QStringLiteral(".png")));
+}
+
+void save_unlocked_screens()
+{
+    ToplevelTracker tracker;
+    HomeScreen home(&tracker);
+    save_phone(home, tracker, QStringLiteral("home"));
+
+    RecentAppsView recents(nullptr, false);
+    recents.resize(360, 720);
+    save_screen(recents, QStringLiteral("recents-empty"));
+    shell::core::WindowList list;
+    list.update(10, "io.github.arke0nexus.mobil.Phone", "Telefon", false, false);
+    list.update(20, "io.github.arke0nexus.mobil.Center", "Sistem Merkezi", true, false);
+    recents.refresh_from_list(list);
+    save_screen(recents, QStringLiteral("recents"));
+
+    NotificationManager manager(false);
+    manager.receive_notification({0, "Telefon", "", "Cevapsız arama", "İpek Örnek", {{"call", "Ara"}},
+                                  shell::notify::Urgency::Normal, 5000, 100, false});
+    manager.receive_notification({0, "Mesajlar", "", "İpek Örnek", "Saat onda oradayım, belgeleri de getiriyorum.",
+                                  {{"reply", "Yanıtla"}}, shell::notify::Urgency::Normal, 5000, 200, false});
+    save_screen(*manager.popup(), QStringLiteral("popup"));
+    manager.open_drawer();
+    manager.drawer()->resize(360, 720);
+    save_screen(*manager.drawer(), QStringLiteral("drawer"));
+    manager.drawer()->show_settings_page();
+    save_screen(*manager.drawer(), QStringLiteral("drawer-settings"));
+    manager.drawer()->show_wifi_page(false);
+    save_screen(*manager.drawer(), QStringLiteral("drawer-wifi"));
+    manager.drawer()->show_bluetooth_page();
+    save_screen(*manager.drawer(), QStringLiteral("drawer-bluetooth"));
+    manager.close_drawer();
+}
+
 // The narrowest supported phone, in Turkish, whose texts are the longer ones.
 void save_turkish_screens()
 {
@@ -652,6 +707,7 @@ void save_turkish_screens()
         CHECK(fits_phone(lock, height));
         save_screen(lock, QStringLiteral("call-messages") + size);
     }
+    save_unlocked_screens();
     QApplication::removeTranslator(&turkish);
     qputenv("LC_ALL", locale);
 }
