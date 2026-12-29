@@ -22,4 +22,4 @@ do_install:append() {
 }
 
 RDEPENDS:${PN} = "phoc mobil-session layer-shell-qt qtbase-plugins glib-2.0-utils dbus-tools \
-                   pam-plugin-unix ttf-dejavu-sans"
+                   pam-plugin-unix ttf-inter"

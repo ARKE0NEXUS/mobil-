@@ -33,7 +33,10 @@ jobs:
         run: |
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends dbus libfontconfig-dev fonts-dejavu-core python3-pil >/dev/null
+          sudo apt-get install -y -qq --no-install-recommends dbus libfontconfig-dev fonts-dejavu-core fonts-inter python3-pil >/dev/null
+          # The typeface of the phone, so that the pictures look like it
+          sudo cp taban/meta-mobil/dynamic-layers/shell/ttf-inter/files/52-mobil-fonts.conf /etc/fonts/conf.d/
+          fc-match sans-serif | grep Inter
           rustup toolchain install 1.94.1 --profile minimal -c clippy -c rustfmt
           rustup default 1.94.1
       - uses: actions/cache@v5

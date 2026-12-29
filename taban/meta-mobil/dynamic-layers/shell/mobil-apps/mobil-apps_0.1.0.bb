@@ -41,6 +41,6 @@ do_install() {
 FILES:${PN} += "${datadir}"
 # Slint loads these libraries at run time, so they are not found automatically.
 # shadow provides chpasswd, pam-plugin-unix provides unix_chkpwd.
-RDEPENDS:${PN} = "libxkbcommon wayland fontconfig libegl libgles2 xkeyboard-config ttf-dejavu-sans \
+RDEPENDS:${PN} = "libxkbcommon wayland fontconfig libegl libgles2 xkeyboard-config ttf-inter \
                    ttf-dejavu-sans-mono shadow pam-plugin-unix mobil-base glib-2.0-utils \
                    feedbackd sound-theme-freedesktop"
