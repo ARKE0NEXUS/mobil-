@@ -23,7 +23,7 @@ component HomePage inherits Page {
                     height: 54px;
                     border-radius: 27px;
                     background: Backend.protected ? Theme.good : Theme.warning;
-                    Icon { source: @image-url("icons/shield.svg"); tint: Theme.surface; width: 28px; height: 28px; }
+                    Icon { source: Backend.protected ? @image-url("icons/shield.svg") : @image-url("icons/shield-alert.svg"); tint: Theme.surface; width: 28px; height: 28px; }
                 }
             }
             VerticalLayout {

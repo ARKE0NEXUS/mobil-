@@ -36,7 +36,7 @@ fn capture(app: &AppWindow, name: &str) -> Vec<u8> {
     if let Some(dir) = std::env::var_os("MOBIL_SCREENS").map(PathBuf::from) {
         std::fs::create_dir_all(&dir).unwrap();
         let mut file = std::fs::File::create(dir.join(format!("{name}.ppm"))).unwrap();
-        write!(file, "P6 {} {} 255\n", picture.width(), picture.height()).unwrap();
+        writeln!(file, "P6 {} {} 255", picture.width(), picture.height()).unwrap();
         file.write_all(&pixels).unwrap();
     }
     pixels
