@@ -1,6 +1,6 @@
 # Katkı Rehberi
 
-Pardus Mobil'e katkılarınızı bekliyoruz. Kod içi tanımlayıcılar, dosya adları, kaynak yorumları, teknik anahtarlar ve git commit iletileri **İngilizce**dir; son kullanıcı arayüzü (`.ts` ve `.po`/`.mo` katalogları ile) tam **Türkçe** yerelleştirme sunar ve strateji/yönetişim belgeleri Türkçedir. Katkıda bulunmadan önce [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) belgesini okuyun.
+Mobil İşletim Sistemi'ne katkılarınızı bekliyoruz. Kod içi tanımlayıcılar, dosya adları, kaynak yorumları, teknik anahtarlar ve git commit iletileri **İngilizce**dir; son kullanıcı arayüzü (`.ts` ve `.po`/`.mo` katalogları ile) tam **Türkçe** yerelleştirme sunar ve strateji/yönetişim belgeleri Türkçedir. Katkıda bulunmadan önce [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) belgesini okuyun.
 
 ## Başlamadan Önce
 - Yönetici özeti ve stratejik çerçeve: [`docs/PROJE-TASLAGI.md`](docs/PROJE-TASLAGI.md)

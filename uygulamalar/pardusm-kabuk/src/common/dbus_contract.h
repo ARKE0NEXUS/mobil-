@@ -1,4 +1,4 @@
-// Inter-process D-Bus contract for the Pardus Mobile shell (single source of truth).
+// Inter-process D-Bus contract for the Mobile OS shell (single source of truth).
 //
 // The shell runs as 6 separate Wayland client processes that do not share memory; they
 // coordinate strictly over these session D-Bus interfaces (preserved for external

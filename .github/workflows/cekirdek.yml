@@ -1,8 +1,8 @@
 name: Çekirdek
 
-# Pardus Mobil sdm845 çekirdeğini kaynağından derler (deneysel): Mobian'ın sdm845-mainline
+# Mobil İşletim Sistemi sdm845 çekirdeğini kaynağından derler (deneysel): Mobian'ın sdm845-mainline
 # yamalı kaynak paketi (imza + SHA256 doğrulamalı), aynı sürümün telefonda çalışan
-# yapılandırması + Pardus Mobil eki, Pardus 25 araç zinciri. Elle tetiklenir.
+# yapılandırması + Mobil İşletim Sistemi eki, Pardus 25 araç zinciri. Elle tetiklenir.
 # Çıktı imaja girmez ve telefona yazılmaz: gerçek cihazda denenene dek Mobian çekirdeği
 # varsayılandır.
 

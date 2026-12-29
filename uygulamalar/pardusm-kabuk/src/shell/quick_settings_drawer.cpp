@@ -781,7 +781,7 @@ QuickSettingsDrawer::QuickSettingsDrawer(QWidget *parent)
       bt_(new BluetoothManager(this)),
       wifi_mgr_(new WifiManager(this))
 {
-    setWindowTitle(tr("Pardus Mobile quick settings and notifications"));
+    setWindowTitle(tr("Mobile OS quick settings and notifications"));
     setAccessibleName(tr("Quick settings and notification drawer"));
     setAttribute(Qt::WA_TranslucentBackground);
     resize(390, 780);
@@ -1303,7 +1303,7 @@ QWidget *QuickSettingsDrawer::build_settings_page(QWidget *parent)
     auto *cam_btn = add_link_row(sys_card, sys_box, shell::layout::QR_SCAN_GLYPH, QColor(0x5E, 0x5C, 0xE6),
                                  tr("Camera & QR scanner"), tr("Open camera and QR scanner"), QString(), nullptr, false);
     auto *center_btn = add_link_row(sys_card, sys_box, shell::layout::SETTINGS_GLYPH, QColor(0x02, 0x84, 0xC7),
-                                    tr("Pardus Mobile Center"), tr("Open Pardus Mobile Center"), QString(), nullptr,
+                                    tr("System Center"), tr("Open System Center"), QString(), nullptr,
                                     true);
     auto *gnome_btn = add_link_row(sys_card, sys_box, shell::layout::WIRED_GLYPH, QColor(0x47, 0x55, 0x69),
                                    tr("System Settings"), tr("Open system settings"), QString(), nullptr, true);

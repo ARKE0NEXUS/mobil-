@@ -1,8 +1,8 @@
-Origin: PardusM
-Label: Pardus Mobil
+Origin: Mobil Isletim Sistemi
+Label: Mobil Isletim Sistemi
 Codename: yirmibes-mobil
 Suite: yirmibes-mobil
 Architectures: arm64 amd64 source
 Components: main
-Description: Pardus Mobil paketleri (Pardus 25 yirmibes üstüne eklenir)
+Description: Mobil İşletim Sistemi paketleri (Pardus 25 yirmibes üstüne eklenir)
 SignWith: yes

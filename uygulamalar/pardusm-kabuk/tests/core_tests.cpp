@@ -1,4 +1,4 @@
-// Zero-dependency unit tests for the Pardus Mobile shell core (standard C++17).
+// Zero-dependency unit tests for the Mobile OS shell core (standard C++17).
 // Runs both natively and inside minimal Debian chroot builds without Qt.
 #include "core/bluetooth_model.h"
 #include "core/brightness.h"
@@ -9,6 +9,7 @@
 #include "core/layout_catalog.h"
 #include "core/lock_state.h"
 #include "core/notification_store.h"
+#include "core/oom_score.h"
 #include "core/qr_payload.h"
 #include "core/recent_apps_model.h"
 #include "core/spring.h"
@@ -236,9 +237,24 @@ SHELL_TEST(text_date_and_time_formatting)
     CHECK_EQ(shell::text::format_time(9, 5), std::string("09:05"));
 }
 
+SHELL_TEST(oom_score_written_for_valid_pid_only)
+{
+    const std::filesystem::path root = std::filesystem::temp_directory_path() / "pardusm-oom-test";
+    std::filesystem::create_directories(root / "42");
+    std::ofstream(root / "42" / "oom_score_adj") << "-500\n";
+    CHECK(shell::oom::set_score(42, shell::oom::APP_SCORE, root.string()));
+    int value = 0;
+    std::ifstream(root / "42" / "oom_score_adj") >> value;
+    CHECK_EQ(value, shell::oom::APP_SCORE);
+    CHECK(!shell::oom::set_score(0, 100, root.string()));
+    CHECK(!shell::oom::set_score(43, 100, root.string()));
+    CHECK(!shell::oom::set_score(42, 1001, root.string()));
+    std::filesystem::remove_all(root);
+}
+
 SHELL_TEST(text_utf8_round_trip)
 {
-    const std::string sample = "Pardus Mobil — ğüşiöç İI ✓ 𐰀";
+    const std::string sample = "Mobil İşletim Sistemi — ğüşiöç İI ✓ 𐰀";
     CHECK_EQ(shell::text::encode_utf8(shell::text::decode_utf8(sample)), sample);
 }
 
@@ -909,6 +925,25 @@ SHELL_TEST(wifi_nmcli_enterprise_wpa3_and_hotspot_qr)
     CHECK(qr.at(0, 0));   // top-left finder outer corner
     CHECK(!qr.at(1, 1));  // finder separator ring
     CHECK(qr.at(3, 3));   // finder center square
+}
+
+SHELL_TEST(wifi_hotspot_passphrase_is_random_and_persistent)
+{
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "pardusm-hotspot-test";
+    fs::remove_all(dir);
+    const std::string path = (dir / "sub" / "hotspot-pass").string();
+    const std::string first = shell::wifi::load_or_create_passphrase(path);
+    CHECK_EQ(first.size(), std::size_t(12));
+    CHECK_EQ(shell::wifi::load_or_create_passphrase(path), first);
+    CHECK(shell::wifi::random_passphrase() != first);
+    CHECK((fs::status(path).permissions() & (fs::perms::group_all | fs::perms::others_all)) == fs::perms::none);
+    CHECK(shell::wifi::store_passphrase(path, "kendi-parolam"));
+    CHECK_EQ(shell::wifi::load_or_create_passphrase(path), std::string("kendi-parolam"));
+    CHECK(shell::wifi::store_passphrase(path, "kisa"));
+    CHECK_EQ(shell::wifi::load_or_create_passphrase(path).size(), std::size_t(12));
+    CHECK_EQ(shell::wifi::load_or_create_passphrase("").size(), std::size_t(12));
+    fs::remove_all(dir);
 }
 
 SHELL_TEST(qr_payload_classification)

@@ -1,10 +1,10 @@
 # Kaynak koduna erişim (GPL uyumu)
 
-Pardus Mobil imajları ve deposu GPL ve benzeri lisanslı ikili paketler içerir.
+Mobil İşletim Sistemi imajları ve deposu GPL ve benzeri lisanslı ikili paketler içerir.
 Bu lisanslar, ikiliyi dağıtan herkesin karşılık gelen kaynak koduna da erişim
-sağlamasını ister. Pardus Mobil bunu üç katmanda karşılar.
+sağlamasını ister. Mobil İşletim Sistemi bunu üç katmanda karşılar.
 
-## 1. Pardus Mobil'in kendi paketleri
+## 1. Mobil İşletim Sistemi'nin kendi paketleri
 
 `pardusm-*` paketlerinin kaynağı bu depodur (`paketler/`). Paketler betik ve
 yapılandırma dosyalarından oluşur; ikili içermez. Her paket
@@ -33,7 +33,7 @@ kaydedilir; `scripts/package-app.sh` bunlardan:
 Denetim iş akışı her uygulama paketinde bu alanın ve crate bildirimlerinin
 bulunduğunu doğrular.
 
-### C++ uygulamaları (Pardus Mobil kabuğu)
+### C++ uygulamaları (Mobil İşletim Sistemi kabuğu)
 
 `pardusm-kabuk` (C++ + Qt 6 Widgets) üçüncü taraf kodunu **statik bağlamaz**: Qt
 (LGPL-3), layer-shell-qt, libwayland ve PAM paylaşımlı kütüphane olarak Pardus'tan gelir;
@@ -46,7 +46,7 @@ derlemede üretilen Wayland protokol tanımıdır
 
 `scripts/build-kernel.sh` (Çekirdek iş akışı) çekirdeği Mobian'ın kaynak paketinden derler
 (bkz. 2. bölüm, aynı doğrulama zinciri). Bu çekirdek dağıtılırsa karşılık gelen kaynak:
-depodaki Mobian kaynak paketi (`linux-6.12-sdm845`, aynı sürüm) + Pardus Mobil yapılandırma eki
+depodaki Mobian kaynak paketi (`linux-6.12-sdm845`, aynı sürüm) + Mobil İşletim Sistemi yapılandırma eki
 (`config/cekirdek/sdm845.ek`) + derleme betiği; tam `.config` dosyası paketle birlikte
 `config-<sürüm>` olarak yayımlanır. `make bindeb-pkg` kaynak paketi üretmediğinden, çekirdek
 paketiyle birlikte bu üçü depoda tutulmadan çekirdek ikilisi dağıtılmaz.
@@ -56,7 +56,7 @@ paketiyle birlikte bu üçü depoda tutulmadan çekirdek ikilisi dağıtılmaz.
 `config/dis-paketler*.conf` içindeki paketler (ör. Mobian'ın
 `linux-image-6.12-sdm845` çekirdeği) `scripts/fetch-external-pkgs.sh` ile alınır.
 Betik ikili paketle birlikte **aynı sürümün kaynak paketini** de (`.dsc`,
-`.orig.tar.*`, `.debian.tar.*`) indirir ve Pardus Mobil deposuna ekler.
+`.orig.tar.*`, `.debian.tar.*`) indirir ve Mobil İşletim Sistemi deposuna ekler.
 Doğrulama zinciri ikiliyle aynıdır: kaynak deponun imzalı `InRelease`
 dosyası → `Sources.gz` SHA256 → her kaynak dosyasının SHA256 değeri.
 
@@ -106,7 +106,7 @@ tutmak dağıtıcının sorumluluğundadır (GPL-2.0 madde 3, GPL-3.0 madde 6).
 
 ## Yazılı teklif
 
-Bir Pardus Mobil imajını bu depodaki kaynağa erişim olmadan aldıysanız,
+Bir Mobil İşletim Sistemi imajını bu depodaki kaynağa erişim olmadan aldıysanız,
 imajdaki herhangi bir GPL lisanslı bileşenin kaynağını proje deposunda bir
 konu (issue) açarak isteyebilirsiniz:
-`https://github.com/ARKE0NEXUS/pardus-mobil/issues`.
+`https://github.com/ARKE0NEXUS/mobil-/issues`.

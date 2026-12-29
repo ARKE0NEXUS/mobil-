@@ -49,8 +49,8 @@ private:
     QProcess *op_proc_ = nullptr;
     std::vector<shell::wifi::WifiNetwork> networks_;
     QString active_ssid_;
-    QString hotspot_ssid_ = QStringLiteral("Pardus-Mobil");
-    QString hotspot_password_ = QStringLiteral("pardus1234");
+    QString hotspot_ssid_ = QStringLiteral("Mobil-Isletim-Sistemi");
+    QString hotspot_password_;
     bool has_hardware_ = false;
     bool enabled_ = true;
     bool scanning_ = false;

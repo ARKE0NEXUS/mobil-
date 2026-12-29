@@ -26,7 +26,7 @@ printf 'initrd-1' > "$TMP/boot/initrd.img-6.12.1-amd64"
 printf 'kernel-2' > "$TMP/boot/vmlinuz-6.12.2-amd64"
 printf 'initrd-2' > "$TMP/boot/initrd.img-6.12.2-amd64"
 cat > "$TMP/efi/loader/entries/pardusm.conf" <<'EOF'
-title   Pardus Mobil (6.12.1-amd64)
+title   Mobil Isletim Sistemi (6.12.1-amd64)
 linux   /pardusm/vmlinuz
 initrd  /pardusm/initrd.img
 options root=LABEL=pardusm-root rw quiet

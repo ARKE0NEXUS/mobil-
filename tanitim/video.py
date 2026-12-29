@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pardus Mobil cinematic showcase generator: 4K landscape (3840x2160) and
+"""Mobil İşletim Sistemi cinematic showcase generator: 4K landscape (3840x2160) and
 9:16 vertical (1080x1920), 30 fps.
 
 Synthesizes both motion graphics (Pardus 25 palette, 2.39:1 letterbox,
@@ -52,7 +52,7 @@ TR_SCREEN_CAPTIONS = {
     "01": "KİLİT EKRANI",
     "02": "UYGULAMALAR",
     "03": "HOŞ GELDİN",
-    "04": "PARDUS MOBİL MERKEZİ",
+    "04": "SİSTEM MERKEZİ",
     "05": "KABUK KİLİT EKRANI",
     "06": "KABUK ANA EKRANI",
     "07": "KABUK UYGULAMASI",
@@ -471,14 +471,14 @@ class TitleScene(Scene):
     def prepare(self):
         if VERTICAL:
             self.logo = make_logo(1.18)
-            self.title = render_text("PARDUS MOBİL", 78, 300, WHITE, tracking=0.14)
+            self.title = render_text("MOBİL İŞLETİM SİSTEMİ", 50, 300, WHITE, tracking=0.12)
             self.rule = make_box(160, 2, 1, CYAN)
             self.subtitle = render_paragraph("Pardus 25 tabanlı, telefonlar için özgür işletim sistemi",
                                              36, 620, 400, ICE, 1.45, "center")
             self.badge = render_text("ÖZGÜR YAZILIM · ARM64", 20, 600, AMBER, tracking=0.34)
         else:
             self.logo = make_logo(0.92)
-            self.title = render_text("PARDUS MOBİL", 110, 300, WHITE, tracking=0.16)
+            self.title = render_text("MOBİL İŞLETİM SİSTEMİ", 84, 300, WHITE, tracking=0.14)
             self.rule = make_box(220, 2, 1, CYAN)
             self.subtitle = render_text("Pardus 25 tabanlı, telefonlar için özgür işletim sistemi", 34, 400, ICE, tracking=0.02)
             self.badge = render_text("ÖZGÜR YAZILIM · ARM64", 19, 600, AMBER, tracking=0.34)
@@ -654,7 +654,7 @@ class ArchitectureScene(Scene):
     particles = 0.7
     LAYERS = [
         ("TEMEL", "Pardus 25", "Sistem paketleri doğrudan resmî Pardus 25 arm64 ve amd64 deposundan."),
-        ("ÜSTÜNDE", "Pardus Mobil", "Phosh ve özgün Pardus Mobil kabuğu, Rust/C++ uygulamalar, nftables güvenliği."),
+        ("ÜSTÜNDE", "Mobil İşletim Sistemi", "Phosh ve özgün Mobil İşletim Sistemi kabuğu, Rust/C++ uygulamalar, nftables güvenliği."),
         ("ALTINDA", "Cihaz Katmanı", "Snapdragon 845 telefonlar ve x86_64 UEFI tablet/tahta profilleri."),
     ]
 
@@ -724,7 +724,7 @@ class MetricsScene(Scene):
     def prepare(self):
         commits = commit_count()
         days = active_day_count()
-        self.metrics = [("", package_count(), "", "paket", "Pardus Mobil'e özgü")]
+        self.metrics = [("", package_count(), "", "paket", "Mobil İşletim Sistemi'ne özgü")]
         if days:
             self.metrics.insert(0, ("", days, "", "gün", "ilk satırdan test edilmiş imaja"))
         if commits:
@@ -844,17 +844,17 @@ class ClosingScene(Scene):
     particles = 0.8
 
     def prepare(self):
-        disclaimer = ("Pardus 25 tabanlı bağımsız özgür yazılım projesi (GPL-3.0) · "
+        disclaimer = ("Pardus 25 tabanlı özgür yazılım (GPL-3.0) · "
                       "TÜBİTAK ULAKBİM'in resmî ürünü değildir")
         if VERTICAL:
             self.logo = make_logo(1.08)
-            self.title = render_text("PARDUS MOBİL", 76, 300, WHITE, tracking=0.14)
+            self.title = render_text("MOBİL İŞLETİM SİSTEMİ", 48, 300, WHITE, tracking=0.12)
             self.rule = make_box(140, 2, 1, AMBER)
             self.tagline = render_text("Pardus'u cebe taşıyoruz.", 40, 400, ICE, tracking=0.02)
             self.disclaimer = render_paragraph(disclaimer, 22, 820, 400, MIST, 1.45, "center")
         else:
             self.logo = make_logo(0.78)
-            self.title = render_text("PARDUS MOBİL", 84, 300, WHITE, tracking=0.16)
+            self.title = render_text("MOBİL İŞLETİM SİSTEMİ", 70, 300, WHITE, tracking=0.14)
             self.rule = make_box(180, 2, 1, AMBER)
             self.tagline = render_text("Pardus'u cebe taşıyoruz.", 40, 400, ICE, tracking=0.02)
             self.disclaimer = render_text(disclaimer, 18, 400, MIST)

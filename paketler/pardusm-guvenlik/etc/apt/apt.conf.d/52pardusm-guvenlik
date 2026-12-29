@@ -1,5 +1,5 @@
-// Pardus Mobil: otomatik güvenlik güncellemeleri (pardusm-guvenlik)
-// Pardus güvenlik deposu + Pardus Mobil kendi deposu
+// Mobil İşletim Sistemi: otomatik güvenlik güncellemeleri (pardusm-guvenlik)
+// Pardus güvenlik deposu + Mobil İşletim Sistemi kendi deposu
 APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 APT::Periodic::AutocleanInterval "7";
@@ -8,7 +8,7 @@ APT::Periodic::AutocleanInterval "7";
 Unattended-Upgrade::Origins-Pattern {
         "origin=Pardus,label=Guvenlik Yirmibes Deb";
         "origin=Pardus,label=Guvenlik Yirmibes";
-        "origin=PardusM,label=Pardus Mobil";
+        "origin=Mobil Isletim Sistemi,label=Mobil Isletim Sistemi";
 };
 
 // Telefon / UEFI: pili ve mobil veriyi koru, eski çekirdekleri temizle (ESP dolmasın)

@@ -213,7 +213,7 @@ fn build_disk_group() -> Option<adw::PreferencesGroup> {
         badged_info_row(
             tr("Default volume key active"),
             tr(
-                "All Pardus Mobile images ship with the same master volume key; changing the passphrase alone is not enough. Rotate the volume key first (takes a few minutes; keep power connected).",
+                "All Mobile OS images ship with the same master volume key; changing the passphrase alone is not enough. Rotate the volume key first (takes a few minutes; keep power connected).",
             ),
             "drive-harddisk-symbolic",
             "badge-amber",

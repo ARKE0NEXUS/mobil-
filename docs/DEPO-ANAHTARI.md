@@ -1,6 +1,6 @@
 # Depo imza anahtarı: yedekleme ve değiştirme planı
 
-Telefonlar Pardus Mobil deposundan (`yirmibes-mobil`) gelen paketlere, depo
+Telefonlar Mobil İşletim Sistemi deposundan (`yirmibes-mobil`) gelen paketlere, depo
 `InRelease` dosyası bu anahtarla imzalı olduğu için güvenir. Anahtar
 kaybolursa telefonlara güncelleme gönderilemez. Anahtar çalınırsa
 saldırgan telefonlara zararlı paket gönderebilir.

@@ -1,5 +1,5 @@
 [Unit]
-Description=Pardus Mobil: USB ağ aygıtı (bilgisayara USB ile bağlantı)
+Description=Mobil İşletim Sistemi: USB ağ aygıtı (bilgisayara USB ile bağlantı)
 Requires=sys-kernel-config.mount
 After=sys-kernel-config.mount systemd-modules-load.service
 Before=NetworkManager.service

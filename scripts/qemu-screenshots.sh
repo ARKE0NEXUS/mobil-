@@ -1,5 +1,5 @@
 #!/bin/bash
-# Boots a Pardus Mobil QEMU phone image (snapshot mode), captures verified
+# Boots a Mobile OS QEMU phone image (snapshot mode), captures verified
 # screenshots of Phosh and pardusm-kabuk flows, and runs live UI/security checks.
 # Usage: ./scripts/qemu-screenshots.sh [output-dir]
 set -euo pipefail
@@ -77,7 +77,7 @@ import time
 qmp_path, work_dir, target_dir, stage_dir, pin, qga_path, user, scripts_dir = sys.argv[1:9]
 sys.path.insert(0, scripts_dir)
 from qemu_qmp import (  # noqa: E402
-    Qga, Qmp, brightness, diff, lock_screen, lock_status, user_command,
+    Qga, Qmp, brightness, diff, lock_screen, lock_status, stable_diff, user_command,
 )
 
 WELCOME_ID = "tr.org.pardus.mobil.Hosgeldin"
@@ -130,13 +130,16 @@ def wait_window(app_id, baselines, limit, label):
             time.sleep(2)
             img = qmp.screenshot()
         delta = min(diff(img, base) for base in baselines)
-        stability = diff(img, prev) if prev is not None else 99.0
+        stability = stable_diff(img, prev) if prev is not None else 99.0
         lum = brightness(img)
         print(f"  {label} #{turn}: wlrctl={active}, diff={delta:.2f}, stability={stability:.2f}, brightness={lum:.1f}",
               flush=True)
         prev = img
         if active and delta >= 12.0 and stability < 1.0 and lum >= 14.0:
             return img
+    if prev is not None:
+        slug = "".join(c if c.isalnum() else "-" for c in label.lower())
+        prev.save(os.path.join(stage_dir, f"f_{slug}.png"))
     return None
 
 
@@ -211,7 +214,7 @@ try:
                     time.sleep(0.5)
                     return qmp.screenshot()
                 if turn % 4 == 3:
-                    qmp.key("space" if turn >= 7 else "ret")
+                    qmp.key("spc" if turn >= 7 else "ret")
             return frame
 
         def type_pin_and_submit(base_img, code, stage_stem):
@@ -424,9 +427,9 @@ try:
             else:
                 print("  password flow test PASS", flush=True)
 
-    # 7. Experimental Pardus Mobile shell (pardusm-kabuk.service)
+    # 7. Experimental Mobile OS shell (pardusm-kabuk.service)
     if agent_ok:
-        print("Pardus Mobile shell (experimental):", flush=True)
+        print("Mobile OS shell (experimental):", flush=True)
         if (qga.run("test -f /usr/lib/systemd/system/pardusm-kabuk.service") or (1, ""))[0] != 0:
             failures.append("shell_not_installed")
         else:
@@ -528,7 +531,7 @@ try:
                     rc_n, out_n = in_session(
                         "busctl --user call org.freedesktop.Notifications /org/freedesktop/Notifications "
                         "org.freedesktop.Notifications Notify 'susssasa{sv}i' "
-                        "'Pardus Mobil' 0 '' 'Pardus Mobil' 'Live notification test' 0 0 2500"
+                        "'Mobile OS' 0 '' 'Mobile OS' 'Live notification test' 0 0 2500"
                     )
                     recv_line = wait_shell_log("PARDUSM-NOTIFY received:", 15)
                     rc_o, _ = in_session(
@@ -650,6 +653,7 @@ try:
                         print("  " + (shell_log("PARDUSM-NAV") or "no nav log"), flush=True)
                         if im_returned is None:
                             failures.append("nav_home_gesture")
+                            img.save(os.path.join(stage_dir, "f_nav-home-gesture.png"))
                         else:
                             save_shot(im_returned, "08_gesture_home_return")
                             print("  nav gesture PASS (fling returned home)", flush=True)

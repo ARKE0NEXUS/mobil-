@@ -1,5 +1,5 @@
 #!/usr/sbin/nft -f
-# Pardus Mobile default firewall ruleset (pardusm-guvenlik).
+# Mobile OS default firewall ruleset (pardusm-guvenlik).
 # Drops unsolicited ingress and inter-interface forwarding by default.
 # Disable with: sudo systemctl disable --now pardusm-guvenlik-duvari
 

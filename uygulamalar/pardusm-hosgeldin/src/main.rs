@@ -1,4 +1,4 @@
-//! Pardus Mobile Welcome Wizard
+//! Mobile OS Welcome Wizard
 //!   pardusm-hosgeldin                              Always opens onboarding
 //!   pardusm-hosgeldin --first-boot (--ilk-acilis)  Opens once; re-opens to password step if default PW persists
 //!   pardusm-hosgeldin --password   (--parola)      Opens directly on password setup step

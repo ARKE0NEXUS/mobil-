@@ -1,4 +1,4 @@
-# Pardus Mobile ARM64/Linux 6.12+ KSPP Kernel Hardening Fragment (A2.14 / MC1.15 / MC1.20)
+# Mobile OS ARM64/Linux 6.12+ KSPP Kernel Hardening Fragment (A2.14 / MC1.15 / MC1.20)
 # Merged cleanly on top of config/cekirdek/<family>.ek via `--hardening`.
 # Uses standard upstream Linux 6.12 Kconfig flags without vendor patches.
 

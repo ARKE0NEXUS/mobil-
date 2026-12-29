@@ -59,8 +59,8 @@ AppIconButton::AppIconButton(shell::desktop::AppEntry app, QWidget *parent)
 
 QSize AppIconButton::sizeHint() const
 {
-    const int w = qRound((show_label_ ? 86 : 74) * ui_scale_);
-    const int h = qRound((show_label_ ? 104 : 76) * ui_scale_);
+    const int w = qRound((show_label_ ? 78 : 66) * ui_scale_);
+    const int h = qRound((show_label_ ? 98 : 68) * ui_scale_);
     return {w, h};
 }
 

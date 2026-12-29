@@ -1,13 +1,13 @@
 Package: pardusm-guvenlik
-Version: 0.1.2
+Version: 0.1.3
 Architecture: all
-Maintainer: Pardus Mobil <depo@pardusm.invalid>
+Maintainer: Mobil İşletim Sistemi <depo@pardusm.invalid>
 Section: admin
 Priority: optional
 Depends: unattended-upgrades, nftables, systemd, apparmor, apparmor-profiles
-Description: Pardus Mobil güvenlik varsayılanları
+Description: Mobil İşletim Sistemi güvenlik varsayılanları
  Pardus güvenlik deposundan gelen güncellemeleri kendiliğinden kurar
  (unattended-upgrades; yalnızca şarjdayken ve ölçülü olmayan bağlantıda).
- Gelen bağlantıları varsayılan olarak reddeden bir nftables güvenlik duvarı
- kurar; USB ağı ve Wi-Fi erişim noktası için DHCP/DNS, USB üzerinden SSH
- açık kalır. Giden trafik ve bağlantı paylaşımı (yönlendirme) etkilenmez.
+ Gelen bağlantıları varsayılan olarak reddeden nftables güvenlik duvarı,
+ ekran kilitliyken USB veri kilidi (E5.07) ve önyükleme döngüsü ile
+ pstore çökme günlüğü koruması (S3.04) sağlar.

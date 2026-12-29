@@ -11,7 +11,7 @@ ENCRYPTED_UUID="${ENCRYPTED_UUID:-${SIFRELI_UUID:?}}"
 PM_DEVICE="${PM_DEVICE:-${CIHAZ:?}}"
 
 cat > /etc/crypttab <<EOF
-# Pardus Mobil: encrypted root filesystem (unlocked at boot via unl0kr)
+# Mobile OS: encrypted root filesystem (unlocked at boot via unl0kr)
 pardusm_kok UUID=$ENCRYPTED_UUID none luks,discard,initramfs,keyscript=/usr/share/initramfs-tools/scripts/unl0kr-keyscript
 EOF
 
@@ -48,7 +48,7 @@ EOF
 # event. Install our own hook to copy XKB data (excluding unused geometry/).
 install -Dm755 /dev/stdin /etc/initramfs-tools/hooks/pardusm-xkb <<'HOOK'
 #!/bin/sh
-# Pardus Mobil: bundle XKB keyboard data for unl0kr (written by hooks/encrypt.sh)
+# Mobile OS: bundle XKB keyboard data for unl0kr (written by hooks/encrypt.sh)
 set -e
 case "$1" in prereqs) echo "unl0kr"; exit 0 ;; esac
 . /usr/share/initramfs-tools/hook-functions

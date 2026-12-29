@@ -1,4 +1,4 @@
-# Pardus Mobil cihaz tanımı (CK1.03): QEMU sanal telefon (arm64)
+# Mobil İşletim Sistemi cihaz tanımı (CK1.03): QEMU sanal telefon (arm64)
 sema_surumu: 1
 kimlik: qemu
 ad: "QEMU sanal telefon"

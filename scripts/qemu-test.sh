@@ -1,5 +1,5 @@
 #!/bin/bash
-# Boots a Pardus Mobil QEMU image headlessly (snapshot mode) and verifies the
+# Boots a Mobile OS QEMU image headlessly (snapshot mode) and verifies the
 # serial telemetry line emitted by pardusm-durum.service.
 #
 # Usage: ./scripts/qemu-test.sh

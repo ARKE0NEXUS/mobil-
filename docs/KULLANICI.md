@@ -1,7 +1,8 @@
-# Pardus Mobil kullanıcı kılavuzu
+# Mobil İşletim Sistemi kullanıcı kılavuzu
 
-> Pardus Mobil geliştirme aşamasındadır. Günlük kullanılan tek telefonunuza
-> kurmayın. Acil arama (112) ve VoLTE henüz gerçek cihazda **sınanmadı**.
+> Mobil İşletim Sistemi (Pardus 25 tabanlı) etkin geliştirme aşamasındadır.
+> Günlük kullanılan tek telefonunuza kurmayın. Acil arama (112) ve VoLTE henüz
+> gerçek cihazda **sınanmadı**.
 
 ## İlk açılış
 
@@ -12,7 +13,7 @@
   telefonunuzu korumak için mutlaka değiştirin.
 - İlk açılışta kök dosya sistemi kendiliğinden bölümün tamamına genişler.
   Bu yalnızca bir kez olur ve birkaç saniye sürer.
-- Arayüz, saat dilimi (İstanbul) ve klavye Türkçedir.
+- Arayüz, saat dilimi (`Europe/Istanbul`), Wi-Fi düzenleme alanı (`TR`) ve klavye Türkçedir.
 
 ## Arayüz (Phosh)
 
@@ -24,41 +25,37 @@
 | Uygulamayı kapatmak | Açık uygulamalar görünümünde kartı yukarı atın |
 | Ekran klavyesi | Metin alanına dokunun; alttaki klavye simgesiyle açılır/kapanır |
 | Ekranı kilitlemek | Güç düğmesine kısa basın |
-| Kilitliyken acil arama (112) | Kilit ekranındaki "Acil arama" düğmesi (gerçek telefonda henüz doğrulanmadı) |
+| Kilitliyken acil arama (112) | Kilit ekranındaki "Acil durum (112)" düğmesi (gerçek telefonda henüz doğrulanmadı) |
 
-## Deneysel: Pardus Mobil kabuğu
+## Özgün Arayüz: Mobil İşletim Sistemi kabuğu (`pardusm-kabuk`)
 
-Pardus Mobil'in kendi kabuğu imajda kuruludur ama varsayılan değildir.
+Mobil İşletim Sistemi'nin Horizon tasarım dilindeki özgün Wayland kabuğu imajda kuruludur (`--kabuk` / `PARDUSM_SHELL=1` ile doğrudan açılabilir veya uygulama ızgarasından geçilebilir):
 
 | Ne yapmak istiyorsunuz | Nasıl |
 |---|---|
-| Kabuğa geçmek | Uygulama ızgarasında **Pardus Mobil kabuğu**'na dokunun (Phosh kapanır, kabuk açılır) |
-| Phosh'a dönmek | Kabuğun ızgarasında **Phosh'a dön**'e dokunun |
-| Kilidi açmak | PIN'inizi tuşlayıp ✓'ye dokunun; harfli parola için "Harfli parola" |
-| Ana ekrana dönmek | Alttaki çubuktan hızlıca yukarı kaydırın |
-| Uygulamalar arasında geçiş | Alttaki çubukta sağa ya da sola kaydırın |
-| Uygulama aramak | "Uygulama ara" kutusuna yazın ("isik" yazmak "Işık"ı da bulur) |
-| Saati / takvimi açmak | Ana ekrandaki saate / tarihe dokunun |
-| Ekranı kilitlemek | Güç düğmesine kısa basın |
-| Telefonu kapatmak | Güç düğmesini 2 saniye basılı tutun |
+| Kabuğa geçmek / Phosh'a dönmek | İzgaradan **Mobil İşletim Sistemi kabuğu** (`Phosh'a dön` ile geri dönüş) |
+| Kilidi açmak | PIN'inizi tuşlayıp ✓'ye dokunun; harfli parola için **Harfli parola** (3 hatada artan bekleme uygulanır) |
+| Acil durum / 112 ve tıbbi kart | Kilit ekranındaki acil düğmesine dokunun (veriler **Sistem Merkezi**'nden düzenlenir) |
+| Hızlı Ayarlar ve Bildirimler | Üst durum çubuğuna dokunun (Wi-Fi, Bluetooth, Uçak, Sessiz, Fener, Paylaşım, parlaklık ve PipeWire ses) |
+| Wi-Fi (gizli ağ, `eduroam`, WPA3-SAE, QR) | Hızlı Ayarlar → **Wi-Fi ağları** satırından ağ ekleyin, kurumsal (`EAP-TLS`/`PEAP`) bağlanın veya sıcak nokta QR kodu paylaşın |
+| Bluetooth eşleştirme ve pil | Hızlı Ayarlar → **Bluetooth cihazları** (kilitliyken eşleştirme reddedilir) |
+| Kamera ve QR okuyucu | Hızlı Ayarlar veya kilit ekranı üzerinden açıp Wi-Fi / TOTP / URL QR kodlarını okuyun |
+| Ana ekran & Uygulama arama | Alt gezinme çubuğundan yukarı kaydırın; arama kutusuna Türkçe (`isik` → `Işık`) yazın |
+| Son uygulamalar | Alt çubuğu kaydırın veya yukarı sürükleyin; açık pencereler arasında geçin ya da kapatın |
 
-Henüz olmayanlar: bildirimler, hızlı ayarlar (Wi-Fi vb. için Ayarlar uygulamasını kullanın),
-son uygulamalar ekranı, kilitliyken acil arama. Bunlar gelene dek günlük kullanım için
-Phosh önerilir. Üç kez yanlış PIN girilirse kilit ekranı bekletir (5, 10, 20 … saniye).
+## Hazır uygulamalar ve araçlar
 
-## Hazır uygulamalar
-
-Telefon (Aramalar), Mesajlar (SMS/MMS ve Matrix), Kişiler, Web (tarayıcı),
-Dosyalar, Metin Düzenleyici, Hesap Makinesi, Hava Durumu, Saatler (alarm,
-kronometre), Takvim, Haritalar, Kamera, Resim Görüntüleyici, Belge
-Görüntüleyici (PDF), Video Oynatıcı, Müzik, Ses Kaydedici, Uçbirim, E-posta
-(Geary), Pardus Mobil Merkezi ve Yazılım (uygulama kurma ve güncelleme).
-
-Yeni uygulamaları **Yazılım** uygulamasından kurabilirsiniz. Pardus
-deposundaki ve **Flathub (Flatpak)** üzerindeki uygulamalar **Yazılım**'da
-birlikte görünür (`flatpak install flathub ...` ile uçbirimden de kurulabilir).
-Pardus deposundaki her uygulama telefon ekranına uymayabilir. Hazır gelen
-uygulamaların hepsi telefon ekranına uyumludur.
+- **Sistem ve Kullanıcı Uygulamaları:** Telefon (`gnome-calls`), Mesajlar (`chatty`), Kişiler, Web (tarayıcı),
+  Dosyalar, Metin Düzenleyici, Hesap Makinesi, Hava Durumu, Saatler (alarm,
+  kronometre), Takvim, Haritalar, Kamera, Resim Görüntüleyici, Belge
+  Görüntüleyici (PDF), Video Oynatıcı, Müzik, Ses Kaydedici, Konsol, E-posta
+  (Geary), **Hoş Geldin**, **Sistem Merkezi** (`pardusm-merkez`) ve Yazılım (Flatpak/Flathub).
+- **Komut satırı sistem yardımcıları (ana hat Linux):**
+  - `pardusm-tani [--mainline | --android | --health | --report]` — donanım, A/B ve güvenlik tanısı
+  - `pardusm-guc --status` / `--profile <powersave|balanced|performance>` — `s2idle` derin uyku ve CPU güç profili
+  - `pardusm-charge-guard --status` — ana hat `%80` pil şarj limiti ve termal koruma
+  - `pardusm-apn --list` / `--lookup <mccmnc>` — Turkcell (`28601`), Vodafone TR (`28602`), Türk Telekom (`28603`/`28604`) APN & 464XLAT ayarları
+  - `pardusm-android-uyum --check` / `--prepare` — Halium olmadan saf ana hat `binderfs` + Mesa Waydroid denetimi
 
 ## Güncellemeler ve güvenlik
 
@@ -67,15 +64,16 @@ uygulamaların hepsi telefon ekranına uyumludur.
   mobil veriniz harcanmaz. Telefon kendiliğinden yeniden başlamaz.
 - Diğer güncellemeler için **Yazılım → Güncellemeler** sayfasını kullanın
   ya da uçbirimde: `sudo apt update && sudo apt full-upgrade`.
-- **Güvenlik duvarı** varsayılan olarak açıktır: dışarıdan gelen
-  bağlantılar reddedilir. İnternette gezinmek, arama, mesaj ve bağlantı
-  paylaşımı etkilenmez. Kapatmak için (önerilmez):
+- **Güvenlik duvarı ve USB kilidi** varsayılan olarak açıktır: dışarıdan gelen
+  bağlantılar `nftables` ile reddedilir ve ekran kilitliyken yeni USB veri
+  aygıtları engellenerek yalnızca şarj modunda tutulur. İnternette gezinmek,
+  arama, mesaj ve USB ağı (`172.16.42.1`) etkilenmez. Kapatmak için (önerilmez):
   `sudo systemctl disable --now pardusm-guvenlik-duvari`.
 
 ## Bilgisayara USB ile bağlanmak
 
-Telefonu USB kablosuyla bilgisayara takın. Bilgisayarda yeni bir ağ
-bağlantısı görünür ve adres kendiliğinden alınır. Telefonun adresi
+Telefonu USB kablosuyla bilgisayara takın (`pardusm-usb-ag`). Bilgisayarda
+yeni bir ağ bağlantısı görünür ve adres kendiliğinden alınır. Telefonun adresi
 `172.16.42.1`'dir. SSH ile girmek için telefonda önce
 `sudo apt install openssh-server` kurun, sonra bilgisayardan:
 `ssh pardus@172.16.42.1`. SSH yalnızca USB bağlantısından açıktır.
@@ -89,34 +87,35 @@ bağlantısı görünür ve adres kendiliğinden alınır. Telefonun adresi
 - **Kilit ekranı açılmıyor:** PIN'i değiştirdiyseniz yeni PIN'i kullanın.
   Varsayılan `147147`'dir.
 - **Mobil veri çalışmıyor:** Ayarlar → Mobil Ağ'da APN ayarını denetleyin
-  (APN çoğu operatör için kendiliğinden seçilir; seçilmezse
-  operatörünüzün APN adını elle girin).
+  ya da `pardusm-apn --lookup <mccmnc>` ile operatör ayarını uygulayın.
 
 ## Sık sorulan sorular
 
-**WhatsApp, banka uygulamaları ya da başka Android uygulamaları çalışır mı?**
-Hayır. Pardus Mobil bir Linux dağıtımıdır, Android uygulamalarını
-çalıştıramaz. Android uygulamalarını çalıştıran Waydroid, Pardus
-deposunda bulunmuyor ve henüz desteklenmiyor. Birçok hizmetin web sürümünü
-Web tarayıcısından kullanabilirsiniz.
+**WhatsApp, banka uygulamaları ya da Android uygulamaları çalışır mı?**
+Mobil İşletim Sistemi saf bir Linux dağıtımıdır (**Halium / Android çekirdeği kullanmaz**).
+Banka uygulamaları ve Google Play Integrity gerektiren yazılımlar çalışmaz.
+Günlük Android uygulamaları için ana hat Linux çekirdeğinin yerleşik `CONFIG_ANDROID_BINDERFS`
+desteğini kullanan isteğe bağlı **Waydroid** kapsayıcısı hedeflenmiştir; hazır
+durumu `pardusm-tani --android` ile denetlenir, kurulumu `sudo apt install waydroid && sudo pardusm-android-uyum --prepare`
+komutuyla hazırlanır. Halium + Waydroid çakışması yaşanmaz; ana çekirdek saf ana hat Linux olarak kalır.
 
 **Hangi telefonlara kurulabilir?**
 Snapdragon 845 işlemcili bazı modellere (OnePlus 6/6T, Xiaomi Poco F1
-vb.; liste için [cihazlar/sdm845/KURULUM.md](../cihazlar/sdm845/KURULUM.md))
-ve bilgisayarda sanal telefona (QEMU). Durum çizelgesi:
-[CIHAZLAR.md](CIHAZLAR.md).
+vb.; liste için [cihazlar/sdm845/KURULUM.md](../cihazlar/sdm845/KURULUM.md)),
+`x86_64` UEFI tablet/akıllı tahtalara (`amd64-uefi`) ve bilgisayarda sanal
+cihaza (QEMU `arm64`/`amd64`). Durum çizelgesi: [CIHAZLAR.md](CIHAZLAR.md).
 
 **Android'e geri dönebilir miyim?**
 Evet. Üreticinin resmî Android imajını fastboot ile yeniden yazarak
-dönebilirsiniz. Ayrıntılar KURULUM.md dosyasının sonundadır.
+dönebilirsiniz. Ayrıntılar `KURULUM.md` dosyasının sonundadır.
 
 **Kişisel verilerim bir yere gönderiliyor mu?**
-Hayır. Pardus Mobil kendisi veri toplamaz. Yalnızca güncelleme denetimi
-için Pardus deposuna bağlanır.
+Hayır. Sistem telemetri içermez ve veri toplamaz. Yalnızca güncelleme denetimi
+için Pardus ve proje deposuna bağlanır.
 
-**Pardus Mobil resmî bir Pardus ürünü mü?**
-Hayır. Pardus 25 üzerine kurulmuş bağımsız bir projedir. TÜBİTAK
-ULAKBİM'in resmî ürünü değildir.
+**Resmî bir Pardus ürünü mü?**
+Hayır. Pardus 25 üzerine kurulmuş açık kaynak (`GPL-3.0-or-later`)
+bir işletim sistemidir. TÜBİTAK ULAKBİM'in resmî ürünü değildir.
 
 **Kaynak koduna nereden ulaşabilirim?**
 [docs/KAYNAK-KODU.md](KAYNAK-KODU.md).

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Pardus Mobil image builder
+# Mobile OS image builder
 # Usage:   sudo ./build.sh [device]         (default device: qemu)
 # Devices: cihazlar/<name>/cihaz.conf
 set -euo pipefail
@@ -171,7 +171,7 @@ BUILD_SOURCES=(
 PM_REPO="$PM_DATA_DIR/depo/www"
 PM_KEY="$PM_REPO/pardusm-depo.gpg"
 if [ ! -f "$PM_REPO/dists/$PM_REPO_BRANCH/InRelease" ] || [ ! -f "$PM_KEY" ]; then
-    echo "ERROR: Pardus Mobil local repository missing: $PM_REPO"
+    echo "ERROR: Mobile OS local repository missing: $PM_REPO"
     echo "       Run: ./scripts/init-repo.sh && ./scripts/build-packages.sh"
     exit 1
 fi
@@ -199,7 +199,7 @@ if [ "$KERNEL_CHOICE" = pardusm ]; then
         echo "       Build with: sudo ./scripts/build-kernel.sh --family $DEVICE output && reprepro includedeb" >&2
         exit 1
     fi
-    echo "Selected Pardus Mobil kernel: $CUSTOM_KERNEL_PKG"
+    echo "Selected Mobile OS kernel: $CUSTOM_KERNEL_PKG"
 fi
 
 mapfile -t PACKAGES < <(
@@ -217,7 +217,7 @@ mapfile -t PACKAGES < <(
 MISSING=()
 for pkg in "${PACKAGES[@]}"; do grep -qxF "$pkg" "$ALL_PACKAGES" || MISSING+=("$pkg"); done
 if [ ${#MISSING[@]} -gt 0 ]; then
-    echo "ERROR: packages missing from Pardus / Pardus Mobil repos: ${MISSING[*]}"
+    echo "ERROR: packages missing from Pardus / Mobile OS repos: ${MISSING[*]}"
     echo "       For internal packages run: ./scripts/build-packages.sh"
     exit 1
 fi
@@ -378,7 +378,7 @@ case "$OUTPUT_TYPE" in
         mcopy -i "$ESP_IMG" "$VMLINUZ" ::/pardusm/vmlinuz
         mcopy -i "$ESP_IMG" "$INITRD" ::/pardusm/initrd.img
         printf 'default pardusm.conf\ntimeout 3\nconsole-mode max\neditor no\n' > "$WORK/loader.conf"
-        printf 'title   Pardus Mobil (%s)\nlinux   /pardusm/vmlinuz\ninitrd  /pardusm/initrd.img\noptions %s\n' \
+        printf 'title   Mobil Isletim Sistemi (%s)\nlinux   /pardusm/vmlinuz\ninitrd  /pardusm/initrd.img\noptions %s\n' \
             "$KVER" "$KERNEL_CMDLINE" > "$WORK/pardusm.conf"
         mcopy -i "$ESP_IMG" "$WORK/loader.conf" ::/loader/loader.conf
         mcopy -i "$ESP_IMG" "$WORK/pardusm.conf" ::/loader/entries/pardusm.conf

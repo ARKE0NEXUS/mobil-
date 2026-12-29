@@ -25,12 +25,12 @@ pub fn is_next_blocked(page_index: u32, default_pw: bool) -> bool {
     page_index >= SECURITY_PAGE_INDEX && default_pw
 }
 
-/// Formats header version label (`"Pardus Mobile 0.1.2"` or `"Pardus Mobile"`).
+/// Formats header version label (`"Mobile OS 0.1.2"` or `"Mobile OS"`).
 pub fn format_version_label(version: Option<&str>, turkish: bool) -> String {
     let brand = if turkish {
-        "Pardus Mobil"
+        "Mobil İşletim Sistemi"
     } else {
-        "Pardus Mobile"
+        "Mobile OS"
     };
     match version.map(str::trim).filter(|s| !s.is_empty()) {
         Some(ver) => format!("{brand} {ver}"),
@@ -112,13 +112,13 @@ mod tests {
     fn version_label_formatting() {
         assert_eq!(
             format_version_label(Some("0.1.2\n"), false),
-            "Pardus Mobile 0.1.2"
+            "Mobile OS 0.1.2"
         );
         assert_eq!(
             format_version_label(Some("0.1.2\n"), true),
-            "Pardus Mobil 0.1.2"
+            "Mobil İşletim Sistemi 0.1.2"
         );
-        assert_eq!(format_version_label(Some("  "), false), "Pardus Mobile");
-        assert_eq!(format_version_label(None, false), "Pardus Mobile");
+        assert_eq!(format_version_label(Some("  "), false), "Mobile OS");
+        assert_eq!(format_version_label(None, false), "Mobile OS");
     }
 }

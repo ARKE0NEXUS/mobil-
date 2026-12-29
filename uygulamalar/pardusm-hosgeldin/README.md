@@ -1,4 +1,4 @@
-# Pardus Mobile Welcome
+# Mobile OS Welcome
 
 First-boot onboarding and security setup wizard (`Rust + GTK4 + libadwaita`,
 360 px mobile responsive, GNU `.po` Turkish localization).

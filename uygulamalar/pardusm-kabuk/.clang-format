@@ -1,5 +1,5 @@
 ---
-# Pardus Mobil kabuğu (C++17 / Qt 6 Widgets) biçimlendirme standardı.
+# Mobil İşletim Sistemi kabuğu (C++17 / Qt 6 Widgets) biçimlendirme standardı.
 # Çalıştırmak için: clang-format -i src/*.cpp src/*.h src/cekirdek/*.cpp src/cekirdek/*.h
 Language: Cpp
 BasedOnStyle: LLVM

@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Pardus Mobile Welcome (first boot)
-Name[tr]=Pardus Mobil Hoş Geldin (ilk açılış)
+Name=Mobile OS Welcome (first boot)
+Name[tr]=Mobil İşletim Sistemi Hoş Geldin (ilk açılış)
 Exec=pardusm-hosgeldin --first-boot
 NoDisplay=true
 OnlyShowIn=GNOME;

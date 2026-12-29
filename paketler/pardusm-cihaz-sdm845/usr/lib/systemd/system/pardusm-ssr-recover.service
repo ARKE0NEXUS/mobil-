@@ -1,5 +1,5 @@
 [Unit]
-Description=Pardus Mobile Qualcomm remoteproc SSR crash recovery (MC1.21)
+Description=Mobile OS Qualcomm remoteproc SSR crash recovery (MC1.21)
 ConditionPathExists=/sys/class/remoteproc
 After=rmtfs.service ModemManager.service
 

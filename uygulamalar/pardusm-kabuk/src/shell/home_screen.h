@@ -62,6 +62,7 @@ public Q_SLOTS:
     // D-Bus slots preserved under external compatibility names for navigation bar / scripts.
     Q_SCRIPTABLE void AnaEkranaDon();
     Q_SCRIPTABLE void UygulamayaDon();
+    void set_screen_locked(bool locked);
 
 protected:
     void paintEvent(QPaintEvent *) override;
@@ -80,6 +81,9 @@ private:
     void log_ready_status();
     void adapt_layout();
     void sync_layer_from_windows();
+    void bind_lock_state();
+    void query_lock_state();
+    void sync_clock_timer();
 
     ToplevelTracker *tracker_ = nullptr;
     QVBoxLayout *root_layout_ = nullptr;
@@ -109,6 +113,7 @@ private:
     QTimer toast_timer_;
     bool layer_shell_ = false;
     bool raised_above_ = false;
+    bool screen_locked_ = false;
     bool first_show_ = true;
     double ui_scale_ = 1.0;
     int columns_ = 4;

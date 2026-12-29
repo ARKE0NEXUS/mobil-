@@ -1,11 +1,12 @@
 #!/bin/sh
-# Pardus Mobile hardware & security diagnostic tool (read-only; modifies nothing, sends no calls/SMS).
+# Mobile OS hardware & security diagnostic tool (read-only; modifies nothing, sends no calls/SMS).
 #
 #   pardusm-tani              Run full diagnostic checks to stdout
 #   pardusm-tani --report     Also write report to ~/pardusm-tani-<timestamp>.txt
 #   pardusm-tani --scan       Scan nearby Wi-Fi networks (takes a few seconds)
 #   pardusm-tani --health     OTA / boot health gate (0 = pass, 1 = fail)
 #   pardusm-tani --mainline   Report mainline Linux subsystem readiness (A3.01)
+#   pardusm-tani --android    Check Halium-free binderfs / Waydroid compatibility (MC1.23)
 #
 # Exit code: 0 = zero failures (warnings allowed), 1 = at least one FAIL.
 set -u
@@ -15,13 +16,15 @@ REPORT_FILE=""
 SCAN_WIFI=0
 HEALTH_GATE=0
 MAINLINE_ONLY=0
+ANDROID_ONLY=0
 for arg in "$@"; do
     case "$arg" in
         --report|--rapor) REPORT_FILE="${HOME:-/tmp}/pardusm-tani-$(date +%Y%m%d-%H%M%S).txt" ;;
         --scan|--tara) SCAN_WIFI=1 ;;
         --health|--saglik) HEALTH_GATE=1 ;;
         --mainline|--ana-hat) MAINLINE_ONLY=1 ;;
-        -h|--help|--yardim) sed -n '2,10s/^# \{0,1\}//p' "$0"; exit 0 ;;
+        --android|--waydroid) ANDROID_ONLY=1 ;;
+        -h|--help|--yardim) sed -n '2,11s/^# \{0,1\}//p' "$0"; exit 0 ;;
         *) echo "Unknown option: $arg (try: pardusm-tani --help)" >&2; exit 2 ;;
     esac
 done
@@ -68,8 +71,19 @@ if [ -n "$REPORT_FILE" ] && [ -z "${PARDUSM_DIAG_INNER:-}" ]; then
     exit "${rc:-1}"
 fi
 
+if [ "$ANDROID_ONLY" -eq 1 ]; then
+    if command -v pardusm-android-uyum >/dev/null 2>&1; then
+        exec pardusm-android-uyum --check
+    fi
+    if [ -x /usr/sbin/pardusm-android-uyum ]; then
+        exec /usr/sbin/pardusm-android-uyum --check
+    fi
+    echo "pardusm-android-uyum helper not installed (install pardusm-ayarlar >= 0.3.0)" >&2
+    exit 1
+fi
+
 if [ "$MAINLINE_ONLY" -eq 1 ]; then
-    echo "Pardus Mobile Mainline Subsystem Probe — $(date '+%Y-%m-%d %H:%M')"
+    echo "Mobile OS Mainline Subsystem Probe — $(date '+%Y-%m-%d %H:%M')"
     echo "Kernel: $(uname -r) ($(uname -m))"
     [ -r /proc/pressure/memory ] && echo "  [PASS] PSI pressure stall metrics active" || echo "  [WARN] PSI unavailable"
     [ -r /sys/kernel/mm/lru_gen/enabled ] && echo "  [PASS] MGLRU page reclaim active ($(cat /sys/kernel/mm/lru_gen/enabled 2>/dev/null || echo '?'))" || echo "  [INFO] MGLRU not exposed"
@@ -99,7 +113,7 @@ info() { printf '         %s\n' "$*"; }
 section() { printf '\n== %s\n' "$*"; }
 has_cmd() { command -v "$1" >/dev/null 2>&1; }
 
-echo "Pardus Mobile Diagnostic Report — $(date '+%Y-%m-%d %H:%M')"
+echo "Mobile OS Diagnostic Report — $(date '+%Y-%m-%d %H:%M')"
 
 # ------------------------------------------------------------------ system
 section "System"
@@ -114,11 +128,11 @@ failed=$(systemctl list-units --state=failed --no-legend --plain 2>/dev/null | a
 if [ -z "$failed" ]; then pass "No failed systemd units"; else fail "Failed systemd units: $failed"; fi
 
 if [ "$(systemctl is-active pardusm-kabuk.service 2>/dev/null)" = "active" ]; then
-    pass "Pardus Mobile shell active"
+    pass "Mobile OS shell active"
 elif [ "$(systemctl is-active phosh.service 2>/dev/null)" = "active" ]; then
     pass "Phosh shell active"
 else
-    fail "Graphical shell (Phosh / Pardus Mobile shell) inactive"
+    fail "Graphical shell (Phosh / Mobile OS shell) inactive"
 fi
 
 if [ -f /var/lib/pardusm/genisletildi ]; then pass "Root filesystem expanded"

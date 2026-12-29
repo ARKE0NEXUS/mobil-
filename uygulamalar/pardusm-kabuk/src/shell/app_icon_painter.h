@@ -1,4 +1,4 @@
-// Hand-crafted multi-layer vector icon compositor for Pardus Mobile app tiles and switcher cards.
+// Hand-crafted multi-layer vector icon compositor for Mobile OS app tiles and switcher cards.
 #pragma once
 
 #include <QColor>

@@ -1,6 +1,6 @@
 # pardusm-kabuk
 
-The experimental native mobile shell for Pardus Mobile, built as six cooperating Wayland layer-shell client processes separated cleanly from the compositor (`phoc` today, our own compositor next):
+The experimental native mobile shell for Mobile OS (built on Pardus 25), structured as six cooperating Wayland layer-shell client processes separated cleanly from the compositor (`phoc` today, our own compositor next):
 
 - **Home screen** (`pardusm-kabuk`): clock, date, locale-aware app search, adaptive squircle grid, spring launch overlay
 - **Navigation bar** (`pardusm-kabuk --nav`): bottom-edge touch/pointer gestures (home, recents, app switch)
@@ -46,6 +46,6 @@ ctest --test-dir build-core --output-on-failure
 
 ## Running on Device
 
-- Switch to Pardus Mobile shell: `sudo systemctl start pardusm-kabuk.service`
+- Switch to Mobile OS shell: `sudo systemctl start pardusm-kabuk.service`
 - Return to Phosh: `sudo systemctl start phosh.service`
 - On a regular desktop compositor without `wlr-layer-shell`, launches as a fullscreen window.

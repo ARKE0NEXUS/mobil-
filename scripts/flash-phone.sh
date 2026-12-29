@@ -1,5 +1,5 @@
 #!/bin/bash
-# Flashes a built sdm845 Pardus Mobil image to a phone over fastboot.
+# Flashes a built sdm845 Mobile OS image to a phone over fastboot.
 # WARNING: Erases Android and ALL user data on the target device.
 #
 # Usage: ./scripts/flash-phone.sh [--model MODEL] [--out DIR] [--dry-run]

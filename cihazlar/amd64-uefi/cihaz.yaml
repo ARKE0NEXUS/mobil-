@@ -1,4 +1,4 @@
-# Pardus Mobil cihaz tanımı (CK1.03): x86_64 UEFI tablet, 2-in-1 ve büyük dokunmatik ekranlar
+# Mobil İşletim Sistemi cihaz tanımı (CK1.03): x86_64 UEFI tablet, 2-in-1 ve büyük dokunmatik ekranlar
 sema_surumu: 1
 kimlik: amd64-uefi
 ad: "x86_64 UEFI tablet, dizüstü ve akıllı tahta"

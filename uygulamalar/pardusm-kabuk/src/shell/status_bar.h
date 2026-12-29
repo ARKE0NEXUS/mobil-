@@ -31,6 +31,8 @@ public:
 public Q_SLOTS:
     // Slot connected to D-Bus signal tr.org.pardus.mobil.Bildirim::DurumDegisti
     void set_notification_state(int count, bool dnd);
+    // Pause background D-Bus polling and Wayland commits while the lock screen covers the display.
+    void set_screen_locked(bool locked);
 
 protected:
     bool event(QEvent *ev) override;
@@ -42,8 +44,23 @@ protected:
 private:
     enum class NetworkKind { Unknown, None, Wired, Wireless, Cellular };
 
+    struct RenderSnapshot {
+        QString clock;
+        NetworkKind network = NetworkKind::Unknown;
+        bool full_connectivity = true;
+        bool battery_present = false;
+        int battery_pct = -1;
+        bool battery_charging = false;
+        int bt_level = -1;
+        int notification_count = -1;
+        bool dnd = false;
+    };
+
     void refresh_all();
     void bind_notifications();
+    void bind_lock_state();
+    void query_lock_state();
+    void request_repaint(bool force = false);
     void toggle_drawer();
     void fetch_dbus_property(const QString &service, const QString &path, const QString &iface,
                              const QString &prop, void (StatusBar::*handler)(const QVariant &));
@@ -69,5 +86,7 @@ private:
     bool dnd_ = false;
     bool pressed_ = false;
     bool layer_shell_ = false;
+    bool screen_locked_ = false;
     bool first_show_ = true;
+    RenderSnapshot last_drawn_;
 };

@@ -1,4 +1,4 @@
-# Pardus Mobil cihaz tanımı (CK1.03): QEMU sanal cihaz (x86_64 KVM)
+# Mobil İşletim Sistemi cihaz tanımı (CK1.03): QEMU sanal cihaz (x86_64 KVM)
 sema_surumu: 1
 kimlik: qemu-amd64
 ad: "QEMU sanal cihaz (x86_64 KVM)"

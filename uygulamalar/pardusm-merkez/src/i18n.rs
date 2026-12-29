@@ -132,8 +132,8 @@ mod tests {
     fn parses_embedded_catalog_and_escapes() {
         let po = parse_po(TR_PO);
         assert_eq!(
-            po.get("Pardus Mobile Center").map(String::as_str),
-            Some("Pardus Mobil Merkezi")
+            po.get("System Center").map(String::as_str),
+            Some("Sistem Merkezi")
         );
         assert_eq!(lookup_tr("Security", true), "Güvenlik");
         assert_eq!(lookup_tr("Security", false), "Security");

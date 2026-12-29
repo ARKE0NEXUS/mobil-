@@ -1,5 +1,5 @@
 #!/bin/sh
-# Pardus Mobile shell session launcher (invoked by pardusm-kabuk.service).
+# Mobile OS shell session launcher (invoked by pardusm-kabuk.service).
 #   (no args)   Starts phoc compositor wrapping `--inside`
 #   --inside    Exports Wayland environment inside phoc and supervises shell clients
 set -u

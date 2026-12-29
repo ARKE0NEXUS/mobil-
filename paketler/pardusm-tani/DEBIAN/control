@@ -1,11 +1,11 @@
 Package: pardusm-tani
-Version: 0.1.3
+Version: 0.1.4
 Architecture: all
-Maintainer: Pardus Mobil <depo@pardusm.invalid>
+Maintainer: Mobil İşletim Sistemi <depo@pardusm.invalid>
 Section: utils
 Priority: optional
 Depends: network-manager, modemmanager
-Description: Pardus Mobil donanım tanı aracı
+Description: Mobil İşletim Sistemi donanım tanı aracı
  pardusm-tani komutu telefonda modem, SIM, sinyal, mobil veri, SMS desteği,
  Wi-Fi, ses, Bluetooth, pil, sensörler, GPU ve sistem servislerini denetler,
  elle denenecek adımları listeler. Hiçbir ayarı değiştirmez, arama ya da SMS

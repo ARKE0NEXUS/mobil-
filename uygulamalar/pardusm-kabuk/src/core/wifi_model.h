@@ -70,6 +70,16 @@ std::vector<std::string> build_nmcli_connect_args(const WifiConnectSpec &spec, c
 // Escapes and formats a standard `WIFI:...;;` QR string (WPA, WPA3/SAE, or nopass).
 std::string build_hotspot_qr_payload(const std::string &ssid, const std::string &passphrase, bool wpa3 = false);
 
+// Random 12-character WPA passphrase without look-alike characters (about 59 bits).
+std::string random_passphrase();
+
+// Resolves $XDG_STATE_HOME/pardusm/hotspot-pass or $HOME/.local/state/pardusm/hotspot-pass.
+std::string default_passphrase_path();
+
+// Returns the stored passphrase, creating a random one (mode 0600) on first use.
+std::string load_or_create_passphrase(const std::string &path);
+bool store_passphrase(const std::string &path, const std::string &passphrase);
+
 // Encodes UTF-8 `text` into a scannable Version 1..5 ECC Level-L QR Code matrix.
 // Returns an empty QrMatrix (size == 0) if text is empty or exceeds Version 5 capacity (106 bytes).
 QrMatrix encode_qr_code(const std::string &text);

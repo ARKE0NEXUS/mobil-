@@ -7,11 +7,8 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-msgid "Pardus Mobile Center"
-msgstr "Pardus Mobil Merkezi"
-
-msgid "Pardus Center"
-msgstr "Pardus Merkez"
+msgid "System Center"
+msgstr "Sistem Merkezi"
 
 msgid "System"
 msgstr "Sistem"
@@ -46,8 +43,8 @@ msgstr "Depolama"
 msgid "Unknown"
 msgstr "Bilinmiyor"
 
-msgid "Pardus Mobile is an independent community project built on Pardus 25; it is not an official product of TÜBİTAK ULAKBİM."
-msgstr "Pardus Mobil, Pardus 25 üzerine kurulmuş bağımsız bir projedir; TÜBİTAK ULAKBİM'in resmî ürünü değildir."
+msgid "Mobile OS is built on Pardus 25; it is not an official product of TÜBİTAK ULAKBİM."
+msgstr "Mobil İşletim Sistemi, Pardus 25 üzerine kurulmuştur; TÜBİTAK ULAKBİM'in resmî ürünü değildir."
 
 msgid "Emergency & Medical Card"
 msgstr "Acil Durum ve Tıbbi Bilgi Kartı"
@@ -160,8 +157,8 @@ msgstr "Bu telefona özel (yenilendi)."
 msgid "Default volume key active"
 msgstr "Birim anahtarı varsayılan"
 
-msgid "All Pardus Mobile images ship with the same master volume key; changing the passphrase alone is not enough. Rotate the volume key first (takes a few minutes; keep power connected)."
-msgstr "Bütün Pardus Mobil imajları aynı birim anahtarıyla gelir; parolayı değiştirmek tek başına yetmez. Önce anahtarı yenileyin (birkaç dakika sürer, telefonu kapatmayın; yarıda kalırsa kaldığı yerden sürer)."
+msgid "All Mobile OS images ship with the same master volume key; changing the passphrase alone is not enough. Rotate the volume key first (takes a few minutes; keep power connected)."
+msgstr "Bütün Mobil İşletim Sistemi imajları aynı birim anahtarıyla gelir; parolayı değiştirmek tek başına yetmez. Önce anahtarı yenileyin (birkaç dakika sürer, telefonu kapatmayın; yarıda kalırsa kaldığı yerden sürer)."
 
 msgid "Current disk passphrase"
 msgstr "Şimdiki disk parolası"

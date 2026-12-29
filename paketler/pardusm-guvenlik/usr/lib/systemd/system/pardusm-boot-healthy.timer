@@ -1,0 +1,10 @@
+# Late enough that a crash-looping shell has already hit its start limit
+[Unit]
+Description=Confirm boot health once the session has settled (S3.04)
+
+[Timer]
+OnBootSec=90s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

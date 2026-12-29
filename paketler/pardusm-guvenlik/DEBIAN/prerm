@@ -2,7 +2,7 @@
 set -e
 
 if [ "$1" = "remove" ] && [ -d /run/systemd/system ]; then
-    systemctl stop pardusm-guvenlik-duvari.service >/dev/null 2>&1 || true
+    systemctl stop pardusm-guvenlik-duvari.service pardusm-boot-healthy.timer pardusm-boot-guard.service >/dev/null 2>&1 || true
 fi
 
 exit 0

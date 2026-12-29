@@ -71,10 +71,10 @@ void NotificationServer::CloseNotification(uint id)
 
 QString NotificationServer::GetServerInformation(QString &vendor, QString &version, QString &spec_version) const
 {
-    vendor = QStringLiteral("Pardus Mobile");
+    vendor = QStringLiteral("Mobile OS");
     version = QStringLiteral(SHELL_VERSION);
     spec_version = QStringLiteral("1.2");
-    return QStringLiteral("Pardus Mobile");
+    return QStringLiteral("Mobile OS");
 }
 
 DrawerController::DrawerController(NotificationManager *manager, QObject *parent)

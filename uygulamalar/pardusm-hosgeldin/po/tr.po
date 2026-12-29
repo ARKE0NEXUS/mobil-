@@ -10,8 +10,8 @@ msgstr ""
 msgid "Welcome"
 msgstr "Hoş Geldiniz"
 
-msgid "Welcome to Pardus Mobile"
-msgstr "Pardus Mobil'e Hoş Geldiniz"
+msgid "Welcome to Mobile OS"
+msgstr "Mobil İşletim Sistemi'ne Hoş Geldiniz"
 
 msgid "Let's prepare your phone in a few simple steps."
 msgstr "Telefonunuzu birkaç adımda kullanıma hazırlayalım."
@@ -79,20 +79,20 @@ msgstr "Parolanızı Değiştirin"
 msgid "Your phone ships with a publicly known default password that can unlock the device and run admin tasks. A 6-12 digit PIN is recommended."
 msgstr "Telefon herkesin bildiği bir varsayılan parolayla gelir; bu parolayla telefonunuzun kilidi açılabilir ve yönetici işlemleri yapılabilir. Kilit ekranında kullanmak için 6-12 rakamlı bir PIN önerilir."
 
-msgid "Open Pardus Mobile Center"
-msgstr "Pardus Mobil Merkezi'ni Aç"
+msgid "Open System Center"
+msgstr "Sistem Merkezi'ni Aç"
 
 msgid "Disk Encryption"
 msgstr "Disk Şifrelemesi"
 
-msgid "Your phone's disk is encrypted. All Pardus Mobile images share an initial volume key: rotate the key from Center's Security section (takes a few minutes), then change the boot disk passphrase. You can also do this later."
-msgstr "Telefonunuzun diski şifreli. Bütün Pardus Mobil imajları aynı birim anahtarıyla gelir: Merkez'in Güvenlik bölümünden anahtarı yenileyin (birkaç dakika sürer), ardından açılışta sorulan disk parolasını değiştirin. Bunu daha sonra da yapabilirsiniz."
+msgid "Your phone's disk is encrypted. All Mobile OS images share an initial volume key: rotate the key from Center's Security section (takes a few minutes), then change the boot disk passphrase. You can also do this later."
+msgstr "Telefonunuzun diski şifreli. Bütün Mobil İşletim Sistemi imajları aynı birim anahtarıyla gelir: Merkez'in Güvenlik bölümünden anahtarı yenileyin (birkaç dakika sürer), ardından açılışta sorulan disk parolasını değiştirin. Bunu daha sonra da yapabilirsiniz."
 
 msgid "You Are Ready"
 msgstr "Hazırsınız"
 
-msgid "You can now start using Pardus Mobile. You can reopen this guide anytime from the application list."
-msgstr "Pardus Mobil'i kullanmaya başlayabilirsiniz. Bu uygulamayı istediğiniz zaman uygulama listesinden yeniden açabilirsiniz."
+msgid "You can now start using Mobile OS. You can reopen this guide anytime from the application list."
+msgstr "Mobil İşletim Sistemi'ni kullanmaya başlayabilirsiniz. Bu uygulamayı istediğiniz zaman uygulama listesinden yeniden açabilirsiniz."
 
 msgid "Back"
 msgstr "Geri"

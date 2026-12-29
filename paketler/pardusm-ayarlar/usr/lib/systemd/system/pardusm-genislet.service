@@ -1,5 +1,5 @@
 [Unit]
-Description=Pardus Mobil: kök dosya sistemini bölümün tamamına genişlet (ilk açılış)
+Description=Mobil İşletim Sistemi: kök dosya sistemini bölümün tamamına genişlet (ilk açılış)
 ConditionPathExists=!/var/lib/pardusm/genisletildi
 After=local-fs.target
 

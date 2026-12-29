@@ -19,7 +19,7 @@
 
 NavBar::NavBar(ToplevelTracker *tracker, QWidget *parent) : QWidget(parent), tracker_(tracker)
 {
-    setWindowTitle(tr("Pardus Mobile navigation"));
+    setWindowTitle(tr("Mobile OS navigation"));
     setAccessibleName(tr("Navigation bar"));
     setAttribute(Qt::WA_OpaquePaintEvent);
     setAttribute(Qt::WA_AcceptTouchEvents);

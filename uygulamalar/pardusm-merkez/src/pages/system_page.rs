@@ -47,7 +47,7 @@ pub fn build() -> adw::PreferencesPage {
 
     let disclaimer = adw::PreferencesGroup::builder()
         .description(tr(
-            "Pardus Mobile is an independent community project built on Pardus 25; it is not an official product of TÜBİTAK ULAKBİM.",
+            "Mobile OS is built on Pardus 25; it is not an official product of TÜBİTAK ULAKBİM.",
         ))
         .build();
     page.add(&disclaimer);

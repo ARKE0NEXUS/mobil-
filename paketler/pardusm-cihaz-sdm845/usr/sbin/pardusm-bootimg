@@ -1,5 +1,5 @@
 #!/bin/sh
-# Pardus Mobile: builds Android boot.img images or flashes the inactive A/B boot slot safely.
+# Mobile OS: builds Android boot.img images or flashes the inactive A/B boot slot safely.
 #
 #   pardusm-bootimg                     Build and flash boot partition for current device
 #   pardusm-bootimg --build MODEL OUT   Build boot.img for MODEL during image assembly

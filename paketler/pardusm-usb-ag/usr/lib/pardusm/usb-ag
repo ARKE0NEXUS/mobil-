@@ -20,8 +20,8 @@ start_gadget() {
     echo 0x0200 > "$GADGET/bcdUSB"
 
     mkdir -p "$GADGET/strings/0x409"
-    echo "Pardus"        > "$GADGET/strings/0x409/manufacturer"
-    echo "Pardus Mobile" > "$GADGET/strings/0x409/product"
+    echo "Pardus25"      > "$GADGET/strings/0x409/manufacturer"
+    echo "Mobile OS"     > "$GADGET/strings/0x409/product"
     # Per-boot ephemeral serial avoids leaking hardware identity over USB
     serial=$(od -An -N8 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n' || echo pardusm)
     echo "$serial"       > "$GADGET/strings/0x409/serialnumber"

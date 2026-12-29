@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://pardusm.invalid/sema/cihaz-v1.schema.json",
-  "title": "Pardus Mobil Cihaz Tanımı (CK1.03)",
+  "title": "Mobil İşletim Sistemi Cihaz Tanımı (CK1.03)",
   "type": "object",
   "required": [
     "sema_surumu",

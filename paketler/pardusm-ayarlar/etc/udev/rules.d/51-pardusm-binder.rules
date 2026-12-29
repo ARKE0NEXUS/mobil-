@@ -1,0 +1,2 @@
+# Mainline binderfs permissions for Halium-free containerized Android apps (Waydroid; MC1.23 / U1.08)
+SUBSYSTEM=="misc", KERNEL=="binder|hwbinder|vndbinder", MODE="0660", TAG+="uaccess"

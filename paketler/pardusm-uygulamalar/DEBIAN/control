@@ -1,7 +1,7 @@
 Package: pardusm-uygulamalar
-Version: 0.2.5
+Version: 0.2.6
 Architecture: all
-Maintainer: Pardus Mobil <depo@pardusm.invalid>
+Maintainer: Mobil İşletim Sistemi <depo@pardusm.invalid>
 Section: metapackages
 Priority: optional
 Depends: pardusm-temel, pardusm-hosgeldin (>= 0.3.0),
@@ -17,11 +17,11 @@ Depends: pardusm-temel, pardusm-hosgeldin (>= 0.3.0),
  geary,
  pardusm-merkez,
  pardusm-kabuk
-Description: Pardus Mobil varsayılan uygulamaları (üst paket)
+Description: Mobil İşletim Sistemi varsayılan uygulamaları (üst paket)
  Telefon (arama), mesajlaşma (SMS/MMS ve Matrix), rehber, mobil uyumlu
  web tarayıcı, dosya yöneticisi, metin düzenleyici, hesap makinesi,
  hava durumu, saat ve alarm, takvim, harita, kamera, fotoğraf
  görüntüleyici, belge (PDF) görüntüleyici, video ve müzik oynatıcı, ses
  kaydedici, terminal, e-posta (Geary), Türkçe yazım denetimi ve yazılım/güncelleme merkezi
  (GNOME Yazılım + PackageKit). Tüm uygulamalar telefon ekranına uyumludur.
- Deneysel Pardus Mobil kabuğu (pardusm-kabuk) da kurulur, varsayılan olarak kapalıdır.
+ Deneysel Mobil İşletim Sistemi kabuğu (pardusm-kabuk) da kurulur, varsayılan olarak kapalıdır.

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bumps the version of a Pardus Mobil Debian package in DEBIAN/control.
+# Bumps the version of a Mobile OS Debian package in DEBIAN/control.
 # Usage: ./scripts/bump-version.sh <package> [patch|minor|major]  (default: patch)
 #   0.1.0 -> patch: 0.1.1, minor: 0.2.0, major: 1.0.0
 set -euo pipefail

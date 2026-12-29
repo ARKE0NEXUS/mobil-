@@ -1,4 +1,4 @@
-# Pardus Mobil varsayılanları. Kullanıcı ayarları bunları ezer.
+# Mobil İşletim Sistemi varsayılanları. Kullanıcı ayarları bunları ezer.
 
 [org.gnome.desktop.interface]
 icon-theme='pardus-gnome'

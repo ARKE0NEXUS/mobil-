@@ -1,4 +1,4 @@
-# Pardus Mobil mimarisi
+# Mobil İşletim Sistemi mimarisi
 
 Sürüm: 2026-12-15. Bu belge sistemin katmanlarını, her katmanın görevini ve sınırını anlatır.
 Yapılacak işler madde kimlikleriyle [`ANA-PLAN.md`](ANA-PLAN.md)'dedir (her katmanın yanında
@@ -8,16 +8,16 @@ bölüm harfi). Kabuğun ayrıntısı: [`KABUK-TASARIM.md`](KABUK-TASARIM.md).
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-│ 6. UYGULAMALAR (U)        Telefon · Mesajlar · Kamera · Ayarlar · Pardus Mağaza · Flatpak │
+│ 6. UYGULAMALAR (U)        Telefon · Mesajlar · Kamera · Ayarlar · Uyg. Mağazası · Flatpak │
 ├──────────────────────────────────────────────────────────────────────────────────────────┤
 │ 5. KABUK VE DENEYİM (K)   kilit · durum çubuğu · bildirimler · hızlı ayarlar · ana ekran  │
 │                           gezinme · son uygulamalar   (C++ / Qt Widgets, ayrı süreçler)   │
 │                           pardusm-compositor (Wayland, wlroots)                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────┤
 │ 4. MOBİL SERVİSLER (MS)   Telefon/SMS · Mobil veri · Wi-Fi · Bluetooth · Kamera · Konum    │
-│                           Bildirim · Pardus Mağaza · OTA · Yedekleme · Cihaz güvenliği    │
+│                           Bildirim · Uyg. Mağazası · OTA · Yedekleme · Cihaz güvenliği    │
 ├──────────────────────────────────────────────────────────────────────────────────────────┤
-│ 3. PARDUS MOBİL TEMEL (S) Debian 13 / Pardus 25 · systemd · imaj tabanlı salt okunur kök  │
+│ 3. TEMEL SİSTEM (S)       Debian 13 / Pardus 25 · systemd · imaj tabanlı salt okunur kök  │
 │                           A/B · dm-verity · şifreli veri · PipeWire · NetworkManager ...  │
 ├──────────────────────────────────────────────────────────────────────────────────────────┤
 │ 2. MOBİL ÇEKİRDEK (MÇ)    Ana hat (mainline) Linux 6.x+: güç · modem · DRM/KMS · Mesa GPU  │
@@ -35,7 +35,7 @@ bir uygulama ya da kabuk değişikliği bütün cihazlara tek seferde gider.
 
 ### Sık karıştırılanlar
 
-| | Görevi | Android karşılığı | Pardus Mobil'de |
+| | Görevi | Android karşılığı | Mobil İşletim Sistemi'nde |
 |---|---|---|---|
 | systemd | açılış (init), servis yönetimi, oturum (logind), günlük (journald), zamanlayıcılar | `init` + `servicemanager` | kalır; yeni özellikleri kullanılır (aşağıda) |
 | Wayland | ekran protokolü: pencereler, girdi, çizim | SurfaceFlinger + InputFlinger | kalır; compositor `pardusm-compositor` |
@@ -74,7 +74,7 @@ termal ve quirk dosyaları) bu tanımdan **otomatik** üretilir; elle tutulan do
 
 ## 2. Mobil çekirdek (MÇ) — yalnızca ana hat (mainline) Linux
 
-Pardus Mobil yalnızca **ana hat Linux 6.x+ LTS** çekirdeği ve özgür sürücü yığınıyla çalışır
+Mobil İşletim Sistemi yalnızca **ana hat Linux 6.x+ LTS** çekirdeği ve özgür sürücü yığınıyla çalışır
 (karar `H1.04`, 2026-12-15; Halium kapsam dışıdır). Tek bir SoC ailesi çekirdeği + aygıt ağacı
 (`.dtb`) onlarca telefon ve tableti destekler. Kendi derlememiz: `scripts/build-kernel.sh`
 (Pardus 25 araç zinciri, kaynak doğrulamalı, `dtbs_check` temiz).
@@ -99,9 +99,9 @@ Alt sistemler ve üst katman arayüzleri:
 | Bellek ve depolama | `zram`, `MGLRU`, `PSI`, F2FS/ext4, `fscrypt` v2 | `systemd-oomd`, BFU/AFU |
 | Güvenlik | `lockdown`, `Landlock`, `AppArmor`, `dm-verity`, ARM64 `PAC`/`BTI`, `KSPP` | sistem politikaları |
 
-## 3. Pardus Mobil Temel (S) — Debian 13 / Pardus 25 tabanı
+## 3. Temel Sistem (S) — Debian 13 / Pardus 25 tabanı
 
-Bugün: mmdebstrap ile Pardus 25 kök dosya sistemi, imzalı Pardus Mobil deposu, LUKS
+Bugün: mmdebstrap ile Pardus 25 kök dosya sistemi, imzalı proje deposu, LUKS
 (deneysel), güvenlik duvarı, otomatik güvenlik güncellemeleri. Hedef:
 
 | Bileşen | Hedef | Neden daha iyi |
@@ -135,7 +135,7 @@ görür (cihaz farkını bilmez).
 | Kamera ve ortam | `libcamera` (`SoftISP`) + PipeWire + ortam dizinleyici + Çöp Kutusu | kamera kısayolu, galeri, belge/QR tarama |
 | Konum | `geoclue` + portal izni (kesin/yaklaşık, tek seferlik) | konum göstergesi |
 | Bildirim | `org.freedesktop.Notifications` (kabuk sunucusu; kanallar, 24 saat geçmiş) | çekmece, kilit ekranı, odaklanma kipleri |
-| **Pardus Mağaza** | Flatpak + imzalı Pardus Mobil deposu, yaş/okul profilleri, güvenlik iptal listesi | mağaza uygulaması, güncelleme bildirimi |
+| **Uygulama Mağazası** | Flatpak + imzalı Mobil İşletim Sistemi deposu, yaş/okul profilleri, güvenlik iptal listesi | mağaza uygulaması, güncelleme bildirimi |
 | **OTA** | sistem imajı güncellemesi (`S2`) + istemci servisi + sunucu (imzalı dizin, kanallar, LAN/USB) | Ayarlar güncelleme sayfası |
 | Yedekleme ve aktarım | artımlı şifreli yedek + arka plan aktarım yöneticisi + Android geçiş yardımcısı | Ayarlar, Hoş Geldin |
 | Kimlik ve güvenlik | `pardusm-guvenlik-servisi`, `Secret Service`/Passkeys (FIDO2), USBGuard, ince izinler, BFU/AFU | kilit ekranı, güvenlik durumu panosu |
@@ -151,7 +151,7 @@ hareketler; aynı kabuk telefon, tablet ve akıllı tahtada kendini uyarlar.
 ## 6. Uygulamalar (U)
 
 GNOME mobil uygulamaları (Telefon, Mesajlar, Kişiler, Web, Harita …), kendi uygulamalarımız
-(Merkez, Hoş Geldin), Pardus Mağaza üzerinden Flatpak. Android uygulamaları isteğe bağlı
+(Merkez, Hoş Geldin), Uygulama Mağazası üzerinden Flatpak. Android uygulamaları isteğe bağlı
 (Waydroid); banka uygulamaları hedef değil.
 
 ---

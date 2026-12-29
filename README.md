@@ -1,6 +1,6 @@
-# Pardus Mobil (PardusM)
+# Mobil İşletim Sistemi (Pardus 25 Tabanlı)
 
-[![Denetim](https://github.com/ARKE0NEXUS/pardus-mobil/actions/workflows/denetim.yml/badge.svg?branch=ana)](https://github.com/ARKE0NEXUS/pardus-mobil/actions/workflows/denetim.yml)
+[![Denetim](https://github.com/ARKE0NEXUS/mobil-/actions/workflows/denetim.yml/badge.svg?branch=ana)](https://github.com/ARKE0NEXUS/mobil-/actions/workflows/denetim.yml)
 [![Lisans: GPL-3.0-or-later](https://img.shields.io/badge/Lisans-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Mimari: arm64 | amd64](https://img.shields.io/badge/Mimari-arm64%20%7C%20amd64-0f766e.svg)](docs/MIMARI.md)
 [![Çekirdek: Mainline Linux 6.12+ LTS](https://img.shields.io/badge/%C3%87ekirdek-Mainline%20Linux%206.12%2B-15803d.svg)](docs/ANA-PLAN.md)
@@ -8,7 +8,7 @@
 
 **Pardus 25 (`yirmibes`, Debian 13 tabanlı)** üzerine inşa edilen, **yalnızca ana hat (mainline) Linux çekirdeği ve özgür sürücülerle** çalışan, telefon, tablet ve dokunmatik akıllı tahtalar için sıfır telemetrili, özgür yazılım mobil işletim sistemi (`arm64` ve `amd64`).
 
-Sistem paketleri resmî Pardus deposundan (`depo.pardus.org.tr`) gelir; Pardus Mobil'e özgü paketler onun üstüne eklenen küçük, imzalı bir depoda durur. Varsayılan kararlı arayüz **Phosh**'tur. Özgün mobil kabuğumuz **Pardus Mobil kabuğu** (`pardusm-kabuk 0.6.0`, C++17 / Qt 6 Widgets, QML yok; kilit ekranı, durum çubuğu, bildirim/hızlı ayar çekmecesi, gezinme çubuğu, son uygulamalar ve ana ekran ayrı Wayland süreçleri; telefon, tablet ve akıllı tahtaya uyarlanır) imajda kuruludur ve uygulama ızgarasından tek dokunuşla geçilip geri dönülebilir.
+Sistem paketleri resmî Pardus deposundan (`depo.pardus.org.tr`) gelir; Mobil İşletim Sistemi'ne özgü paketler onun üstüne eklenen küçük, imzalı bir depoda durur. Varsayılan kararlı arayüz **Phosh**'tur. Özgün mobil kabuğumuz **Mobil İşletim Sistemi kabuğu** (`pardusm-kabuk 0.9.0`, C++17 / Qt 6 Widgets, QML yok; kilit ekranı, durum çubuğu, bildirim/hızlı ayar çekmecesi, Wi-Fi/Bluetooth/Kamera-QR panelleri, gezinme çubuğu, son uygulamalar ve ana ekran ayrı Wayland süreçleri; telefon, tablet ve akıllı tahtaya uyarlanır) imajda kuruludur ve uygulama ızgarasından tek dokunuşla geçilip geri dönülebilir.
 
 > **Yöneticiler ve Karar Vericiler İçin:** Projenin stratejik gerekçesi, küresel karşılaştırması, 6 katmanlı mimarisi, iş paketleri (İP1–İP8), ekip/laboratuvar planı ve 12 slaytlık sunum akışı → **[`docs/PROJE-TASLAGI.md`](docs/PROJE-TASLAGI.md)**
 
@@ -22,8 +22,8 @@ Sistem paketleri resmî Pardus deposundan (`depo.pardus.org.tr`) gelir; Pardus M
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ 6. Uygulamalar         Telefon, Mesajlar, Merkez, Hoş Geldin, Mağaza ... │
 │ 5. Kabuk ve Deneyim    pardusm-kabuk (C++/Qt6, ayrı süreçler) / Phosh    │
-│ 4. Mobil Servisler     ModemManager, PipeWire, NetworkManager, OTA ...   │  Pardus Mobil
-│ 3. Pardus Mobil Temel  Pardus 25 (arm64/amd64), systemd, güvenlik, LUKS2 │  deposu + Pardus 25
+│ 4. Mobil Servisler     ModemManager, PipeWire, NetworkManager, OTA ...   │  Proje deposu
+│ 3. Temel Sistem (S)    Pardus 25 (arm64/amd64), systemd, güvenlik, LUKS2 │  + Pardus 25
 ├──────────────────────────────────────────────────────────────────────────┤
 │ 2. Mobil Çekirdek      %100 Ana Hat (Mainline) Linux 6.12+ LTS (SoC)     │  cihaza özel
 │ 1. Cihaz Katmanı       cihaz.yaml, DTB, UCM2, boot.img / UEFI, firmware  │  (ince BSP)
@@ -38,8 +38,8 @@ Sistem paketleri resmî Pardus deposundan (`depo.pardus.org.tr`) gelir; Pardus M
 | `pardusm-temel` | Sistem + Phosh arayüzü + saf PipeWire/WirePlumber + modem/ağ/sensör servisleri (üst paket) |
 | `pardusm-uygulamalar` | Telefon (`gnome-calls`), Mesajlar (`chatty`), Rehber, GNOME Web, E-posta (`geary`), Haritalar, Kamera, Dosyalar, Saat, Takvim, PDF, Medya, GNOME Yazılım (üst paket) |
 | `pardusm-hosgeldin` | İlk girişte açılan tanıtım/kurulum uygulaması; varsayılan parola değişmeden ileri geçilmez, şifreli kökte disk şifrelemesi adımı (Rust + GTK4 + libadwaita, `0.4.0`) |
-| `pardusm-merkez` | Pardus Mobil Merkezi: sistem bilgisi, güvenlik duvarı, güncellemeler, PIN, LUKS2 birim anahtarı yenileme, USB ağı, tanı (Rust + GTK4 + libadwaita, `0.4.1`) |
-| `pardusm-kabuk` | Özgün Pardus Mobil kabuğu (deneysel): ana ekran, kilit ekranı (PIN/PAM, kalıcı bekleme, gizlilik sınırı), durum çubuğu, bildirim sunucusu ve hızlı ayar çekmecesi, gezinme çubuğu, son uygulamalar (`--son`); telefon/tablet/akıllı tahta uyarlanır düzeni (C++17 + Qt 6 Widgets, QML yok, `0.6.0`) |
+| `pardusm-merkez` | Sistem Merkezi: sistem bilgisi, güvenlik duvarı, güncellemeler, PIN, LUKS2 birim anahtarı yenileme, USB ağı, tanı (Rust + GTK4 + libadwaita, `0.5.0`) |
+| `pardusm-kabuk` | Özgün Mobil İşletim Sistemi kabuğu (deneysel): ana ekran, kilit ekranı (PIN/PAM, kalıcı bekleme, gizlilik sınırı, 112 tıbbi kart, hızlı kamera), durum çubuğu, bildirim sunucusu ve hızlı ayar çekmecesi (Wi-Fi/eduroam/QR, Bluetooth, kamera), gezinme çubuğu, son uygulamalar (`--son`); telefon/tablet/akıllı tahta uyarlanır düzeni (C++17 + Qt 6 Widgets, QML yok, `0.9.0`) |
 | `pardusm-tani` | Donanım ve sistem tanı aracı: modem, SIM, veri, SMS, Wi-Fi, ses, sensör ve `DR2` açılış/güvenlik kapısı (`pardusm-tani --saglik`, `--rapor`) |
 | `pardusm-usb-ag` | Telefon USB ile bağlanınca ağ açar (telefon `172.16.42.1`); ekransız hata ayıklama |
 | `pardusm-guvenlik` | Otomatik güvenlik güncellemeleri (yalnızca Pardus güvenlik deposu) ve `nftables` güvenlik duvarı (gelen bağlantılar varsayılan kapalı) |
@@ -58,7 +58,7 @@ config/cekirdek/            ana hat çekirdek yapılandırma ekleri (MGLRU, PSI,
 config/paketler/*.list      imaja kurulacak üst paketler
 config/dis-paketler.conf    başka depolardan (GPG imza + SHA256 doğrulamalı) alınan paketler
 hooks/                      chroot özelleştirme ve LUKS2 şifreleme kancaları
-paketler/<ad>/              Pardus Mobil Debian paketleri (DEBIAN/control + dosyalar)
+paketler/<ad>/              Proje Debian paketleri (DEBIAN/control + dosyalar)
 uygulamalar/<ad>/           özgün bileşenler (C++17/Qt6 kabuk + Rust/GTK4 uygulamalar)
 depo/conf/                  yerel apt deposu yapılandırması (reprepro, arm64 + amd64)
 depo/dis-anahtarlar/        dış depoların genel anahtarları
@@ -87,10 +87,10 @@ tanitim/                    4K tanıtım videosu üretici (video.py)
 Ayrıntılı `x86_64` KVM geliştirici akışı için: [`docs/X86-GELISTIRME.md`](docs/X86-GELISTIRME.md).
 
 ```bash
-cd PardusM                         # projenin bulunduğu klasör
+cd mobil-                           # projenin bulunduğu klasör
 
 sudo ./scripts/setup-host.sh       # bir kez: derleme araçları, arm64 öykünmesi
-./scripts/init-repo.sh             # bir kez: Pardus Mobil deposu + imza anahtarı
+./scripts/init-repo.sh             # bir kez: yerel proje deposu + imza anahtarı
 ./scripts/fetch-external-pkgs.sh   # dış paketler (sdm845 çekirdeği, kaynak paketiyle)
 ./scripts/build-packages.sh        # paketler/* -> .deb -> depo (bağımlılık denetimli)
 
@@ -164,8 +164,8 @@ python3 tanitim/video.py                     # tanitim/cikti/pardusm-tanitim-4k.
 
 ## Lisans ve Yasal Bildirim
 
-Pardus Mobil'in kendi kodu (kabuk, uygulamalar, betikler, paketler, belgeler) **GNU GPL sürüm 3 ya da sonrası** (`GPL-3.0-or-later`) ile lisanslanmıştır; tam metin: [LICENSE](LICENSE).
+Mobil İşletim Sistemi'nin kendi kodu (kabuk, uygulamalar, betikler, paketler, belgeler) **GNU GPL sürüm 3 ya da sonrası** (`GPL-3.0-or-later`) ile lisanslanmıştır; tam metin: [LICENSE](LICENSE).
 
 İmajlara giren Pardus/Debian paketleri ve dış depolardan alınan paketler kendi lisanslarıyla dağıtılır. GPL lisanslı ikili paketler dağıtılırken kaynak kodlarına eksiksiz erişim sağlanır (ayrıntılar: [docs/KAYNAK-KODU.md](docs/KAYNAK-KODU.md)).
 
-> "Pardus" adı ve logosu TÜBİTAK'a aittir. Pardus Mobil bağımsız bir özgür yazılım projesidir; TÜBİTAK ULAKBİM'in resmî ürünü değildir.
+> "Pardus" adı ve logosu TÜBİTAK'a aittir. Bu mobil işletim sistemi Pardus 25 üzerine kurulmuş özgür yazılımdır; TÜBİTAK ULAKBİM'in resmî ürünü değildir.

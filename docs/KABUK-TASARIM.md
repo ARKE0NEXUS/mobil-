@@ -1,8 +1,8 @@
-# Pardus Mobil kabuğu: tasarım
+# Mobil İşletim Sistemi kabuğu: tasarım
 
-Durum: **taslak, ilk parça yazıldı** (2026-12-15). Kod: `uygulamalar/pardusm-kabuk`.
+Durum: **etkin geliştirme** (2026-12). Kod: `uygulamalar/pardusm-kabuk`.
 
-Pardus Mobil, Phosh yerine kendi mobil kabuğunu yazıyor. Bu belge mimariyi, teknoloji
+Mobil İşletim Sistemi, Phosh yerine kendi mobil kabuğunu yazıyor. Bu belge mimariyi, teknoloji
 seçimini, ilk sürümün kapsamını ve Phosh'tan geçişi anlatır. Bütün iş kollarıyla birlikte madde
 kimlikli plan: [`ANA-PLAN.md`](ANA-PLAN.md) (kabuk: K bölümü).
 
@@ -161,7 +161,7 @@ istemcisidir. Biri çökerse oturum yalnızca onu yeniden başlatır.
   1 / 1.25 / 1.5; sütun sayısı sığdığı kadar (4–10); geniş ekranda ızgara ve arama ortada;
   kilit ekranının tuşları ve saati de büyür. Aynı paket okul tahtasında da çalışır.
 - **Simgeler:** süperelips kutu (degrade, iç parlama, katmanlı yumuşak gölge; önbellekli).
-  Seçim sırası: Pardus Mobil'in kendi vektör çizimi (Telefon, Mesajlar, Web, Merkez, Saat,
+  Seçim sırası: özgün Horizon vektör çizimi (Telefon, Mesajlar, Web, Sistem Merkezi, Saat,
   Dosyalar, Kamera, Harita, Takvim, Müzik, Hesap, Hava) → temanın tek renkli simgesi (beyaza
   boyanır) → uygulamanın renkli simgesi (buzlu cam zemin) → adın baş harfi. Basınca yayla
   küçülür; ilk açılışta sırayla yaylı girişle belirir; odak halkasıyla klavyeyle gezilebilir.
@@ -176,7 +176,7 @@ istemcisidir. Biri çökerse oturum yalnızca onu yeniden başlatır.
   OnlyShowIn/NotShowIn, TryExec, Hidden, Exec alan kodları ve tırnaklama, Terminal=true);
   uygulama kurulup kaldırıldıkça ızgara yenilenir.
 - **Arama:** Türkçe büyük/küçük harf (I/İ) ve şapkasız yazım ("isik" → "Işık").
-- **Telefonda geçiş:** Phosh ızgarasında "Pardus Mobil kabuğu", kabukta "Phosh'a dön";
+- **Telefonda geçiş:** Phosh ızgarasında "Mobil İşletim Sistemi kabuğu", kabukta "Phosh'a dön";
   polkit kuralı etkin yerel oturumdaki sudo üyelerine yalnızca bu iki servisi parolasız
   başlatma izni verir. İmaj seçeneği `PARDUSM_KABUK=1` (İmaj iş akışında `kabuk`): açılışta
   kabuk, Phosh yedekte.

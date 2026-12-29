@@ -2,8 +2,8 @@
 Type=Application
 Name=Welcome
 Name[tr]=Hoş Geldiniz
-Comment=Pardus Mobile onboarding and initial settings
-Comment[tr]=Pardus Mobil tanıtımı ve ilk ayarlar
+Comment=Mobile OS onboarding and initial settings
+Comment[tr]=Mobil İşletim Sistemi tanıtımı ve ilk ayarlar
 Exec=pardusm-hosgeldin
 Icon=tr.org.pardus.mobil.Hosgeldin
 Terminal=false

@@ -1,4 +1,4 @@
-// Pardus Mobile shell process launcher.
+// Mobile OS shell process launcher.
 //
 // Each shell surface runs as an independent Wayland client using wlr-layer-shell:
 //   pardusm-kabuk                      Home screen / app launcher

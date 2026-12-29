@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pardus Mobil device manifest (cihaz.yaml) validator and generator.
+"""Mobile OS device manifest (cihaz.yaml) validator and generator.
 
 Uses Python standard library only (zero external YAML/jsonschema packages) so it
 works offline inside Pardus 25 chroots, CI, and developer hosts.
@@ -312,7 +312,7 @@ def gen_boot_table(data):
     if boot.get("bicim") != "android-bootimg":
         raise ValueError(f"{data['kimlik']}: not android-bootimg ({boot.get('bicim')})")
     lines = [
-        f"# Pardus Mobil - {data['ad']} model table (generated from cihaz.yaml)",
+        f"# Mobile OS - {data['ad']} model table (generated from cihaz.yaml)",
         "# short-name         device-tree compatible     DTB (under linux-image-<ver>)             extra kernel cmdline",
     ]
     for model in data["modeller"]:
@@ -349,7 +349,7 @@ def gen_udev(data):
     modem = data.get("modem", {})
     usb = data.get("usb", {})
     lines = [
-        f"# Pardus Mobile mainline udev rules for {data['ad']} ({dev_id})",
+        f"# Mobile OS mainline udev rules for {data['ad']} ({dev_id})",
         f"# Generated from cihazlar/{dev_id}/cihaz.yaml (CK1.04 / CK1.10 / MC1.03)",
         "",
     ]
@@ -396,7 +396,7 @@ def gen_ucm2(data):
     voice_path = ses.get("arama_yolu", "none")
     aec = ses.get("aec_profil", "mobil-varsayilan")
     lines = [
-        f"# Pardus Mobile ALSA UCM2 & WirePlumber audio profile ({dev_id})",
+        f"# Mobile OS ALSA UCM2 & WirePlumber audio profile ({dev_id})",
         f"# Generated from cihazlar/{dev_id}/cihaz.yaml (CK1.07 / MC1.08)",
         "Syntax 6",
         "",
@@ -431,7 +431,7 @@ def gen_thermal(data):
     limit_ma = guc.get("sarj_sinir_ma", 2000)
     prof = guc.get("termal_profil", f"{dev_id}-varsayilan")
     lines = [
-        f"# Pardus Mobile thermal and s2idle power profile ({dev_id})",
+        f"# Mobile OS thermal and s2idle power profile ({dev_id})",
         f"# Generated from cihazlar/{dev_id}/cihaz.yaml (CK1.15 / MC1.02)",
         "[power]",
         "sleep_mode=s2idle",

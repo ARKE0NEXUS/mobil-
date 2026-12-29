@@ -133,6 +133,10 @@ void test_home_screen_adaptive_layout()
     if (search)
         CHECK(search->focusPolicy() == Qt::ClickFocus);
 
+    CHECK(home.minimumSizeHint().width() <= 360);
+    home.resize(360, 664);
+    CHECK(home.width() == 360);
+    CHECK(!home.grab().isNull());
     home.resize(390, 844);
     CHECK(!home.grab().isNull());
     home.resize(1920, 1080);

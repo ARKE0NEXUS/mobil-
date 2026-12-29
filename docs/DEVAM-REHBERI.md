@@ -44,7 +44,7 @@ zekâ aracı) projeyi kaldığı yerden, aynı kurallarla sürdürmesi için ger
 
 ## 3. CI (GitHub Actions)
 
-Depo: `ARKE0NEXUS/pardus-mobil`. Araç: `gh` (oturum açık olmalı).
+Depo: `ARKE0NEXUS/mobil-`. Araç: `gh` (oturum açık olmalı).
 
 | İş akışı | Ne zaman | Ne yapar |
 |---|---|---|
@@ -56,11 +56,11 @@ Depo: `ARKE0NEXUS/pardus-mobil`. Araç: `gh` (oturum açık olmalı).
 Sık komutlar:
 
 ```sh
-gh run list -R ARKE0NEXUS/pardus-mobil --limit 8
-gh workflow run imaj.yml -R ARKE0NEXUS/pardus-mobil --ref ana -f cihaz=qemu -f video=false -f sifreli=false -f kabuk=false
-gh run view <çalışma> -R ARKE0NEXUS/pardus-mobil --json jobs --jq '.jobs[] | "\(.conclusion) \(.name) \(.databaseId)"'
-gh api repos/ARKE0NEXUS/pardus-mobil/actions/jobs/<iş>/logs --allow-escape-sequences | sed 's/\x1b\[[0-9;]*m//g' > gunluk.txt
-gh run download <çalışma> -R ARKE0NEXUS/pardus-mobil -n pardusm-qemu-sonuc -D sonuc
+gh run list -R ARKE0NEXUS/mobil- --limit 8
+gh workflow run imaj.yml -R ARKE0NEXUS/mobil- --ref ana -f cihaz=qemu -f video=false -f sifreli=false -f kabuk=false
+gh run view <çalışma> -R ARKE0NEXUS/mobil- --json jobs --jq '.jobs[] | "\(.conclusion) \(.name) \(.databaseId)"'
+gh api repos/ARKE0NEXUS/mobil-/actions/jobs/<iş>/logs --allow-escape-sequences | sed 's/\x1b\[[0-9;]*m//g' > gunluk.txt
+gh run download <çalışma> -R ARKE0NEXUS/mobil- -n pardusm-qemu-sonuc -D sonuc
 ```
 
 `kabuk=false` (Phosh açılışı) tam akışı sınar: Phosh kilidi, hoş geldin/merkez pencereleri, parola akışı,
@@ -69,7 +69,7 @@ yardımcısını ve kabuğu (yeniden başlatarak) sınar; bu kipte 01–04 Phosh
 girdileri üretilmez.
 
 QEMU sonucu (`pardusm-qemu-sonuc`) içindeki ekranlar **açılıp gözle bakılmalı**:
-`01_Kilit ekranı` … `04_Pardus Mobil Merkezi` (Phosh), `05_Kabuk kilit ekranı`,
+`01_Kilit ekranı` … `04_Sistem Merkezi` (Phosh), `05_Kabuk kilit ekranı`,
 `06_Kabuk ana ekranı`, `07_Kabuktan açılan uygulama`, `08_Hareketle ana ekrana dönüş`,
 `09_Akıllı tahta ve tablet (yatay)`, `10_Akıllı tahta kilit ekranı`; ara ekranlar `a*`, `p*`,
 `k*` (kabuk başarısızsa `k0_kabuk-son-ekran.png`).
@@ -86,8 +86,13 @@ QEMU sonucu (`pardusm-qemu-sonuc`) içindeki ekranlar **açılıp gözle bakılm
 - **Phosh kilit ölçütü:** `ScreenSaver.GetActive` ve `LockedHint` Phosh kilidini göstermez;
   ölçüt ekran görüntüsü (aydınlık, sabit, kilit ekranlarından farklı) + `wlrctl`.
 - **Kabuk oturumu:** `pardusm-kabuk.service` Phosh ile çakışır (biri başlayınca öteki durur);
-  varsayılan kapalı. Telefonda ızgaradaki "Pardus Mobil kabuğu" / "Phosh'a dön" girdileri
+  varsayılan kapalı. Telefonda ızgaradaki "Mobil İşletim Sistemi kabuğu" / "Phosh'a dön" girdileri
   geçiş yapar (polkit kuralı yalnızca bu iki servise izin verir).
+- **QEMU'da siyah karolar:** yazılım çizimi `virtio-gpu` ekran görüntülerinde rastgele siyah 64×64 karolar
+  bırakır. Açık renkli pencerelerde ortalama fark bu yüzden hiç durulmaz (`center_window`); kararlılık
+  ölçütü `stable_diff` (`scripts/qemu_qmp.py`) en kötü %5 karoyu yok sayar. Başarısız adımın son karesi `f_*.png`.
+- **Ana ekran 360 px'e sığmalı:** en küçük genişlik ekranı aşarsa yüzey taşar ve katman değişiminde kayar
+  (`nav_home_gesture`); `ui_tests` bunu denetler. `PARDUSM-SHELL ready: window=` alanına bakın.
 - **Halium yolu kapsam dışı (karar `H1.04`, 2026-12-15):** Proje sahibi yalnızca ana hat (mainline)
   Linux yolunu seçti. Eski `halium-miatoll` iskeleti `ANA-PLAN.md` `A3.10` ile temizlenecek;
   ön çalışma arşivi `docs/KADEME4-HALIUM.md` ve `ANA-PLAN.md` `H` bölümünde.

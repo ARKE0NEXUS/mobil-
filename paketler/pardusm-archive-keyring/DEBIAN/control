@@ -1,10 +1,10 @@
 Package: pardusm-archive-keyring
-Version: 0.1.0
+Version: 0.1.1
 Architecture: all
-Maintainer: Pardus Mobil <depo@pardusm.invalid>
+Maintainer: Mobil İşletim Sistemi <depo@pardusm.invalid>
 Section: misc
 Priority: optional
-Description: Pardus Mobil deposu imza anahtarı
- Pardus Mobil apt deposunun (yirmibes-mobil) açık imza anahtarını
+Description: Mobil İşletim Sistemi deposu imza anahtarı
+ Mobil İşletim Sistemi apt deposunun (yirmibes-mobil) açık imza anahtarını
  /usr/share/keyrings/pardusm-depo.gpg olarak kurar. Anahtar değiştiğinde
  telefonlar yeni anahtarı bu paketin güncellemesiyle alır.

@@ -1,4 +1,4 @@
-// Centralized design tokens ("Pardus Mobil Horizon" — Anatolian Azure & Porcelain Frost)
+// Centralized design tokens ("Mobile OS Horizon" — Anatolian Azure & Porcelain Frost)
 // and reusable Qt Widgets stylesheets (K6.04 theme foundation).
 #pragma once
 

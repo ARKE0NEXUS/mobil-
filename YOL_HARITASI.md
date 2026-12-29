@@ -1,4 +1,4 @@
-# Pardus Mobil - Yol Haritası
+# Mobil İşletim Sistemi - Yol Haritası
 
 Her kademe bir öncekinin üstüne kurulur. Bu belge kısa durum özetidir; yöneticiler ve karar
 vericiler için kapsamlı proje teklifi [`docs/PROJE-TASLAGI.md`](docs/PROJE-TASLAGI.md), bütün iş
@@ -13,14 +13,14 @@ riskler ve bekleyen kararlar [`docs/ANA-PLAN.md`](docs/ANA-PLAN.md) belgesindedi
 - [x] Disk koruması: seyrek imaja doğrudan kurulum, C: bekçisi
 - [x] QEMU sanal telefonda Phosh açılıyor (2026-12-15, GitHub arm64; dil, genişletme, güvenlik duvarı doğrulandı)
 
-## Kademe 2 - Pardus Mobil deposu
+## Kademe 2 - Mobil İşletim Sistemi deposu
 Kendi paketlerimiz için ayrı bir apt deposu; Pardus deposunun ÜSTÜNE eklenir.
 - [x] `depo/` : reprepro ile imzalı apt deposu (`yirmibes-mobil` dalı), yerel
 - [x] `pardusm-ayarlar`: dil, Pardus teması, ilk açılışta disk genişletme
 - [x] `pardusm-temel` / `pardusm-uygulamalar` üst paketleri
 - [x] Bağımlılık denetimi (`scripts/build-packages.sh --check`)
 - [x] Dış paket alma: imza + parmak izi + SHA256 doğrulamalı (`scripts/fetch-external-pkgs.sh`)
-- [x] `build.sh` imajı Pardus Mobil deposuyla birlikte derler
+- [x] `build.sh` imajı Mobil İşletim Sistemi deposuyla birlikte derler
 - [ ] Depoyu yayınlama (GitHub Pages / kendi sunucu - karar verilecek)
 
 ## Kademe 3 - İlk gerçek telefonlar (ana hat çekirdek)
@@ -34,7 +34,7 @@ Kendi paketlerimiz için ayrı bir apt deposu; Pardus deposunun ÜSTÜNE eklenir
 - [ ] Gerçek telefonda deneme: arama/SMS/mobil veri/Wi-Fi
 
 ## Kademe 4 - Çoklu ana hat (mainline) SoC aileleri ve cihaz getirme hattı
-Pardus Mobil yalnızca **ana hat (mainline) Linux çekirdeği ve özgür sürücüler** yolundan
+Mobil İşletim Sistemi yalnızca **ana hat (mainline) Linux çekirdeği ve özgür sürücüler** yolundan
 ilerler (karar `H1.04`, 2026-12-15). Tek bir SoC çekirdeği + aygıt ağacı (`.dtb`) bütün bir
 cihaz ailesini çalıştırır; kapalı Android sürücü köprüleri (Halium) kapsam dışı bırakılmıştır.
 - [~] `cihaz.yaml` şeması ve üretici (`CK1.03`–`CK1.04`, `cc4ff84`, CI `49772287874` yeşil: JSON Schema v1, `scripts/device_gen.py`, altın dosya testleri `CK1.13` `[x]`); kalan: `udev`/`hwdb`/UCM2 üretimi ve `dtbs_check` doğrulaması (`CK1.18`)
@@ -54,7 +54,7 @@ cihaz ailesini çalıştırır; kapalı Android sürücü köprüleri (Halium) k
 - [x] Testler: `tests/run-all.sh` (bootimg, cihaz, paketler, Flatpak, A/B sağlık kapısı, i18n `.ts`/`.po`, shellcheck, python söz dizimi)
 - [x] Tanıtım videosu üretici: `tanitim/video.py` (4K, gerçek QEMU ekranlarıyla)
 - [x] İlk Rust uygulaması: `uygulamalar/pardusm-merkez` (`0.5.0`, modüler `src/{i18n,system,pages/*}` + `po/tr.po`, `SY5.18` güvenlik durumu kartı; Rust + GTK4 + libadwaita). CI yerel arm64 sunucuda derleyip .deb üretir; `pardusm-uygulamalar` çeker
-- [x] Pardus Mobil Merkezi QEMU'da açılıyor ve PIN/disk yardımcısı sınanıyor (CI 49587855075, 04 ekranı)
+- [x] Sistem Merkezi QEMU'da açılıyor ve PIN/disk yardımcısı sınanıyor (CI 49587855075, 04 ekranı)
 - [x] arm64 paketi Pardus'un Rust paketleriyle chroot içinde internetsiz derleniyor
       (`scripts/build-apps-chroot.sh`: rustc 1.85.1, gtk4 0.9.6, libadwaita 0.7.2)
 
@@ -67,12 +67,12 @@ Tasarım: `docs/KABUK-TASARIM.md`. Compositor ile kabuk ayrı süreçler; kilit 
 - [x] Tasarım belgesi: süreçler, protokoller, `pardusm-hareket-v1` özel protokolü, geçiş planı
 - [~] `uygulamalar/pardusm-kabuk` 0.7.0 (modüler `src/{common,core,platform,shell}`, `.ts` çeviri kataloğu + `TsTranslator`; CI'da Debian 13'te `-Werror` + `clang-tidy` + ASan/UBSan + 4 `libFuzzer` hedefi + offscreen arayüz testleri, Pardus 25
       arm64/amd64 paketi internetsiz): ana ekran (Türkçe arama, kinetik ızgara, yaylı giriş ve açılış
-      geçişi, Pardus Mobil vektör simgeleri, süperelips kutular, kendi `.desktop` okuyucumuz);
+      geçişi, Mobil İşletim Sistemi vektör simgeleri, süperelips kutular, kendi `.desktop` okuyucumuz);
       gezinme çubuğu (alt kenardan fırlatma = ana ekran, sürükle = son uygulamalar, yana = uygulama değiştir);
       kilit ekranı (PIN/PAM, kalıcı bekleme `lock_state.cpp`, acil arama/tıbbi kart `K2.05`/`SY3.05`, kilitliyken gizlilik/hızlı ayar sınırı);
       durum çubuğu (saat, ağ, pil, çekmece tetikleme); bildirim sunucusu ve hızlı ayar çekmecesi (`--bildirim`, parlaklık eğrisi `K2.08` + PipeWire ses `K2.12`);
       boşta karartma/kilitleme durum makinesi (`K2.07`); son uygulamalar ekranı (`--son`); telefon / tablet / akıllı tahta uyarlanır düzeni
-- [x] Telefonda: Phosh ızgarasında "Pardus Mobil kabuğu" ↔ kabukta "Phosh'a dön" (polkit:
+- [x] Telefonda: Phosh ızgarasında "Mobil İşletim Sistemi kabuğu" ↔ kabukta "Phosh'a dön" (polkit:
       yalnızca iki servis); İmaj iş akışında `kabuk` seçeneği (açılışta kabuk, Phosh yedekte)
 - [~] QEMU'da tam sınama (`qemu-amd64` CI `49773691546` yeşil; `arm64` CI `49630606052` kilit, ana ekran, uygulama açma ve tahta geçti; yeni 0.7.0 İngilizce kod tabanı, `--son`, `K2.05`/`K2.07`/`K2.08`/`K2.12` ve CI doğrulaması sürüyor)
 - [~] G1 kalan: bildirim/hızlı ayar (`0dc33b6`), acil arama + tıbbi kart (`K2.05`), boşta karartma (`K2.07`), parlaklık eğrisi (`K2.08`), ses denetimi (`K2.12`) yazıldı ve CI/QEMU doğrulamasında; kalan: satır içi yanıt, canlı NM/BlueZ/PipeWire alt sayfaları ve gelen arama (`K2.04`)
@@ -103,7 +103,7 @@ Kritik yol: **M1, OnePlus 6'da ilk açılış** (gerçek cihaz, proje sahibi).
       (`pardusm-parola-denetle`, pardusm-ayarlar 0.2.0)
 - [x] Temel uygulamalar: Saat/Alarm, Takvim, Harita, Kamera, Fotoğraf, PDF, Video, Müzik,
       Ses Kaydedici, Terminal, Türkçe yazım denetimi (pardusm-uygulamalar 0.2.0)
-- [x] Kaynak kodu GitHub'da (ARKE0NEXUS/pardus-mobil); GitHub Actions denetimi
+- [x] Kaynak kodu GitHub'da (ARKE0NEXUS/mobil-); GitHub Actions denetimi
 - [x] GPL: dış paketlerin kaynak paketleri depoya alınıyor, imajlar `source-packages.txt`
       taşıyor (`docs/KAYNAK-KODU.md`); paketlerde copyright ve changelog
 - [ ] apt deposunu yayımlama (yer seçilecek)
@@ -131,7 +131,7 @@ sunucusunda yapılır (yerel diskte yer az).
 3. [x] Hoş Geldin penceresinin ve zorunlu parola akışının QEMU'da sınanması: varsayılan
        parola işareti, basit PIN reddi, yeni PIN, kilitleme, yanlış PIN açmaz, yeni PIN açar
        (CI 49532150529, wlrctl + ekran ölçütüyle)
-4. [x] Pardus Mobil Merkezi'nin Pardus 25 chroot'unda, Pardus'un Rust paketleriyle
+4. [x] Sistem Merkezi'nin Pardus 25 chroot'unda, Pardus'un Rust paketleriyle
        (librust-gtk4-dev 0.9, librust-libadwaita-dev 0.7) internetsiz derlenmesi
 5. [x] E-posta (geary) varsayılan uygulamalara (derleme artık GitHub'da; yer sorunu yok)
 6. [x] LUKS disk şifreleme (deneysel): `PARDUSM_SIFRELI=1`, unl0kr (XKB verisi kendi

@@ -1,4 +1,4 @@
-# Pardus Mobil - Snapdragon 845 telefonlara kurulum
+# Mobil İşletim Sistemi - Snapdragon 845 telefonlara kurulum
 
 Desteklenen modeller (Mobian'ın test ettiği sdm845 ailesi):
 
@@ -14,7 +14,7 @@ Desteklenen modeller (Mobian'ın test ettiği sdm845 ailesi):
 
 ## 1. Hazırlık
 
-1. **Android'i son sürüme güncelleyin.** Pardus Mobil, Wi-Fi ve modem
+1. **Android'i son sürüme güncelleyin.** Mobil İşletim Sistemi, Wi-Fi ve modem
    firmware'ini Android bölümlerinden ilk açılışta kendisi çıkarır
    (`droid-juicer`). Eski firmware modem/veri sorunları çıkarabilir.
    Poco F1 için Android 11 tabanlı son MIUI önerilir.

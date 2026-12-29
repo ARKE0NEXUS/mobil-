@@ -207,7 +207,7 @@ LockScreen::LockScreen(QWidget *parent)
     shared_ref_->target = this;
     monotonic_clock_.start();
 
-    setWindowTitle(tr("Pardus Mobile lock screen"));
+    setWindowTitle(tr("Mobile OS lock screen"));
     setAttribute(Qt::WA_OpaquePaintEvent);
     setAttribute(Qt::WA_AcceptTouchEvents);
     setAttribute(Qt::WA_InputMethodEnabled, false);
@@ -510,7 +510,7 @@ void LockScreen::connect_logind_session()
         QDBusMessage inhibit = QDBusMessage::createMethodCall(
             shell::dbus::LOGIN_SERVICE, shell::dbus::LOGIN_PATH, shell::dbus::LOGIN_MANAGER,
             QStringLiteral("Inhibit"));
-        inhibit << QStringLiteral("handle-power-key") << QStringLiteral("Pardus Mobile shell")
+        inhibit << QStringLiteral("handle-power-key") << QStringLiteral("Mobile OS shell")
                 << QStringLiteral("Power button locks screen; long press shuts down") << QStringLiteral("block");
         auto *inhibit_watcher = new QDBusPendingCallWatcher(sys_bus.asyncCall(inhibit, 3000), this);
         pending_calls_.push_back(inhibit_watcher);

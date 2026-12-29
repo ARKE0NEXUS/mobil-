@@ -1,4 +1,4 @@
-# Pardus Mobile device definition (A2.21 / CK1.03): Qualcomm sm7225 / qcm6490 family
+# Mobile OS device definition (A2.21 / CK1.03): Qualcomm sm7225 / qcm6490 family
 sema_surumu: 1
 kimlik: sm7225
 ad: "Fairphone 4 / Shiftphone 8 (Qualcomm sm7225/qcm6490 mainline)"

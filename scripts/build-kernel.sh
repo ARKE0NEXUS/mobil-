@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the Pardus Mobil kernel from verified Debian/Mobian source inside a
+# Builds the Mobile OS kernel from verified Debian/Mobian source inside a
 # Pardus 25 arm64 chroot using `make bindeb-pkg` + config/cekirdek/<family>.ek.
 # Usage: sudo ./scripts/build-kernel.sh [--family <family>] [--hardening] <output-dir>
 set -euo pipefail
@@ -91,7 +91,7 @@ KREL=$(make -s kernelrelease)
 echo ">> Kernel release: $KREL (building with $(nproc) cores)"
 START=$(date +%s)
 make -j"$(nproc)" bindeb-pkg KDEB_PKGVERSION="$(make -s kernelversion)-1pardusm1" \
-    KBUILD_BUILD_USER=pardusm KBUILD_BUILD_HOST=pardus-mobil >/build/build.log 2>&1 \
+    KBUILD_BUILD_USER=pardusm KBUILD_BUILD_HOST=mobil-isletim-sistemi >/build/build.log 2>&1 \
     || { tail -n 80 /build/build.log; exit 1; }
 echo ">> Build duration: $(( $(date +%s) - START )) sec"
 mkdir -p /build/out
@@ -122,7 +122,7 @@ mmdebstrap \
 cp "$WORK/out/"* "$OUT_DIR/"
 ls "$OUT_DIR"/linux-image-*pardusm*.deb >/dev/null 2>&1 || { echo "ERROR: kernel package was not produced" >&2; exit 1; }
 {
-    echo "Pardus Mobil $FAMILY kernel (experimental; verify on device)"
+    echo "Mobile OS $FAMILY kernel (experimental; verify on device)"
     echo "Source package: ${DSC##*/} (signature + SHA256 verified)"
     echo "Base config: ${BIN_DEB##*/}"
     echo "Fragment: config/cekirdek/$FAMILY.ek"

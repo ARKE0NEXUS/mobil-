@@ -81,7 +81,7 @@ else
     echo "WARNING: phosh.service not found" >&2
 fi
 
-# Experimental Pardus Mobil shell (pardusm-kabuk.service): shares UID 1000 and
+# Experimental Mobile OS shell (pardusm-kabuk.service): shares UID 1000 and
 # conflicts with Phosh, so it is disabled by default (switchable from the app
 # grid or enabled at boot via PARDUSM_SHELL=1).
 if [ -f /usr/lib/systemd/system/pardusm-kabuk.service ]; then
@@ -91,7 +91,7 @@ if [ -f /usr/lib/systemd/system/pardusm-kabuk.service ]; then
 User=$PM_USER
 EOF
     if [ "$PM_SHELL" = 1 ]; then
-        echo ">> Default boot session: Pardus Mobil shell (Phosh on standby)"
+        echo ">> Default boot session: Mobile OS shell (Phosh on standby)"
         systemctl disable phosh.service 2>/dev/null || true
         systemctl enable pardusm-kabuk.service
     fi

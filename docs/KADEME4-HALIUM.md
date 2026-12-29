@@ -1,7 +1,7 @@
 # [ARŞİV / KAPSAM DIŞI] Kademe 4 - Halium ön çalışması
 
 > **Durum: KAPSAM DIŞI / ARŞİVLENDİ (2026-12-15, proje sahibi kararı `ANA-PLAN.md` `H1.04`).**
-> Pardus Mobil'in tek resmî donanım yolu **ana hat (mainline) Linux çekirdeğidir** (`ANA-PLAN.md` `0.2`–`0.3` ve `A` bölümü).
+> Mobil İşletim Sistemi'nin tek resmî donanım yolu **ana hat (mainline) Linux çekirdeğidir** (`ANA-PLAN.md` `0.2`–`0.3` ve `A` bölümü).
 > Halium yolu; eski/güvenlik desteği bitmiş Android çekirdekleri, kapalı sürücü köprüleri (`libhybris`),
 > Droidian deposundaki 13 eksik/bozuk kaynak paketi (GPL engeli, CI `49542987770`) ve yüksek bakım yükü
 > nedenleriyle resmî ürün kapsamından çıkarılmıştır. Bu belge yalnızca yapılmış ön çalışmanın tarihsel
@@ -38,14 +38,14 @@ adaptation-android-generic`): **Pardus'ta olmayan 61 paket** gerekiyor; diğer
 bütün bağımlılıklar Pardus'tan karşılanıyor, **hiçbir depoda bulunamayan paket yok.**
 
 Bu 61 paket, sdm845 çekirdeğinde olduğu gibi `scripts/dis-paket-al.sh` ile
-imza + parmak izi + SHA256 doğrulamasıyla Pardus Mobil deposuna kopyalanır;
-telefonlarda tek depo (Pardus + Pardus Mobil) kalır.
+imza + parmak izi + SHA256 doğrulamasıyla Mobil İşletim Sistemi deposuna kopyalanır;
+telefonlarda tek depo (Pardus + Mobil İşletim Sistemi) kalır.
 
 ## Bilinen uyumsuzluklar ve kararlar
 
 | Konu | Durum | Karar |
 |---|---|---|
-| Ses: Droidian PulseAudio (`pulseaudio-modules-droid-*`), Pardus Mobil PipeWire | Birlikte kurulamaz | `pardusm-temel` artık `pipewire-pulse \| pulseaudio` kabul ediyor; Halium cihaz paketi PulseAudio'yu seçer |
+| Ses: Droidian PulseAudio (`pulseaudio-modules-droid-*`), Mobil İşletim Sistemi PipeWire | Birlikte kurulamaz | `pardusm-temel` artık `pipewire-pulse \| pulseaudio` kabul ediyor; Halium cihaz paketi PulseAudio'yu seçer |
 | Sensörler: Droidian `sensorfw`, Phosh `iio-sensor-proxy` bekler | `hadess-sensorfw-proxy` köprüsü kapanışta var | Halium cihazlarında köprü kullanılır |
 | Modem: Droidian `ofono` + `ofono2mm` (ModemManager taklidi) | `gnome-calls`/`chatty` ModemManager ister | `ofono2mm` kapanışta var; aramalar onunla denenmeli |
 | Açılış: Halium çekirdeği + `boot.img` cihaz başına | `flash-bootimage` kapanışta var | `pardusm-bootimg` yerine/yanında değerlendirilecek |
@@ -83,7 +83,7 @@ Veri: Droidian `trixie` deposu (`InRelease` tarihi 2026-12-03), arm64
 2025-2026'da güncellenmiş), Türkiye'de çok satılmış ve ikinci elde ucuz bir aile.
 Droidian'ın `adaptation-xiaomi-miatoll` meta paketi Lomiri uygulamalarını
 (`lomiri-camera-app`, `lomiri-gallery-app`, `droidian-quirks-*`) da çektiği için
-**doğrudan kullanılmaz**; Pardus Mobil kendi cihaz paketinde yalnızca donanım
+**doğrudan kullanılmaz**; Mobil İşletim Sistemi kendi cihaz paketinde yalnızca donanım
 parçalarını seçer:
 
 ```
@@ -124,7 +124,7 @@ Uygulama sırası (her adım ayrı commit, gerçek telefona yazmadan önce kulla
   `boot.img-<sürüm>`, `dtbo.img-<sürüm>`, `vbmeta.img-<sürüm>` ve `recovery.img-<sürüm>`
   koyar (Droidian `Contents-arm64`). `flash-bootimage` paketi bunları çekirdek
   güncellenince telefonda yazar (`/etc/kernel/bootimage_postinst.d/zz-flash-bootimage`,
-  ayarı `/lib/flash-bootimage/<sürüm>.conf`). Pardus Mobil'in `pardusm-bootimg`'i
+  ayarı `/lib/flash-bootimage/<sürüm>.conf`). Mobil İşletim Sistemi'nin `pardusm-bootimg`'i
   Halium cihazlarında **kullanılmaz**.
 - **Kök dosya sistemi:** Halium initramfs'i (`initramfs-tools-halium`, droidian dalı,
   `scripts/halium`) önce LVM arar: VG `droidian` ya da `sailfish`, LV `droidian-rootfs`
@@ -133,7 +133,7 @@ Uygulama sırası (her adım ayrı commit, gerçek telefona yazmadan önce kulla
   (`userdata`, `UDA`, `DATAFS`, `USERDATA` adlarıyla) bağlar ve sırasıyla
   `rootfs.img` ("halium" düzeni), `ubuntu.img`, `halium-rootfs/` dizinine bakar;
   hiçbiri yoksa kökü sistem bölümünde arar.
-- **Pardus Mobil kararı (ilk sürüm):** "halium" düzeni. `build.sh` mevcut ext4
+- **Mobil İşletim Sistemi kararı (ilk sürüm):** "halium" düzeni. `build.sh` mevcut ext4
   kök imajını `rootfs.img` olarak üretir; kurulumda `boot`, `dtbo`, `vbmeta`
   fastboot ile yazılır, `rootfs.img` userdata bölümünün köküne kopyalanır.
   LVM düzeni (Droidian'ın fastboot imajları) sonraki adımdır.

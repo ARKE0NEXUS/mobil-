@@ -1,6 +1,6 @@
 # Yeni bir telefon ailesi eklemek
 
-Pardus Mobil'de bir "cihaz" bir SoC ailesidir (ör. sdm845). Aynı kök imaj o
+Mobil İşletim Sistemi'nde bir "cihaz" bir SoC ailesidir (ör. sdm845). Aynı kök imaj o
 ailenin tüm telefonlarında çalışır; her telefon için sadece ayrı bir `boot.img`
 üretilir.
 
@@ -12,7 +12,7 @@ ailenin tüm telefonlarında çalışır; her telefon için sadece ayrı bir `bo
 2. **Önyükleyici kilidi açılabilmeli.**
 3. Çekirdek bir `.deb` paketi olarak bulunmalı: Pardus deposunda, ya da
    `config/dis-paketler.conf` ile imzası doğrulanarak başka bir Debian tabanlı
-   depodan (ör. Mobian) Pardus Mobil deposuna kopyalanabilmeli.
+   depodan (ör. Mobian) Mobil İşletim Sistemi deposuna kopyalanabilmeli.
 
 ## Adımlar
 

@@ -2,11 +2,11 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
-  <vendor>Pardus Mobil</vendor>
-  <vendor_url>https://github.com/ARKE0NEXUS/pardus-mobil</vendor_url>
+  <vendor>Mobil İşletim Sistemi</vendor>
+  <vendor_url>https://github.com/ARKE0NEXUS/mobil-</vendor_url>
   <action id="tr.org.pardus.mobil.merkez.yonet">
-    <description>Change Pardus Mobile security settings</description>
-    <description xml:lang="tr">Pardus Mobil güvenlik ayarlarını değiştir</description>
+    <description>Change Mobile OS security settings</description>
+    <description xml:lang="tr">Mobil İşletim Sistemi güvenlik ayarlarını değiştir</description>
     <message>Authentication is required to change security settings</message>
     <message xml:lang="tr">Güvenlik ayarlarını değiştirmek için kimlik doğrulaması gerekiyor</message>
     <icon_name>preferences-system</icon_name>

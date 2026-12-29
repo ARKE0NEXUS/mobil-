@@ -1,5 +1,5 @@
 [Unit]
-Description=Pardus Mobil: açılış durum raporu (seri konsol, x86_64 QEMU)
+Description=Mobil İşletim Sistemi: açılış durum raporu (seri konsol, x86_64 QEMU)
 After=graphical.target phosh.service pardusm-kabuk.service pardusm-genislet.service pardusm-parola-denetle.service pardusm-guvenlik-duvari.service getty.target
 
 [Service]

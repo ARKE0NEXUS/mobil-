@@ -1,5 +1,5 @@
 [Unit]
-Description=Pardus Mobile mainline battery charge limit and thermal guard (MC1.03)
+Description=Mobile OS mainline battery charge limit and thermal guard (MC1.03)
 ConditionPathExists=/etc/pardusm/charge.conf
 
 [Service]

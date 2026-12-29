@@ -1,10 +1,10 @@
-# Pardus Mobile shell session (experimental): phoc compositor + pardusm-kabuk clients.
+# Mobile OS shell session (experimental): phoc compositor + pardusm-kabuk clients.
 # Disabled by default; conflicts with phosh.service on tty7.
 # Switch to shell: sudo systemctl start pardusm-kabuk.service
 # Return to Phosh: sudo systemctl start phosh.service
 [Unit]
-Description=Pardus Mobile shell (experimental)
-Documentation=https://github.com/ARKE0NEXUS/pardus-mobil/blob/ana/docs/KABUK-TASARIM.md
+Description=Mobile OS native shell (experimental)
+Documentation=https://github.com/ARKE0NEXUS/mobil-/blob/ana/docs/KABUK-TASARIM.md
 Requires=systemd-user-sessions.service
 After=systemd-user-sessions.service dbus.socket systemd-logind.service plymouth-quit.service phosh.service pardusm-parola-denetle.service
 Wants=dbus.socket

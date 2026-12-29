@@ -1,3 +1,4 @@
 /etc/apt/apt.conf.d/52pardusm-guvenlik
 /etc/pardusm/guvenlik-duvari.nft
 /etc/sysctl.d/90-pardusm-guvenlik.conf
+/etc/udev/rules.d/70-pardusm-usb-lock.rules

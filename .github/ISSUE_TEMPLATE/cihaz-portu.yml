@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Pardus Mobil **yalnızca ana hat (mainline) Linux çekirdeği ve özgür sürücüleri** destekler (karar `H1.04`). Halium/`libhybris` tabanlı veya önyükleyici kilidi açılamayan cihazlar kapsam dışıdır.
+        Mobil İşletim Sistemi **yalnızca ana hat (mainline) Linux çekirdeği ve özgür sürücüleri** destekler (karar `H1.04`). Halium/`libhybris` tabanlı veya önyükleyici kilidi açılamayan cihazlar kapsam dışıdır.
   - type: input
     id: model
     attributes:

@@ -7,6 +7,7 @@
 #include "common/translator.h"
 #include "core/desktop_entry.h"
 #include "core/layout_catalog.h"
+#include "core/oom_score.h"
 #include "core/text_util.h"
 #include "platform/layer_shell.h"
 #include "platform/toplevel_tracker.h"
@@ -15,6 +16,10 @@
 
 #include <QAction>
 #include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QDBusServiceWatcher>
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
@@ -277,7 +282,7 @@ void LaunchOverlay::paintEvent(QPaintEvent *)
 
 HomeScreen::HomeScreen(ToplevelTracker *tracker, QWidget *parent) : QWidget(parent), tracker_(tracker)
 {
-    setWindowTitle(tr("Pardus Mobile"));
+    setWindowTitle(tr("Mobile OS"));
     setAttribute(Qt::WA_OpaquePaintEvent);
     resize(390, 844);
 
@@ -454,13 +459,13 @@ HomeScreen::HomeScreen(ToplevelTracker *tracker, QWidget *parent) : QWidget(pare
         "QFrame#homeDock { background: rgba(255,255,255,168);"
         " border: 1px solid rgba(255,255,255,240); border-radius: 20px; }"));
     dock_layout_ = new QHBoxLayout(dock_frame_);
-    dock_layout_->setContentsMargins(12, 4, 12, 4);
-    dock_layout_->setSpacing(10);
+    dock_layout_->setContentsMargins(10, 4, 10, 4);
+    dock_layout_->setSpacing(8);
     dock_frame_->hide();
 
     root_layout_->addSpacing(10);
     auto *dock_row = new QHBoxLayout;
-    dock_row->setContentsMargins(14, 0, 14, 0);
+    dock_row->setContentsMargins(8, 0, 8, 0);
     dock_row->addStretch(1);
     dock_row->addWidget(dock_frame_);
     dock_row->addStretch(1);
@@ -491,7 +496,6 @@ HomeScreen::HomeScreen(ToplevelTracker *tracker, QWidget *parent) : QWidget(pare
     update_clock();
     clock_timer_.setInterval(1000);
     connect(&clock_timer_, &QTimer::timeout, this, &HomeScreen::update_clock);
-    clock_timer_.start();
 
     if (tracker_) {
         for (const auto &win : tracker_->windows().all())
@@ -504,6 +508,8 @@ HomeScreen::HomeScreen(ToplevelTracker *tracker, QWidget *parent) : QWidget(pare
         bus.registerService(shell::dbus::SHELL_SERVICE);
         bus.registerObject(shell::dbus::SHELL_PATH, this, QDBusConnection::ExportScriptableSlots);
     }
+    bind_lock_state();
+    sync_clock_timer();
 
     reload_apps(false);
 }
@@ -658,6 +664,7 @@ void HomeScreen::launch_app(AppIconButton *btn)
     qint64 pid = 0;
     const bool launched = QProcess::startDetached(QString::fromStdString(cmd[0]), args, work_dir, &pid);
     if (launched) {
+        shell::oom::set_score(pid, shell::oom::APP_SCORE);
         UygulamayaDon();
         launch_overlay_->start(origin, btn->accent_color(), btn->render_face(devicePixelRatioF()));
         shell::log_line(
@@ -840,20 +847,20 @@ void HomeScreen::adapt_layout()
     const QSize sz = scr ? scr->size() : size();
     const int short_side = std::min(sz.width(), sz.height());
     const double scale = short_side >= 900 ? 1.5 : (short_side >= 600 ? 1.25 : 1.0);
-    const int content_width = std::min(width() - 20, static_cast<int>(1100 * scale));
-    const int cols = std::clamp(static_cast<int>(content_width / (88 * scale)), 4, 10);
-    const int side_margin = std::max(10, (width() - content_width) / 2);
+    const int content_width = std::min(width() - 16, static_cast<int>(1100 * scale));
+    const int cols = std::clamp(static_cast<int>(content_width / (80 * scale)), 4, 10);
+    const int side_margin = std::max(8, (width() - content_width) / 2);
 
-    const int fixed_chrome = qRound((90 + 10 + 22 + 34 + 10 + 76 + 34) * scale);
-    const int row_h = qRound(112 * scale);
+    const int fixed_chrome = qRound((90 + 10 + 22 + 34 + 10 + 70 + 30) * scale);
+    const int row_h = qRound(106 * scale);
     const int rows = std::clamp((height() - fixed_chrome) / std::max(1, row_h), 2, 4);
 
     grid_layout_->setContentsMargins(side_margin, 4, side_margin, static_cast<int>(6 * scale));
     const bool search_expanded = search_input_->hasFocus() || !search_input_->text().isEmpty();
     search_input_->setFixedWidth(search_expanded ? std::clamp(width() - 44, 240, qRound(350 * scale))
                                                  : qRound(268 * scale));
-    dock_layout_->setContentsMargins(qRound(12 * scale), qRound(4 * scale), qRound(12 * scale), qRound(4 * scale));
-    dock_layout_->setSpacing(qRound(10 * scale));
+    dock_layout_->setContentsMargins(qRound(10 * scale), qRound(4 * scale), qRound(10 * scale), qRound(4 * scale));
+    dock_layout_->setSpacing(qRound(8 * scale));
     dock_frame_->updateGeometry();
 
     if (qFuzzyCompare(scale, ui_scale_) && cols == columns_ && rows == rows_per_page_)
@@ -876,6 +883,7 @@ void HomeScreen::AnaEkranaDon()
         return;
     raised_above_ = true;
     shell::layer::set_above_windows(this, true);
+    sync_clock_timer();
     shell::log_line(QStringLiteral("PARDUSM-SHELL layer: top"));
 }
 
@@ -885,7 +893,62 @@ void HomeScreen::UygulamayaDon()
         return;
     raised_above_ = false;
     shell::layer::set_above_windows(this, false);
+    sync_clock_timer();
     shell::log_line(QStringLiteral("PARDUSM-SHELL layer: bottom"));
+}
+
+void HomeScreen::set_screen_locked(bool locked)
+{
+    if (screen_locked_ == locked)
+        return;
+    screen_locked_ = locked;
+    sync_clock_timer();
+}
+
+void HomeScreen::bind_lock_state()
+{
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected())
+        return;
+    bus.connect(shell::dbus::LOCK_SERVICE, shell::dbus::LOCK_PATH, shell::dbus::LOCK_SERVICE,
+                QStringLiteral("KilitDegisti"), this, SLOT(set_screen_locked(bool)));
+    auto *watcher = new QDBusServiceWatcher(
+        shell::dbus::LOCK_SERVICE, bus, QDBusServiceWatcher::WatchForRegistration, this);
+    connect(watcher, &QDBusServiceWatcher::serviceRegistered, this, &HomeScreen::query_lock_state);
+    query_lock_state();
+    QTimer::singleShot(500, this, &HomeScreen::query_lock_state);
+}
+
+void HomeScreen::query_lock_state()
+{
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected())
+        return;
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        shell::dbus::LOCK_SERVICE, shell::dbus::LOCK_PATH, shell::dbus::LOCK_SERVICE,
+        QStringLiteral("KilitliMi"));
+    auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(msg, 2000), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        const QDBusPendingReply<bool> reply = *w;
+        if (reply.isValid())
+            set_screen_locked(reply.value());
+        w->deleteLater();
+    });
+}
+
+void HomeScreen::sync_clock_timer()
+{
+    const bool covered_by_window =
+        layer_shell_ && !raised_above_ && tracker_ && !tracker_->windows().visible_ids().empty();
+    const bool should_tick = !screen_locked_ && !covered_by_window;
+    if (should_tick) {
+        if (!clock_timer_.isActive()) {
+            update_clock();
+            clock_timer_.start();
+        }
+    } else if (clock_timer_.isActive()) {
+        clock_timer_.stop();
+    }
 }
 
 void HomeScreen::sync_layer_from_windows()
@@ -910,4 +973,5 @@ void HomeScreen::sync_layer_from_windows()
     } else if (win_list.visible_ids().empty()) {
         AnaEkranaDon();
     }
+    sync_clock_timer();
 }

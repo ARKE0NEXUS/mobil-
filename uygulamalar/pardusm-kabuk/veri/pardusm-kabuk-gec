@@ -1,5 +1,5 @@
 #!/bin/sh
-# Switch between Phosh and the experimental Pardus Mobile shell session.
+# Switch between Phosh and the experimental Mobile OS shell session.
 # Because both sessions share tty7 and conflict, systemd stops the active one automatically.
 set -eu
 case "${1:-}" in

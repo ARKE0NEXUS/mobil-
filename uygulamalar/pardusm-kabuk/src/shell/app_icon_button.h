@@ -17,7 +17,7 @@ class AppIconButton : public QAbstractButton
     Q_OBJECT
 
 public:
-    static constexpr int TILE_SIZE = 62;     // Logical px at 1x phone scale
+    static constexpr int TILE_SIZE = 58;     // Logical px at 1x phone scale
     static constexpr int SHADOW_PAD = 12;    // Shadow padding in cached pixmap
 
     explicit AppIconButton(shell::desktop::AppEntry app, QWidget *parent = nullptr);

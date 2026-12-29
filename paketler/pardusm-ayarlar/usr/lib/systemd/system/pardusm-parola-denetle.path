@@ -1,5 +1,5 @@
 [Unit]
-Description=Pardus Mobil: parola değişince varsayılan parola denetimini yenile
+Description=Mobil İşletim Sistemi: parola değişince varsayılan parola denetimini yenile
 ConditionPathExists=/var/lib/pardusm/varsayilan-parola
 
 [Path]

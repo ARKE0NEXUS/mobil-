@@ -4,8 +4,8 @@
 <context>
     <name>HomeScreen</name>
     <message>
-        <source>Pardus Mobile</source>
-        <translation>Pardus Mobil</translation>
+        <source>Mobile OS</source>
+        <translation>Mobil İşletim Sistemi</translation>
     </message>
     <message>
         <source>Search applications</source>
@@ -31,8 +31,8 @@
 <context>
     <name>StatusBar</name>
     <message>
-        <source>Pardus Mobile status bar</source>
-        <translation>Pardus Mobil durum çubuğu</translation>
+        <source>Mobile OS status bar</source>
+        <translation>Mobil İşletim Sistemi durum çubuğu</translation>
     </message>
     <message>
         <source>Status bar</source>
@@ -46,8 +46,8 @@
 <context>
     <name>NavBar</name>
     <message>
-        <source>Pardus Mobile navigation</source>
-        <translation>Pardus Mobil gezinme</translation>
+        <source>Mobile OS navigation</source>
+        <translation>Mobil İşletim Sistemi gezinme</translation>
     </message>
     <message>
         <source>Navigation bar</source>
@@ -57,8 +57,8 @@
 <context>
     <name>LockScreen</name>
     <message>
-        <source>Pardus Mobile lock screen</source>
-        <translation>Pardus Mobil kilit ekranı</translation>
+        <source>Mobile OS lock screen</source>
+        <translation>Mobil İşletim Sistemi kilit ekranı</translation>
     </message>
     <message>
         <source>Password</source>
@@ -173,8 +173,8 @@ Kilidi açtıktan sonra ~/.config/pardusm/emergency-info.conf dosyasına kan gru
 <context>
     <name>NotificationPopup</name>
     <message>
-        <source>Pardus Mobile notification</source>
-        <translation>Pardus Mobil bildirim</translation>
+        <source>Mobile OS notification</source>
+        <translation>Mobil İşletim Sistemi bildirim</translation>
     </message>
     <message>
         <source>Notification banner</source>
@@ -192,8 +192,8 @@ Kilidi açtıktan sonra ~/.config/pardusm/emergency-info.conf dosyasına kan gru
 <context>
     <name>QuickSettingsDrawer</name>
     <message>
-        <source>Pardus Mobile quick settings and notifications</source>
-        <translation>Pardus Mobil hızlı ayarlar ve bildirimler</translation>
+        <source>Mobile OS quick settings and notifications</source>
+        <translation>Mobil İşletim Sistemi hızlı ayarlar ve bildirimler</translation>
     </message>
     <message>
         <source>Quick settings and notification drawer</source>
@@ -522,12 +522,12 @@ kullanılamıyor</translation>
         <translation>Sistem ve Güvenlik</translation>
     </message>
     <message>
-        <source>Pardus Mobile Center</source>
-        <translation>Pardus Mobil Merkezi</translation>
+        <source>System Center</source>
+        <translation>Sistem Merkezi</translation>
     </message>
     <message>
-        <source>Open Pardus Mobile Center</source>
-        <translation>Pardus Mobil Merkezi'ni aç</translation>
+        <source>Open System Center</source>
+        <translation>Sistem Merkezi'ni aç</translation>
     </message>
     <message>
         <source>System Settings</source>
@@ -624,8 +624,8 @@ kullanılamıyor</translation>
 <context>
     <name>RecentAppsView</name>
     <message>
-        <source>Pardus Mobile recent apps</source>
-        <translation>Pardus Mobil son uygulamalar</translation>
+        <source>Mobile OS recent apps</source>
+        <translation>Mobil İşletim Sistemi son uygulamalar</translation>
     </message>
     <message>
         <source>Recent applications screen</source>

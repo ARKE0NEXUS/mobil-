@@ -1,5 +1,5 @@
 #!/bin/bash
-# Boots a built Pardus Mobil QEMU image in phone dimensions (arm64 or x86_64 KVM).
+# Boots a built Mobile OS QEMU image in phone dimensions (arm64 or x86_64 KVM).
 # Usage: [PARDUSM_DEVICE=qemu|qemu-amd64] ./scripts/qemu-run.sh [--console]
 set -euo pipefail
 DEVICE="${PARDUSM_DEVICE:-${PARDUSM_CIHAZ:-qemu}}"

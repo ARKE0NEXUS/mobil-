@@ -1,9 +1,9 @@
-# Pardus Mobile shell (C++17 + Qt 6 Widgets + layer-shell-qt; NO QML).
+# Mobile OS shell (C++17 + Qt 6 Widgets + layer-shell-qt; NO QML).
 # Builds offline inside Debian/Pardus chroot using:
 #   cmake g++ qt6-base-dev qt6-wayland-dev liblayershellqtinterface-dev libwayland-dev libpam0g-dev
 # Qt-free core library + unit tests only: cmake -DSHELL_CORE_ONLY=ON
 cmake_minimum_required(VERSION 3.25)
-project(pardusm-kabuk VERSION 0.8.0 LANGUAGES C CXX)
+project(pardusm-kabuk VERSION 0.9.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -43,7 +43,8 @@ add_library(shell_core STATIC
     src/core/idle_manager.cpp
     src/core/bluetooth_model.cpp
     src/core/wifi_model.cpp
-    src/core/qr_payload.cpp)
+    src/core/qr_payload.cpp
+    src/core/oom_score.cpp)
 target_include_directories(shell_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 enable_testing()

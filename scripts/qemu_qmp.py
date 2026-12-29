@@ -288,6 +288,17 @@ def diff(img_a, img_b):
     return sum(ImageStat.Stat(ImageChops.difference(img_a, img_b)).mean) / 3.0
 
 
+def stable_diff(img_a, img_b, tile=64, ignore=0.05):
+    """diff() without the worst few tiles.
+
+    Software rendering under virtio-gpu leaves random black 64x64 tiles in screendumps;
+    on bright windows a handful of them alone keeps the plain mean above the threshold.
+    """
+    grid = ImageChops.difference(img_a.convert("L"), img_b.convert("L")).reduce(tile)
+    means = sorted(grid.getdata())
+    return sum(means[:len(means) - int(len(means) * ignore)]) / len(means)
+
+
 def unlock_disk(qmp, qga, passphrase, intermediate_dir=None, timeout=900):
     """Unlocks a LUKS2 encrypted image at the initramfs unl0kr prompt."""
     deadline = time.time() + timeout

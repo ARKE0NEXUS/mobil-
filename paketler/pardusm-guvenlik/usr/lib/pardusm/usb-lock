@@ -1,0 +1,68 @@
+#!/bin/sh
+# USB data lockout while the screen is locked (E5.07): newly attached devices keep charging
+# but are deauthorized, then released by pardusm-usb-release.service once the screen unlocks.
+# Devices attached before locking, hubs, and built-in (non-removable) devices are untouched.
+# Relies on logind LockedHint, which pardusm-kabuk maintains; Phosh does not set it.
+set -eu
+
+BLOCKED="${PARDUSM_USB_BLOCKED:-/run/pardusm/usb-blocked}"
+POLL_SEC="${PARDUSM_USB_POLL_SEC:-2}"
+
+is_screen_locked() {
+    case "${PARDUSM_USB_LOCKED:-}" in
+        1) return 0 ;;
+        0) return 1 ;;
+    esac
+    for sid in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}'); do
+        [ "$(loginctl show-session "$sid" -p LockedHint --value 2>/dev/null)" = "yes" ] && return 0
+    done
+    return 1
+}
+
+read_attr() { cat "$1" 2>/dev/null || true; }
+
+enforce() {
+    dev="$1"
+    [ -w "$dev/authorized" ] || return 0
+    [ "$(read_attr "$dev/bDeviceClass")" != "09" ] || return 0
+    [ "$(read_attr "$dev/removable")" != "fixed" ] || return 0
+    is_screen_locked || return 0
+    # Record first: a device must never stay blocked without a way back
+    mkdir -p "${BLOCKED%/*}"
+    printf '%s\n' "$dev" >> "$BLOCKED"
+    printf '0\n' > "$dev/authorized"
+    if [ -d /run/systemd/system ] && [ -z "${PARDUSM_USB_LOCKED:-}" ]; then
+        systemctl --no-block start pardusm-usb-release.service || true
+    fi
+}
+
+release() {
+    while [ -s "$BLOCKED" ]; do
+        while is_screen_locked; do sleep "$POLL_SEC"; done
+        mv -f "$BLOCKED" "$BLOCKED.release"
+        while read -r dev; do
+            [ -w "$dev/authorized" ] || continue
+            printf '1\n' > "$dev/authorized" 2>/dev/null || true
+        done < "$BLOCKED.release"
+        rm -f "$BLOCKED.release"
+    done
+}
+
+cmd="${1:---status}"
+case "$cmd" in
+    enforce)
+        [ -n "${2:-}" ] || { echo "Usage: $0 enforce <sysfs_usb_path>" >&2; exit 2; }
+        enforce "$2" ;;
+    release) release ;;
+    --status)
+        if is_screen_locked; then
+            echo "usb_lock=active (charge-only for new USB devices)"
+        else
+            echo "usb_lock=unlocked"
+        fi ;;
+    -h|--help)
+        echo "Usage: $0 [enforce <sysfs_usb_path> | release | --status]" ;;
+    *)
+        echo "Unknown command: $cmd" >&2
+        exit 2 ;;
+esac

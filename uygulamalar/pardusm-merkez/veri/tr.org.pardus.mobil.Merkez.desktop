@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Pardus Center
-Name[tr]=Pardus Merkezi
+Name=System Center
+Name[tr]=Sistem Merkezi
 Comment=System info, emergency card, firewall, updates, and diagnostics
 Comment[tr]=Sistem bilgisi, acil kart, güvenlik duvarı, güncellemeler ve donanım tanısı
 Exec=pardusm-merkez

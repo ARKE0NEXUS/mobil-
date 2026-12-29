@@ -1,20 +1,20 @@
-# Pardus Mobil (PardusM) — Yönetici Proje Taslağı ve Stratejik Teklif
+# Mobil İşletim Sistemi (Pardus 25 Tabanlı) — Yönetici Proje Taslağı ve Stratejik Teklif
 
 > **Yasal ve Kurumsal Bildirim:** "Pardus" adı ve logosu TÜBİTAK'a aittir. Bu çalışma mevcut
-> aşamasında bağımsız, kamuya açık bir özgür yazılım projesidir ve TÜBİTAK ULAKBİM'in resmî
-> ürünü değildir. Kurumsal işbirliği, resmî adlandırma ve marka yönetişimi bu belgenin
-> **12. Bölüm (Yönetici Karar Masası — `Y1.01`)** kapsamında ele alınmaktadır.
+> aşamasında kamuya açık bir özgür yazılım projesidir ve TÜBİTAK ULAKBİM'in resmî
+> ürünü değildir. Ürün adı "Mobil İşletim Sistemi"dir (`Y1.01`, 2026-12-29); "Pardus"
+> yalnızca tabanı belirtmek için kullanılır.
 
 | Belge Alanı | Bilgi |
 |---|---|
-| **Proje Adı (Geçici)** | Pardus Mobil (PardusM) — Özgür, Ana Hat Linux Tabanlı Mobil İşletim Sistemi |
+| **Proje Adı** | Mobil İşletim Sistemi (Pardus 25 Tabanlı) — Özgür, Ana Hat Linux Tabanlı Mobil İşletim Sistemi |
 | **Belge Türü** | Yönetici Proje Taslağı, Teknik Mimari Teklifi ve Uygulama Programı |
 | **Sürüm / Tarih** | 1.0 · 16 Aralık 2026 |
 | **Lisans Modeli** | GNU GPL-3.0-or-later (Tam kaynak erişimi, sıfır lisans kilidi) |
 | **Taban Platform** | Pardus 25 (`yirmibes`, Debian 13 tabanlı) · `arm64` ve `amd64` (`x86_64`) |
 | **Çekirdek Stratejisi** | %100 Ana Hat (Mainline) Linux 6.12+ LTS + Tam Özgür Sürücü Yığını (Halium yok) |
 | **Arayüz / Uygulama Yığını** | Özgün C++17 / Qt 6 Widgets çok süreçli kabuk (QML yok) + `wlroots` compositor + Rust/GTK4 sistem uygulamaları |
-| **Açık Kaynak Deposu** | https://github.com/ARKE0NEXUS/pardus-mobil (Herkese açık, canlı CI/CD) |
+| **Açık Kaynak Deposu** | https://github.com/ARKE0NEXUS/mobil- (Herkese açık, canlı CI/CD) |
 | **Ayrıntılı Teknik Plan** | [`docs/ANA-PLAN.md`](ANA-PLAN.md) (619 etkin ana madde · alt şablonlarla ≈ 1.050 iş kalemi) |
 
 ---
@@ -29,8 +29,8 @@ Günümüzde akıllı telefon ve mobil uç nokta ekosistemi küresel ölçekte i
 3. **Eski Android Çekirdeği (Halium) Çıkmazı:** Geleneksel açık kaynak mobil girişimlerin çoğu üreticinin terk ettiği 4.9/4.14/5.4 Android çekirdekleri ve kapalı `libhybris` katmanlarına bağımlıdır. Bu yaklaşım zamanında CVE yaması almayı, modern çekirdek güvenliğini ve sürdürülebilir cihaz ölçeklemesini imkânsız hâle getirmektedir.
 4. **Ulusal Afet, Eğitim ve Kurum Gereksinimlerinde Eksiklik:** Türkiye'nin deprem/afet haberleşme ihtiyacı (AFAD hücre yayını, şebekesiz iletişim), yerel kamu dijital servisleri (e-Devlet, e-İmza/AKİS, MEB/ETAP) ve kurumsal cihaz yönetimi tek bir denetlenebilir mobil tabanda karşılanamamaktadır.
 
-### 1.2 Önerilen Çözüm: Pardus Mobil
-Pardus Mobil, **Pardus 25 (`yirmibes`)** üzerine inşa edilen, **yalnızca ana hat (mainline) Linux çekirdeği ve özgür sürücü yığınıyla** çalışan, telefon, tablet ve dokunmatik akıllı tahtalara tek kaynaktan uyarlanan, **bozulmayan (imaj tabanlı `dm-verity` + A/B OTA)**, **sıfır telemetrili** ve **yüksek güvenlikli** yeni nesil bir özgür mobil işletim sistemidir.
+### 1.2 Önerilen Çözüm: Mobil İşletim Sistemi
+Mobil İşletim Sistemi, **Pardus 25 (`yirmibes`)** üzerine inşa edilen, **yalnızca ana hat (mainline) Linux çekirdeği ve özgür sürücü yığınıyla** çalışan, telefon, tablet ve dokunmatik akıllı tahtalara tek kaynaktan uyarlanan, **bozulmayan (imaj tabanlı `dm-verity` + A/B OTA)**, **sıfır telemetrili** ve **yüksek güvenlikli** yeni nesil bir özgür mobil işletim sistemidir.
 
 Projenin farkı yalnızca "bir Linux dağıtımını telefona portlamak" değil; uçtan uca modern bir mobil işletim sistemi mühendisliği sunmasıdır:
 - **Tek Kök Dosya Sistemi, Çoklu Cihaz ve Mimari:** `arm64` telefonlar/tabletler ile `amd64` UEFI tablet/akıllı tahtalar aynı 3–6. katman ikililerini paylaşır; donanım farkı yalnızca şema doğrulamalı `cihaz.yaml` katmanında kalır.
@@ -38,7 +38,7 @@ Projenin farkı yalnızca "bir Linux dağıtımını telefona portlamak" değil;
 - **Sıfır Güven / Savunma Seviyesi Mimari:** `LUKS2` + `fscrypt` BFU/AFU veri koruması, salt okunur `dm-verity` kök, `nftables` güvenlik duvarı, `USBGuard`, `systemd` servis yalıtımı, `ASan/UBSan/libFuzzer` CI kapısı, `SPDX SBOM` ve kamu/kurumlar için **Yüksek Güvence Profili + Uzaktan Tasdik + PQC** yol haritası.
 
 ### 1.3 Bu Bir Fikir Sunumu Değil: Kanıtlanmış Çalışan Altyapı
-Pardus Mobil, kâğıt üzerindeki bir taslak değil; **16 Aralık 2026 itibarıyla GitHub Actions üzerinde her gönderimde otomatik derlenen, test edilen ve sanal cihazlarda açılıp görsel olarak doğrulanan** çalışan bir sistemdir:
+Mobil İşletim Sistemi, kâğıt üzerindeki bir taslak değil; **17 Aralık 2026 itibarıyla GitHub Actions üzerinde her gönderimde otomatik derlenen, test edilen ve sanal cihazlarda açılıp görsel olarak doğrulanan** çalışan bir sistemdir:
 
 - **14.800+ satır özgün kaynak kodu** (`7.707` satır C++17, `1.480` satır Rust, `3.841` satır Shell, `1.821` satır Python).
 - **11 sistem paketi** (`pardusm-*`), **3 özgün uygulama/kabuk** (`pardusm-kabuk 0.6.0`, `pardusm-merkez 0.4.1`, `pardusm-hosgeldin 0.4.0`), **4 cihaz hedefi** (`qemu`, `qemu-amd64`, `amd64-uefi`, `sdm845`).
@@ -55,7 +55,7 @@ Proje gerçekçi olmayan vaatlerden özellikle kaçınır:
 
 ## 2. Stratejik Gerekçe ve Ulusal Değer Önerisi
 
-| Stratejik Eksen | Mevcut Durum (Kapalı Ekosistemler) | Pardus Mobil Yaklaşımı | Kurumsal / Ulusal Kazanç |
+| Stratejik Eksen | Mevcut Durum (Kapalı Ekosistemler) | Mobil İşletim Sistemi Yaklaşımı | Kurumsal / Ulusal Kazanç |
 |---|---|---|---|
 | **Dijital Egemenlik** | Kapalı sistem çekirdeği, yabancı bulut ve telemetri bağımlılığı | %100 açık kaynak (GPL-3.0), sıfır telemetri, yerli depo & imza anahtarı | Denetlenebilir ulusal mobil taban; KVKK ve CB DDO BİGR tam uyumu |
 | **Siber Güvenlik** | 2–3 yıl sonra yamalanmayan Android çekirdekleri; kapalı bloblar | Güncel ana hat Linux LTS (6.12+), `dm-verity`, A/B OTA, BFU/AFU, PQC | Kritik kamu/kurum iletişiminde uzun ömürlü ve sertifikasyon odaklı güvenlik |
@@ -68,7 +68,7 @@ Proje gerçekçi olmayan vaatlerden özellikle kaçınır:
 
 ## 3. Küresel ve Yerel Karşılaştırma Matrisi
 
-| Özellik / Ölçüt | **Pardus Mobil** | Android / AOSP (GMS) | GrapheneOS | Ubuntu Touch / Droidian | postmarketOS / Mobian | Sailfish OS | HarmonyOS NEXT |
+| Özellik / Ölçüt | **Mobil İşletim Sistemi** | Android / AOSP (GMS) | GrapheneOS | Ubuntu Touch / Droidian | postmarketOS / Mobian | Sailfish OS | HarmonyOS NEXT |
 |---|---|---|---|---|---|---|---|
 | **Çekirdek Stratejisi** | **%100 Ana Hat Linux 6.12+ LTS** | Üretici GKI / Android | Pixel Android çekirdeği | Eski Android + Halium (`libhybris`) | Ana hat Linux | Çoğunlukla Halium / Android | Özel çekirdek (kapalı) |
 | **Açık Kaynak & Denetim** | **Tam (%100 GPL, internetsiz chroot, SBOM)** | AOSP açık, GMS kapalı | Tam açık (yalnızca Pixel) | Açık + kapalı vendor blob | Tam açık | Arayüz (Silica) kapalı/ticari | Büyük ölçüde kapalı |
@@ -79,7 +79,7 @@ Proje gerçekçi olmayan vaatlerden özellikle kaçınır:
 | **Çoklu Form Faktörü (Telefon/Tablet/Tahta)** | **Tek kod tabanı (`arm64` + `amd64` UEFI)** | Ayrı dağıtımlar | Yalnızca Pixel | Kısmi | Kısmi | Sınırlı | Çoklu cihaz |
 | **Kurumsal / Kamu Yüksek Güvence & PQC** | **Tasarım içinde (`E27`: MDFPP/BİGR/Attestation/PQC)** | Ticari EMM/Knox | Güçlü bireysel güvenlik | Yok | Yok | Kurumsal/Rusya (Aurora) | Kurumsal |
 
-**Stratejik Konumlandırma:** Pardus Mobil; **postmarketOS/Mobian'ın ana hat Linux temizliğini**, **GrapheneOS'un güvenlik disiplinini**, **Android/iOS'un imaj tabanlı A/B bozulmazlığını** ve **Türkiye'nin kamu, eğitim ve afet gereksinimlerini** tek, QML'siz, yüksek verimli bir ulusal açık kaynak platformunda birleştirir.
+**Stratejik Konumlandırma:** Mobil İşletim Sistemi; **postmarketOS/Mobian'ın ana hat Linux temizliğini**, **GrapheneOS'un güvenlik disiplinini**, **Android/iOS'un imaj tabanlı A/B bozulmazlığını** ve **Türkiye'nin kamu, eğitim ve afet gereksinimlerini** tek, QML'siz, yüksek verimli bir açık kaynak platformunda birleştirir.
 
 ---
 
@@ -91,10 +91,10 @@ Her katman yalnızca bir altındaki katmanla standart arayüzler (Linux ABI, D-B
 
 ```mermaid
 flowchart TD
-    L6["6. Uygulamalar (U): Telefon, Mesajlar, Kamera, Pardus Merkez, Pardus Mağaza (Flatpak), Kamu PWA, Afet"]
+    L6["6. Uygulamalar (U): Telefon, Mesajlar, Kamera, Sistem Merkezi, Mağaza (Flatpak), Kamu PWA, Afet"]
     L5["5. Özgün Kabuk ve Compositor (K): C++17 / Qt 6 Widgets (QML yok) — Kilit, Panel, Bildirim, Gezinme, Son Uygulamalar, Ana Ekran + wlroots Compositor"]
     L4["4. Mobil Servisler (MS): ModemManager/464XLAT, PipeWire Ses Odağı, libcamera SoftISP, OTA, UnifiedPush, Secret Service/Passkeys, MDM, Cihaz-İçi YZ (Opt-in)"]
-    L3["3. Pardus Mobil Temel (S): Pardus 25 (Debian 13), PID 1 = systemd, Salt Okunur dm-verity Kök, A/B Yuva, LUKS2 + fscrypt BFU/AFU, nftables, USBGuard"]
+    L3["3. Temel Sistem (S): Pardus 25 (Debian 13), PID 1 = systemd, Salt Okunur dm-verity Kök, A/B Yuva, LUKS2 + fscrypt BFU/AFU, nftables, USBGuard"]
     L2["2. Mobil Çekirdek (MÇ): %100 Ana Hat Linux 6.12+ LTS (SoC Ailesi Başına Tek Çekirdek), Mesa Özgür GPU, q6dsp, V4L2 Venus, s2idle, PAC/BTI, Landlock/AppArmor"]
     L1["1. Cihaz / OEM BSP Katmanı (CK): Şema Doğrulamalı cihaz.yaml, Aygıt Ağacı (.dtb), UCM2, Panel/Çentik, Termal, U-Boot/lk2nd/UEFI/boot.img, droid-juicer Firmware"]
 
@@ -137,8 +137,8 @@ Aşağıdaki tablo yalnızca depoda kodu bulunan ve test/CI kanıtı olan somut 
 
 | Bileşen | Teknoloji | Sürüm | Hacim / Kapsam | Doğrulama Durumu |
 |---|---|---|---|---|
-| **Pardus Mobil Kabuğu** (`pardusm-kabuk`) | C++17 + Qt 6.8 Widgets + `layer-shell-qt` (QML yok) | `0.7.0` | **8.451 satır** (`src/{common,core,platform,shell}`, `.ts` çeviri kataloğu) · Ana ekran, kilit ekranı (kalıcı PIN beklemesi, gizlilik sınırı, acil arama/tıbbi kart `K2.05`), durum çubuğu, bildirim sunucusu, hızlı ayar çekmecesi (parlaklık eğrisi `K2.08` + PipeWire ses `K2.12`), boşta karartma (`K2.07`), son uygulamalar (`--son`), 4 `libFuzzer` hedefi, ASan/UBSan | Debian 13 `-Werror` + `clang-tidy` + `shell_core`/fuzzing + offscreen arayüz testi + `arm64`/`amd64` internetsiz chroot |
-| **Pardus Mobil Merkezi** (`pardusm-merkez`) | Rust + GTK4 + libadwaita | `0.5.0` | Sistem bilgisi, güvenlik durumu panosu (`SY5.18`), güvenlik duvarı, güncellemeler, PIN, LUKS2 birim anahtarı yenileme, USB ağı, tanı | `cargo clippy -D warnings` + modüler `pages/*` + `.po` Türkçe çeviri + QEMU 04 ekranı |
+| **Mobil Kabuk** (`pardusm-kabuk`) | C++17 + Qt 6.8 Widgets + `layer-shell-qt` (QML yok) | `0.9.0` | **9.800+ satır** (`src/{common,core,platform,shell}`, `.ts` çeviri kataloğu) · Ana ekran, kilit ekranı (kalıcı PIN beklemesi, gizlilik sınırı, acil arama/tıbbi kart `K2.05`, hızlı kamera `K2.09`), durum çubuğu, bildirim sunucusu, hızlı ayarlar ve tam ayarlar (Wi-Fi/eduroam/SAE/QR `MS1.05`, BlueZ/PIN `MS1.06`, kamera/QR `MS1.07`, parlaklık/PipeWire `K2.08/K2.12`), son uygulamalar (`--son`), `libFuzzer` + ASan/UBSan | Debian 13 `-Werror` + `clang-tidy` + `shell_core`/fuzzing + offscreen arayüz testi + `arm64`/`amd64` internetsiz chroot |
+| **Sistem Merkezi** (`pardusm-merkez`) | Rust + GTK4 + libadwaita | `0.5.0` | Sistem bilgisi, güvenlik durumu panosu (`SY5.18`), güvenlik duvarı, güncellemeler, PIN, LUKS2 birim anahtarı yenileme, USB ağı, tanı | `cargo clippy -D warnings` + modüler `pages/*` + `.po` Türkçe çeviri + QEMU 04 ekranı |
 | **Hoş Geldin Sihirbazı** (`pardusm-hosgeldin`) | Rust + GTK4 + libadwaita | `0.5.0` | İlk kurulum, zorunlu varsayılan parola değişimi, şifreli kökte disk şifreleme adımı (**2.111 satır** Rust toplamı) | `cargo clippy -D warnings` + modüler `logic`/`system`/`ui` + `.po` Türkçe çeviri |
 | **İmaj & Derleme Hattı** (`build.sh`, `scripts/`) | Bash + Python 3 (`mmdebstrap`, `reprepro`) | — | **3.947 satır** Shell + **1.767 satır** Python · 11 `.deb` paketi, imzalı depo, GPG/SHA256 dış paket doğrulama, `cihaz.yaml` şema doğrulayıcı/üretici (`device_gen.py`) | `tests/run-all.sh` (`bootimg`, paket + Flatpak/A-B sağlık kapısı, `flash-phone`, cihaz altın testleri, i18n, `shellcheck`, Python AST) |
 | **Ana Hat Çekirdek** (`linux-image-*-pardusm-sdm845`) | Linux `6.12.117` LTS + MGLRU/PSI/BBR | `6.12.117` | Kaynaktan derleme hattı (`build-kernel.sh`), çoklu SoC aile desteği, seçilebilir `PARDUSM_KERNEL` | GitHub Actions `arm64` 539 sn ilk derleme, OnePlus 6 DTB pakette (CI `49606637932`) |
@@ -210,7 +210,7 @@ flowchart LR
 | **İP3** | **Özgün Mobil Kabuk ve Wayland Compositor** | Ay 1–9 | `pardusm-kabuk` 1.0 (G1–G2 eksiksiz), `pardusm-compositor` (`wlroots` 0.18 + `pardusm-hareket-v1`), 60/120 fps, < 50 ms dokunma gecikmesi, `ext-session-lock`, harici ekran masaüstü kipi, WCAG AA erişilebilirlik | `K1`–`K6`, `SY1`–`SY4`, `E3`–`E4`, `E7` |
 | **İP4** | **Mobil Servisler, Telekom ve Türkiye Özellikleri** | Ay 2–10 | Çift SIM, 464XLAT IPv6, Türk operatör APN/VoLTE/IMS doğrulaması, AFAD hücre yayını (BFU), 112 AML incelemesi, PipeWire ses odağı, UnifiedPush, şebekesiz Afet Kipi ve Mesh SOS (`E29`) | `MS`, `E1`–`E2`, `E9`, `E22`, `E29` |
 | **İP5** | **Güvenlik, Kamu Yüksek Güvence ve Sertifikasyon Hazırlığı** | Ay 4–15 | `pardusm-profil-kamu`, Uzaktan Tasdik (TPM2/DICE), AKİS/e-İmza PKCS#11, PQC hibrit imza/TLS, `USBGuard`, ince portal izinleri, TSE/MDFPP/BİGR uyum matrisi, bağımsız güvenlik denetimi (`G1.07`) | `G1`, `E5`, `E25`, `E27` |
-| **İP6** | **Uygulama Ekosistemi, Pardus Mağaza ve Kurucu** | Ay 4–12 | Birleşik Ayarlar (`U1.04`), imzalı Flatpak Pardus Mağaza (`MS1.10`), kamu PWA paketi (`E9.01`), `pardusm-kur` (Windows/Linux/WebUSB), Android geçiş yardımcısı, SDK (Qt6/GTK4/Flutter) ve isteğe bağlı cihaz-içi Türkçe YZ (`E31`) | `U`, `E6`, `E8`, `E11`, `E15`, `E28`, `E31` |
+| **İP6** | **Uygulama Ekosistemi, Mağaza ve Kurucu** | Ay 4–12 | Birleşik Ayarlar (`U1.04`), imzalı Flatpak Uygulama Mağazası (`MS1.10`), kamu PWA paketi (`E9.01`), `pardusm-kur` (Windows/Linux/WebUSB), Android geçiş yardımcısı, SDK (Qt6/GTK4/Flutter) ve isteğe bağlı cihaz-içi Türkçe YZ (`E31`) | `U`, `E6`, `E8`, `E11`, `E15`, `E28`, `E31` |
 | **İP7** | **Otomatik Cihaz Laboratuvarı, QA ve Tedarik Zinciri** | Ay 3–16 | UART + akıllı güç röleli fiziksel cihaz test laboratuvarı (`Q1.02`), 1000× uyku/uyanma, 7 gün kararlılık testi, sürekli `libFuzzer`, `SLSA` + `SPDX SBOM`, açık başarım panosu (`E12.07`) | `Ç`, `Q`, `E12` |
 | **İP8** | **Pilot Uygulamalar, Eğitim/ETAP Uyumu ve 1.0 Yayını** | Ay 9–18 | 3 kulvarlı saha pilotu (Geliştirici/Akademik · Kamu Güvenli İletişim · Eğitim Tablet/Kiosk), ETAP bileşen paylaşımı raporu, 1.0 Yönetici Onay Kapısı (`E32.05`), resmi depo & ULAKNET aynası | `T`, `D`, `Y`, `E10`, `E14`, `E32` |
 
@@ -261,7 +261,7 @@ Her sürümde otomatik ölçülüp herkese açık başarım panosunda (`E12.07`)
 | **2G/3G kapanışı ve VoLTE/IMS operatör beyaz listesi** | Yüksek / Yüksek | Operatör teknik ekipleriyle erken laboratuvar işbirliği (`E32.01`); `MS1.04`/`A3.05` ana hat IMS takibi; her cihaz kartında (`D1.07`) dürüst VoLTE/112 durumu |
 | **Yeni telefonlarda önyükleyici kilidi ve kapalı kamera/parmak izi** | Yüksek / Yüksek | Kilidi açılabilir referans cihaz odağı (Fairphone 4/5, Shiftphone, Pine64, seçili Snapdragon ikinci el); `libcamera` SoftISP (`A3.04`); uzun vadede yerli açık donanım OEM ortaklığı (`E13.03`) |
 | **Uygulama ekosistemi boşluğu / geliştirici çekememe** | Yüksek / Yüksek | Çoklu UI çerçevesi desteği (Qt6, GTK4, Flutter Linux, PWA: `E28.01`), hazır Türkiye kamu PWA paketi (`E9.01`), üniversite/TEKNOFEST programı ve isteğe bağlı yalıtılmış Waydroid (`E28.03`) |
-| **Marka ve hukuki belirsizlik ("Pardus" adı, BTK, 112)** | Orta / Yüksek | `Y1.01` kararının Faz 1 başında kapatılması (ULAKBİM protokolü veya bağımsız ürün markası); `Y1.19` hukuki incelemesi; karar çıkana dek her yerde açık "resmî ürün değildir" bildirimi |
+| **Marka ve hukuki belirsizlik ("Pardus" adı, BTK, 112)** | Orta / Yüksek | `Y1.01` kapandı: ürün adı "Pardus" içermiyor; `Y1.19` hukuki incelemesi; her yerde açık "resmî ürün değildir" bildirimi |
 | **Tek geliştirici darboğazı (Otobüs Faktörü)** | Yüksek / Yüksek | `DEVAM-REHBERI.md`, 619 maddelik izlenebilir `ANA-PLAN.md`, tam otomatik CI/QEMU kapıları ve Senaryo A/B çekirdek ekibine geçiş |
 | **Bekleme pil tüketiminin `< %1/saat` hedefine ulaşamaması** | Yüksek / Yüksek | `RPMh`/`s2idle`/`wakeup_sources` profili + cgroupv2 uygulama dondurma + Doze zamanlayıcı birleştirme + donanım güç ölçerli CI laboratuvarı (`DR5.11`) |
 
@@ -273,7 +273,7 @@ Projenin prototip aşamasından kurumsal ürün aşamasına geçmesi için yöne
 
 | # | Karar Kimliği | Karar Konusu | Seçenekler ve Mühendislik Önerisi |
 |---|---|---|---|
-| **1** | **`Y1.01`** | **Marka ve Kurumsal Çatı** | **(A) Önerilen:** TÜBİTAK ULAKBİM ile resmî işbirliği / alt proje protokolü ve "Pardus Mobil" adının yetkilendirilmesi · **(B)** Bağımsız tescilli ürün adı + "Pardus 25 Tabanlı" ibaresi |
+| **1** | **`Y1.01`** | **Marka ve Kurumsal Çatı** | **Karar verildi (2026-12-29):** ürün adı "Mobil İşletim Sistemi" + "Pardus 25 tabanlı" ibaresi. Kalan: marka tescili araştırması (`Y1.04`) |
 | **2** | **`E32.02`** | **Ekip ve Laboratuvar Bütçesi** | **Senaryo A** (3–4 kişi, 6 ay MVP) veya **Senaryo B** (8–10 kişi, 12 ay 1.0 GA + cihaz laboratuvarı) onayı ve donanım tedarik listesinin açılması |
 | **3** | **`S1.03`** | **İmaj & A/B Güncelleme Teknolojisi** | QEMU A/B + güç kesintisi kıyas raporu (`DR5.8`) sonrası `systemd-sysupdate + systemd-repart` vs `RAUC` vs `OSTree` seçimi |
 | **4** | **`S2.09`** | **Resmî Depo ve OTA Barındırma** | İlk aşamada GitHub Pages/Releases + uzun vadede ULAKNET / üniversite aynası ve HSM/YubiKey çevrimdışı imza altyapısı |
@@ -292,15 +292,15 @@ Projenin prototip aşamasından kurumsal ürün aşamasına geçmesi için yöne
 
 Bu belgeyi doğrudan sunuma (PowerPoint / LibreOffice Impress / PDF) dönüştürmek için önerilen slayt dizilimi:
 
-1. **Kapak:** *Pardus Mobil — %100 Ana Hat Linux Tabanlı Özgür ve Güvenli Mobil İşletim Sistemi* (Proje kimliği, açık kaynak deposu ve yasal bildirim notu).
+1. **Kapak:** *Mobil İşletim Sistemi (Pardus 25 Tabanlı) — %100 Ana Hat Linux Tabanlı Özgür ve Güvenli Mobil İşletim Sistemi* (Proje kimliği, açık kaynak deposu ve yasal bildirim notu).
 2. **Neden Şimdi? (Stratejik Problem):** %99 yabancı mobil duopol, telemetri/KVKK riski, 3 yıllık donanım eskitme maliyeti ve Halium/eski Android çekirdeğinin güvenlik çıkmazı.
-3. **Çözüm Vizyonu:** Pardus 25 tabanlı, tek kök dosya sistemli, telefon + tablet + akıllı tahtaya uyarlanan, sıfır telemetrili ulusal özgür mobil işletim sistemi.
-4. **Küresel Karşılaştırma:** Pardus Mobil vs Android/GMS, GrapheneOS, Ubuntu Touch (Halium), postmarketOS, Sailfish OS — benzersiz kesişim noktası.
+3. **Çözüm Vizyonu:** Pardus 25 tabanlı, tek kök dosya sistemli, telefon + tablet + akıllı tahtaya uyarlanan, sıfır telemetrili özgür mobil işletim sistemi.
+4. **Küresel Karşılaştırma:** Mobil İşletim Sistemi vs Android/GMS, GrapheneOS, Ubuntu Touch (Halium), postmarketOS, Sailfish OS — benzersiz kesişim noktası.
 5. **6 Katmanlı Mimari & 5 Kritik Karar:** Ana hat Linux (`H1.04`), `PID 1 = systemd`, QML'siz C++17/Qt6 çok süreçli kabuk, ince OEM/BSP (`cihaz.yaml`) ve `arm64`/`amd64` eşitliği.
 6. **Bu Bir Slayt Projesi Değil (Canlı Kanıtlar):** 14.800+ satır çalışan kod, 11 paket, 4 hedef, QEMU ekran görüntüleri (Kilit, Ana Ekran, Merkez, Hoş Geldin, Akıllı Tahta), kaynaktan `6.12.117` çekirdek, LUKS2 ve ASan/UBSan/libFuzzer CI kanıtları.
 7. **Güvenlik, Gizlilik ve Kamu Yüksek Güvence (`E27`):** `dm-verity` + A/B OTA, BFU/AFU `fscrypt`, `USBGuard`, Uzaktan Tasdik, e-İmza/AKİS, PQC hazırlığı ve TSE/MDFPP/BİGR/KVKK uyumu.
 8. **Türkiye'ye Özel Fark Yaratıcılar:** AFAD hücre yayını (BFU), **≥ 72 saat Afet Kipi & şebekesiz Mesh SOS (`E29`)**, kamu PWA paketi (`e-Devlet`/`MHRS`/`EBA`), Türk operatör 464XLAT/VoLTE, gizlilik öncelikli çevrimdışı Türkçe YZ (`E31`).
-9. **Uygulama Ekosistemi ve Dürüst Sınırlar:** İmzalı Flatpak Pardus Mağaza, Qt6/GTK4/Flutter/PWA geliştirici yolu, isteğe bağlı yalıtılmış Waydroid — ve banka/Play Integrity konusunda şeffaf, güven veren dürüstlük.
+9. **Uygulama Ekosistemi ve Dürüst Sınırlar:** İmzalı Flatpak Uygulama Mağazası, Qt6/GTK4/Flutter/PWA geliştirici yolu, isteğe bağlı yalıtılmış Waydroid — ve banka/Play Integrity konusunda şeffaf, güven veren dürüstlük.
 10. **18 Aylık Fazlı Yol Haritası (M0–M8) ve İş Paketleri (İP1–İP8):** Kritik yol **M1 (OnePlus 6 canlı doğrulama)** → M3 (Bozulmayan A/B) → M5 (Özgün Compositor) → M8 (1.0 GA + Bağımsız Denetim).
 11. **Ekip, Laboratuvar ve Pilot Planı:** Senaryo A/B/C ölçekleme tablosu, fiziksel cihaz test laboratuvarı ihtiyaçları ve 3 kulvarlı pilot programı (Geliştirici · Kamu · Eğitim).
 12. **Karar Masası & İlk 90 Gün:** Yöneticilerden beklenen 6 somut onay (`Y1.01`, bütçe/ekip, `S1.03`, `S2.09`, pilot/operatör eşgüdümü) ve 30-60-90 günlük ilk çıktılar.

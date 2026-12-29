@@ -1,5 +1,5 @@
 #!/bin/bash
-# Initializes the local Pardus Mobil APT repository and signing key (one-time).
+# Initializes the local Mobile OS APT repository and signing key (one-time).
 # Repository config lives in depo/conf; mutable data/keys live under /srv/pardusm.
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
@@ -21,7 +21,7 @@ command -v reprepro >/dev/null || sudo apt-get install -y --no-install-recommend
 if ! gpg --batch --list-secret-keys 2>/dev/null | grep -q '^sec'; then
     echo ">> Generating repository signing key (unattended local development)"
     gpg --batch --passphrase '' --quick-gen-key \
-        "Pardus Mobil Depo (local) <depo@pardusm.invalid>" ed25519 sign never
+        "Mobil Isletim Sistemi Depo (local) <depo@pardusm.invalid>" ed25519 sign never
 fi
 gpg --batch --export > "$PM_DATA_DIR/depo/www/pardusm-depo.gpg"
 gpg --batch --list-keys --keyid-format long | grep -A1 '^pub'

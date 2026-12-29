@@ -1,7 +1,7 @@
 Package: pardusm-cihaz-sdm845
-Version: 0.1.2
+Version: 0.1.3
 Architecture: all
-Maintainer: Pardus Mobil <depo@pardusm.invalid>
+Maintainer: Mobil İşletim Sistemi <depo@pardusm.invalid>
 Section: misc
 Priority: optional
 Depends: pardusm-temel, pardusm-tani, pardusm-usb-ag, linux-image-6.12-sdm845, linux-base, mkbootimg,
@@ -9,7 +9,7 @@ Depends: pardusm-temel, pardusm-tani, pardusm-usb-ag, linux-image-6.12-sdm845, l
  qcom-phone-utils, hexagonrpcd, libqmi-utils, make-dynpart-mappings,
  firmware-qcom-soc, firmware-qcom-media, firmware-atheros, libdrm-freedreno1,
  alsa-ucm-conf, systemd-zram-generator, initramfs-tools, zstd
-Description: Pardus Mobil cihaz uyarlaması: Qualcomm Snapdragon 845
+Description: Mobil İşletim Sistemi cihaz uyarlaması: Qualcomm Snapdragon 845
  OnePlus 6 (enchilada), OnePlus 6T (fajita) ve Xiaomi Poco F1 (beryllium,
  tianma ve ebbg ekran) için çekirdek (Mobian sdm845), modem ve DSP servisleri,
  Android bölümlerinden firmware çıkarma (droid-juicer), A/B yuva işaretleme

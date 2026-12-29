@@ -4,7 +4,11 @@
 #include <array>
 #include <cctype>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <limits>
+#include <random>
+#include <system_error>
 #include <unordered_map>
 
 namespace shell::wifi {
@@ -380,6 +384,59 @@ std::vector<std::string> build_nmcli_connect_args(const WifiConnectSpec &spec, c
         break;
     }
     return args;
+}
+
+std::string random_passphrase()
+{
+    static constexpr char ALPHABET[] = "abcdefghjkmnpqrstuvwxyz23456789";
+    std::random_device rng;  // libstdc++: kernel/hardware entropy
+    std::uniform_int_distribution<std::size_t> pick(0, sizeof(ALPHABET) - 2);
+    std::string out;
+    for (int i = 0; i < 12; ++i)
+        out.push_back(ALPHABET[pick(rng)]);
+    return out;
+}
+
+std::string default_passphrase_path()
+{
+    const char *state = std::getenv("XDG_STATE_HOME");
+    if (state && state[0] == '/')
+        return std::string(state) + "/pardusm/hotspot-pass";
+    const char *home = std::getenv("HOME");
+    if (home && home[0] == '/')
+        return std::string(home) + "/.local/state/pardusm/hotspot-pass";
+    return {};
+}
+
+bool store_passphrase(const std::string &path, const std::string &passphrase)
+{
+    namespace fs = std::filesystem;
+    if (path.empty())
+        return false;
+    std::error_code ec;
+    fs::create_directories(fs::path(path).parent_path(), ec);
+    std::ofstream file(path, std::ios::trunc);
+    if (!file)
+        return false;
+    // Restrict access before the secret is written
+    fs::permissions(path, fs::perms::owner_read | fs::perms::owner_write, ec);
+    if (ec)
+        return false;
+    file << passphrase << '\n';
+    file.flush();
+    return file.good();
+}
+
+std::string load_or_create_passphrase(const std::string &path)
+{
+    std::string stored;
+    std::ifstream file(path);
+    if (file && std::getline(file, stored) && stored.size() >= 8 && stored.size() <= 63)
+        return stored;
+    file.close();
+    stored = random_passphrase();
+    store_passphrase(path, stored);
+    return stored;
 }
 
 std::string build_hotspot_qr_payload(const std::string &ssid, const std::string &passphrase, bool wpa3)

@@ -1,0 +1,21 @@
+[Unit]
+Description=Mobile OS boot health confirmation (resets the bootloop guard; S3.04)
+After=pardusm-boot-guard.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/pardusm-boot-guard --confirm
+StateDirectory=pardusm
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectHostname=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service

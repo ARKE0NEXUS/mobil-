@@ -1,4 +1,4 @@
-# Pardus Mobil sdm845 çekirdeği: Mobian yapılandırmasının (aynı sürümün, telefonda çalıştığı
+# Mobil İşletim Sistemi sdm845 çekirdeği: Mobian yapılandırmasının (aynı sürümün, telefonda çalıştığı
 # bilinen /boot/config-*) ÜSTÜNE uygulanan ek. Yalnızca donanımdan bağımsız, ana hat Linux'ta
 # yerleşmiş seçenekler; sürücü ve aygıt ağacı ayarlarına dokunulmaz.
 # Biçim: scripts/config argümanları (satır başına bir).

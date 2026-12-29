@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Pardus Mobile Shell
-Name[tr]=Pardus Mobil kabuğu
+Name=Mobile OS Shell
+Name[tr]=Mobil İşletim Sistemi kabuğu
 GenericName=Switch to experimental shell
 GenericName[tr]=Deneysel kabuğa geç
-Comment=Switch to Pardus Mobile's native mobile shell (experimental; switch back to Phosh inside)
-Comment[tr]=Pardus Mobil'in kendi kabuğuna geç (deneysel; Phosh'a ondan dönülür)
+Comment=Switch to Mobile OS native shell (experimental; switch back to Phosh inside)
+Comment[tr]=Mobil İşletim Sistemi kabuğuna geç (deneysel; Phosh'a ondan dönülür)
 Keywords=shell;home;launcher;kabuk;ana ekran;
 Icon=tr.org.pardus.mobil.Kabuk
 Exec=/usr/libexec/pardusm-kabuk-gec shell

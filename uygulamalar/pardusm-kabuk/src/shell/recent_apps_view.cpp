@@ -253,7 +253,7 @@ void RecentCard::mouseReleaseEvent(QMouseEvent *ev)
 RecentAppsView::RecentAppsView(ToplevelTracker *tracker, bool register_dbus, QWidget *parent)
     : QWidget(parent), tracker_(tracker)
 {
-    setWindowTitle(tr("Pardus Mobile recent apps"));
+    setWindowTitle(tr("Mobile OS recent apps"));
     setAccessibleName(tr("Recent applications screen"));
     setAttribute(Qt::WA_TranslucentBackground);
     resize(390, 844);

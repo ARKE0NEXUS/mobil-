@@ -1,0 +1,73 @@
+#!/bin/sh
+# Mainline Linux Android container (Waydroid) readiness check & binderfs setup — zero Halium (MC1.23 / U1.08).
+set -eu
+
+PROC_FS="${PARDUSM_PROC_FILESYSTEMS:-/proc/filesystems}"
+USER_NS="${PARDUSM_USER_NS:-/proc/sys/user/max_user_namespaces}"
+BINDER_DIR="${PARDUSM_BINDER_DIR:-/dev/binderfs}"
+DRI_DIR="${PARDUSM_DRI_DIR:-/dev/dri}"
+
+has_binderfs() {
+    grep -qw 'binder' "$PROC_FS" 2>/dev/null
+}
+
+check_readiness() {
+    fails=0
+    printf 'Mainline Android Compatibility Probe (Halium-free / binderfs)\n'
+    if has_binderfs || [ -e "$BINDER_DIR/binder-control" ]; then
+        printf '  [PASS] CONFIG_ANDROID_BINDERFS available\n'
+    else
+        printf '  [WARN] kernel lacks binderfs (rebuild with CONFIG_ANDROID_BINDERFS=y)\n'
+        fails=$((fails + 1))
+    fi
+    if [ -r "$USER_NS" ] && [ "$(cat "$USER_NS" 2>/dev/null || echo 0)" -gt 0 ] 2>/dev/null; then
+        printf '  [PASS] User namespaces enabled (%s max)\n' "$(cat "$USER_NS" 2>/dev/null)"
+    else
+        printf '  [WARN] User namespaces disabled or unreadable\n'
+        fails=$((fails + 1))
+    fi
+    if [ -d /sys/fs/cgroup ] && [ -e /sys/fs/cgroup/cgroup.controllers ]; then
+        printf '  [PASS] cgroup v2 active\n'
+    else
+        printf '  [WARN] cgroup v2 not detected\n'
+    fi
+    if ls "$DRI_DIR"/renderD* >/dev/null 2>&1; then
+        printf '  [PASS] Mesa DRM render node present for Waydroid GPU acceleration\n'
+    else
+        printf '  [WARN] No /dev/dri/renderD* GPU node (software SwiftShader fallback)\n'
+    fi
+    if command -v waydroid >/dev/null 2>&1; then
+        printf '  [PASS] waydroid CLI installed\n'
+    else
+        printf '  [INFO] Optional runtime: sudo apt install waydroid (uses existing mainline kernel)\n'
+    fi
+    return "$fails"
+}
+
+prepare_binderfs() {
+    mkdir -p "$BINDER_DIR"
+    if mountpoint -q "$BINDER_DIR" 2>/dev/null; then
+        echo "pardusm-android-uyum: $BINDER_DIR already mounted"
+        return 0
+    fi
+    if has_binderfs; then
+        mount -t binder binder "$BINDER_DIR"
+        echo "pardusm-android-uyum: mounted mainline binderfs at $BINDER_DIR"
+    else
+        echo "pardusm-android-uyum: kernel does not expose binder filesystem" >&2
+        return 1
+    fi
+}
+
+cmd="${1:---check}"
+case "$cmd" in
+    --check)
+        check_readiness ;;
+    --prepare)
+        prepare_binderfs ;;
+    -h|--help)
+        echo "Usage: $0 [--check | --prepare]" ;;
+    *)
+        echo "Unknown option: $cmd" >&2
+        exit 2 ;;
+esac

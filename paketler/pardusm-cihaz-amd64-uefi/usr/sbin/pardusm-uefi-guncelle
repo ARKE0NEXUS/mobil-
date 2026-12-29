@@ -37,7 +37,7 @@ if [ -f "$EFI/pardusm/vmlinuz" ] && [ -f "$EFI/pardusm/initrd.img" ]; then
             cp -f "$EFI/pardusm/vmlinuz" "$EFI/pardusm/vmlinuz.onceki"
             cp -f "$EFI/pardusm/initrd.img" "$EFI/pardusm/initrd.img.onceki"
             if [ -f "$EFI/loader/entries/pardusm.conf" ]; then
-                sed -e 's/^title.*/title   Pardus Mobile (previous kernel)/' \
+                sed -e 's/^title.*/title   Mobil Isletim Sistemi (onceki cekirdek)/' \
                     -e 's|^linux.*|linux   /pardusm/vmlinuz.onceki|' \
                     -e 's|^initrd.*|initrd  /pardusm/initrd.img.onceki|' \
                     "$EFI/loader/entries/pardusm.conf" > "$EFI/loader/entries/pardusm-onceki.conf"
@@ -54,7 +54,7 @@ cp -f "$BOOT/initrd.img-$K" "$EFI/pardusm/initrd.img.new"
 mv -f "$EFI/pardusm/vmlinuz.new" "$EFI/pardusm/vmlinuz"
 mv -f "$EFI/pardusm/initrd.img.new" "$EFI/pardusm/initrd.img"
 if [ -f "$EFI/loader/entries/pardusm.conf" ]; then
-    sed "s|^title.*|title   Pardus Mobile ($K)|" "$EFI/loader/entries/pardusm.conf" \
+    sed "s|^title.*|title   Mobil Isletim Sistemi ($K)|" "$EFI/loader/entries/pardusm.conf" \
         > "$EFI/loader/entries/pardusm.conf.new" \
         && mv -f "$EFI/loader/entries/pardusm.conf.new" "$EFI/loader/entries/pardusm.conf"
 fi

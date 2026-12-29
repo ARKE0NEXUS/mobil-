@@ -19,7 +19,7 @@ QPainterPath svg_to_painter_path(const std::string &d);
 // Superellipse ("squircle", |x|^n + |y|^n = 1) matching smooth mobile icon geometry.
 QPainterPath squircle_path(const QRectF &rect, double exponent = 4.6);
 
-// Crisp circular glass medallion geometry for Pardus Mobile app medallions.
+// Crisp circular glass medallion geometry for Mobile OS app medallions.
 QPainterPath medallion_path(const QRectF &rect);
 
 // Scales a 24x24 SVG path into `rect` and strokes it (optionally filling interior shapes first).

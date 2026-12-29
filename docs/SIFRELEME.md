@@ -1,6 +1,6 @@
 # Disk şifreleme (LUKS) — deneysel
 
-Pardus Mobil imajı isteğe bağlı olarak şifreli kök dosya sistemiyle derlenebilir.
+Mobil İşletim Sistemi imajı isteğe bağlı olarak şifreli kök dosya sistemiyle derlenebilir.
 Telefon açılırken, sistem başlamadan önce ekranda **unl0kr** dokunmatik klavyesi
 çıkar ve disk parolası sorulur. Parola doğruysa açılış normal sürer.
 
@@ -37,7 +37,7 @@ unl0kr klavye düzeni `us`'tir; rakamlardan oluşan bir PIN her düzende aynı y
    (Çevrim içi çalışır, sistem açıkken yapılabilir; sürer ama yarıda kalırsa
    kaldığı yerden devam eder.) Ardından disk parolası değiştirilmelidir:
    `sudo cryptsetup luksChangeKey /dev/<kök-bölüm>`.
-   Bu iki adım **Pardus Mobil Merkezi → Güvenlik → Disk şifreleme** bölümünden de
+   Bu iki adım **Sistem Merkezi → Güvenlik → Disk şifreleme** bölümünden de
    yapılabilir (0.4.0; bölüm yalnızca kök dosya sistemi şifreliyse görünür). Merkez,
    anahtar yenilenene kadar "Birim anahtarı varsayılan" uyarısı gösterir ve açılışta
    doğrudan Güvenlik sekmesine gelir (0.4.1). Hoş Geldin de şifreli kökte, parola

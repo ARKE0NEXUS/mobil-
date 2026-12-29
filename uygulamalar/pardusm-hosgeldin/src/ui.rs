@@ -12,66 +12,71 @@ use crate::logic;
 use crate::system;
 
 const LIGHT_THEME_CSS: &str = r#"
-@define-color accent_bg_color #0E818B;
+@define-color accent_bg_color #0284C7;
 @define-color accent_fg_color #FFFFFF;
-@define-color accent_color #0C6F78;
-@define-color window_bg_color #F2F5F7;
-@define-color window_fg_color #13222B;
+@define-color accent_color #0369A1;
+@define-color window_bg_color #F6F7F9;
+@define-color window_fg_color #0F172A;
 @define-color view_bg_color #FFFFFF;
-@define-color view_fg_color #13222B;
+@define-color view_fg_color #0F172A;
 @define-color card_bg_color #FFFFFF;
-@define-color card_fg_color #13222B;
-@define-color headerbar_bg_color #EEF3F6;
-@define-color headerbar_fg_color #13222B;
+@define-color card_fg_color #0F172A;
+@define-color headerbar_bg_color #F6F7F9;
+@define-color headerbar_fg_color #0F172A;
 
 window, .background {
-    background-color: #F2F5F7;
+    background-color: #F6F7F9;
+}
+headerbar {
+    background-color: #F6F7F9;
+    border-bottom: none;
+    box-shadow: none;
 }
 preferencesgroup box.card, list.boxed-list, .card {
-    border-radius: 16px;
-    border: 1px solid rgba(19, 34, 43, 0.05);
-    box-shadow: 0 2px 10px rgba(16, 36, 48, 0.035);
+    border-radius: 14px;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.025);
 }
 switch:checked {
-    background-color: #0E818B;
+    background-color: #0284C7;
 }
 button.pill {
-    border-radius: 999px;
+    border-radius: 12px;
     font-weight: 600;
 }
 .row-badge {
-    border-radius: 9px;
+    border-radius: 8px;
     color: #FFFFFF;
     padding: 5px;
 }
-.badge-teal { background-color: #0E818B; }
-.badge-blue { background-color: #1E74DC; }
-.badge-green { background-color: #139E54; }
+.badge-teal { background-color: #0284C7; }
+.badge-blue { background-color: #0D9488; }
+.badge-green { background-color: #22C55E; }
 "#;
 
 const DARK_THEME_CSS: &str = r#"
-@define-color accent_bg_color #289AA5;
-@define-color accent_fg_color #FFFFFF;
-@define-color accent_color #5CC6D0;
+@define-color accent_bg_color #38BDF8;
+@define-color accent_fg_color #0F172A;
+@define-color accent_color #7DD3FC;
 
 preferencesgroup box.card, list.boxed-list, .card {
-    border-radius: 16px;
+    border-radius: 14px;
 }
 switch:checked {
-    background-color: #289AA5;
+    background-color: #38BDF8;
 }
 button.pill {
-    border-radius: 999px;
+    border-radius: 12px;
     font-weight: 600;
 }
 .row-badge {
-    border-radius: 9px;
+    border-radius: 8px;
     color: #FFFFFF;
     padding: 5px;
 }
-.badge-teal { background-color: #179BA6; }
-.badge-blue { background-color: #3688EC; }
-.badge-green { background-color: #22B266; }
+.badge-teal { background-color: #0284C7; }
+.badge-blue { background-color: #0D9488; }
+.badge-green { background-color: #22C55E; }
 "#;
 
 fn load_theme_css(provider: &gtk::CssProvider, is_dark: bool) {
@@ -94,7 +99,7 @@ fn apply_branding_theme() {
 
     if let Some(display) = gdk::Display::default() {
         let provider = gtk::CssProvider::new();
-        load_theme_css(&provider, style.is_dark());
+        load_theme_css(&provider, prefer_dark);
         gtk::style_context_add_provider_for_display(
             &display,
             &provider,
@@ -196,7 +201,7 @@ fn welcome_page() -> adw::StatusPage {
     ));
     status_page(
         icon,
-        tr("Welcome to Pardus Mobile"),
+        tr("Welcome to Mobile OS"),
         &format!(
             "{}\n{}",
             system::base_package_version(),
@@ -307,7 +312,7 @@ fn security_page() -> (adw::StatusPage, gtk::Label) {
 
 fn disk_encryption_page() -> (adw::StatusPage, gtk::Label) {
     let container = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    container.append(&pill_button(tr("Open Pardus Mobile Center"), true, || {
+    container.append(&pill_button(tr("Open System Center"), true, || {
         system::spawn_detached(system::CENTER_BIN, &[]);
     }));
     let status_lbl = gtk::Label::builder()
@@ -320,7 +325,7 @@ fn disk_encryption_page() -> (adw::StatusPage, gtk::Label) {
         "drive-harddisk-symbolic",
         tr("Disk Encryption"),
         tr(
-            "Your phone's disk is encrypted. All Pardus Mobile images share an initial volume key: rotate the key from Center's Security section (takes a few minutes), then change the boot disk passphrase. You can also do this later.",
+            "Your phone's disk is encrypted. All Mobile OS images share an initial volume key: rotate the key from Center's Security section (takes a few minutes), then change the boot disk passphrase. You can also do this later.",
         ),
         Some(container.upcast_ref()),
     );
@@ -331,7 +336,7 @@ fn finish_page() -> adw::StatusPage {
     status_page(
         "emblem-ok-symbolic",
         tr("You Are Ready"),
-        tr("You can now start using Pardus Mobile. You can reopen this guide anytime from the application list."),
+        tr("You can now start using Mobile OS. You can reopen this guide anytime from the application list."),
         None,
     )
 }

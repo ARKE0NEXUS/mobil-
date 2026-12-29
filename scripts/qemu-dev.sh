@@ -1,5 +1,5 @@
 #!/bin/bash
-# Pardus Mobil KVM-accelerated developer VM launcher.
+# Mobile OS KVM-accelerated developer VM launcher.
 # Launches phone (720x1440), tablet (1280x800), or smart-board (1920x1080)
 # form factors with SSH port forwarding, audio, tablet input, and optional 9p share.
 #
@@ -169,7 +169,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     exit 0
 fi
 
-echo "==> Pardus Mobil dev VM ($DEVICE, ${XRES}x${YRES}, ${RAM} MiB RAM, ${CORES} CPU)"
+echo "==> Mobile OS dev VM ($DEVICE, ${XRES}x${YRES}, ${RAM} MiB RAM, ${CORES} CPU)"
 [ "$PERSISTENT" -eq 0 ] && echo "    Mode: snapshot (image file unmodified)"
 [ "$SSH_PORT" -gt 0 ] && echo "    SSH: ssh -p $SSH_PORT $PM_USER@127.0.0.1 (if sshd is active in guest)"
 [ -n "$SHARE_DIR" ] && echo "    9p share: $SHARE_DIR -> mount -t 9p -o trans=virtio,version=9p2000.L pardusm /mnt/pardusm"

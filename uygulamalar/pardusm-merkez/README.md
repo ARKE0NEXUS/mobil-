@@ -1,4 +1,4 @@
-# Pardus Mobile Center
+# System Center
 
 Phone-first control, security, emergency card, and hardware diagnostics hub
 (`Rust + GTK4 + libadwaita`, adaptive down to 360 px width, GNU `.po` i18n).

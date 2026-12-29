@@ -1,10 +1,10 @@
 [package]
 name = "pardusm-hosgeldin"
-version = "0.5.0"
+version = "0.5.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "Pardus Mobile Welcome: first-boot onboarding and initial security setup"
-repository = "https://github.com/ARKE0NEXUS/pardus-mobil"
+description = "Mobile OS Welcome: first-boot onboarding and initial security setup"
+repository = "https://github.com/ARKE0NEXUS/mobil-"
 publish = false
 
 # Versions match Debian 13 / Pardus 25 archive crates

@@ -22,7 +22,9 @@ QStringList to_qstringlist(const std::vector<std::string> &args)
 
 }  // namespace
 
-WifiManager::WifiManager(QObject *parent) : QObject(parent)
+WifiManager::WifiManager(QObject *parent) : QObject(parent),
+      hotspot_password_(QString::fromStdString(
+          shell::wifi::load_or_create_passphrase(shell::wifi::default_passphrase_path())))
 {
     const QDir net_dir(QStringLiteral("/sys/class/net"));
     for (const QString &iface : net_dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
@@ -147,6 +149,7 @@ void WifiManager::start_hotspot(const QString &ssid, const QString &password)
     hotspot_ssid_ = ssid.trimmed();
     hotspot_password_ = password;
     if (password.size() >= 8) {
+        shell::wifi::store_passphrase(shell::wifi::default_passphrase_path(), password.toStdString());
         QProcess::startDetached(QStringLiteral("nmcli"),
                                 {QStringLiteral("device"), QStringLiteral("wifi"), QStringLiteral("hotspot"),
                                  QStringLiteral("ssid"), hotspot_ssid_, QStringLiteral("password"), hotspot_password_});

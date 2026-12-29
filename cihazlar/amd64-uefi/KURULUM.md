@@ -1,8 +1,8 @@
-# Pardus Mobil — x86_64 UEFI Kurulum Kılavuzu (Tablet, Dizüstü ve Akıllı Tahta)
+# Mobil İşletim Sistemi — x86_64 UEFI Kurulum Kılavuzu (Tablet, Dizüstü ve Akıllı Tahta)
 
 `pardusm-amd64-uefi-disk.img` doğrudan önyüklenebilir GPT disk imajıdır:
 - **Bölüm 1 (`PARDUSM-EFI`, 512 MB FAT32):** `systemd-boot` (`/EFI/BOOT/BOOTX64.EFI`), çekirdek ve initramfs.
-- **Bölüm 2 (`pardusm-root`, ext4):** Pardus Mobil kök dosya sistemi; ilk açılışta `pardusm-genislet` (`growpart` + `resize2fs`) ile USB belleğin ya da SSD'nin tamamına kendiliğinden büyür.
+- **Bölüm 2 (`pardusm-root`, ext4):** Mobil İşletim Sistemi kök dosya sistemi; ilk açılışta `pardusm-genislet` (`growpart` + `resize2fs`) ile USB belleğin ya da SSD'nin tamamına kendiliğinden büyür.
 
 ## 1. İmajı USB belleğe yazma
 
@@ -20,7 +20,7 @@ sudo dd if=pardusm-amd64-uefi-disk.img of=/dev/sdX bs=4M status=progress conv=fs
 1. BIOS/UEFI ayarlarında **Secure Boot** geçici olarak kapatılmalıdır (imzalı shim/Secure Boot `T1.02` ile eklenecek).
 2. Bilgisayar, tablet ya da akıllı tahtayı USB bellekten UEFI kipinde başlatın.
 3. İlk giriş: kullanıcı `pardus`, varsayılan PIN/parola `147147` (Hoş Geldin uygulaması hemen değiştirmenizi ister).
-4. Pardus Mobil kabuğu 1920×1080 ve geniş ekranlarda akıllı tahta/tablet düzenine kendiliğinden geçer (`PARDUSM_KABUK=1` ile doğrudan kabukla derlenebilir).
+4. Mobil İşletim Sistemi kabuğu 1920×1080 ve geniş ekranlarda akıllı tahta/tablet düzenine kendiliğinden geçer (`PARDUSM_KABUK=1` ile doğrudan kabukla derlenebilir).
 
 ## 3. Bilgisayarda QEMU + OVMF (UEFI) ile deneme
 
@@ -38,4 +38,4 @@ qemu-system-x86_64 -M q35 -enable-kvm -cpu host -smp 4 -m 2048 \
 
 `apt upgrade` yeni bir `linux-image-amd64` kurduğunda `pardusm-uefi-guncelle` otomatik çalışır:
 önceki çalışan çekirdeği `/boot/efi/pardusm/vmlinuz.onceki` olarak saklar ve `systemd-boot`
-menüsüne **"Pardus Mobil (onceki cekirdek)"** geri dönüş girdisini ekler.
+menüsüne **"Mobil Isletim Sistemi (onceki cekirdek)"** geri dönüş girdisini ekler.

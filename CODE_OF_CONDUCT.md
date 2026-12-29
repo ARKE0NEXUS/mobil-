@@ -1,7 +1,7 @@
 # Davranış Kuralları (Code of Conduct)
 
 ## Sözümüz
-Pardus Mobil topluluğu olarak; yaş, deneyim düzeyi, engellilik, cinsiyet kimliği, etnik köken, inanç veya kişisel özelliklerden bağımsız olarak herkes için açık, saygılı, güvenli ve yapıcı bir işbirliği ortamı sunmayı taahhüt ediyoruz.
+Mobil İşletim Sistemi topluluğu olarak; yaş, deneyim düzeyi, engellilik, cinsiyet kimliği, etnik köken, inanç veya kişisel özelliklerden bağımsız olarak herkes için açık, saygılı, güvenli ve yapıcı bir işbirliği ortamı sunmayı taahhüt ediyoruz.
 
 ## Beklenen Davranışlar
 - Teknik eleştirilerde kişilere değil fikirlere ve somut kanıtlara odaklanmak

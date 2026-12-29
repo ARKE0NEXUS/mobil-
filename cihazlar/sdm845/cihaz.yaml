@@ -1,4 +1,4 @@
-# Pardus Mobil cihaz tanımı (CK1.03): Qualcomm Snapdragon 845 ailesi (DR5.1 uyumlu)
+# Mobil İşletim Sistemi cihaz tanımı (CK1.03): Qualcomm Snapdragon 845 ailesi (DR5.1 uyumlu)
 sema_surumu: 1
 kimlik: sdm845
 ad: "Qualcomm Snapdragon 845 (OnePlus 6/6T, Poco F1)"

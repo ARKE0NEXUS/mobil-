@@ -16,7 +16,7 @@ step "2/5 External dependencies in local repo"
 if [ ! -f /srv/pardusm/depo/www/pardusm-depo.gpg ]; then bash "$ROOT_DIR/scripts/init-repo.sh"; fi
 bash "$ROOT_DIR/scripts/fetch-external-pkgs.sh"
 
-step "3/5 Pardus Mobil packages"
+step "3/5 Mobile OS packages"
 bash "$ROOT_DIR/scripts/build-packages.sh"
 
 step "4/5 System image ($DEVICE)"

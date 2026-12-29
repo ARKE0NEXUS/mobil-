@@ -1,6 +1,6 @@
 name: İmaj
 
-# Pardus Mobil imajını hedef mimarinin yerel GitHub sunucusunda (arm64 ya da x86_64,
+# Mobil İşletim Sistemi imajını hedef mimarinin yerel GitHub sunucusunda (arm64 ya da x86_64,
 # öykünmesiz) derler. qemu / qemu-amd64 için: tek açılışta QEMU testi + gerçek ekran
 # görüntüleri, Türkçe denetimi ve isteğe bağlı 4K tanıtım videosu. amd64-uefi için:
 # önyüklenebilir GPT + systemd-boot disk imajı + OVMF UEFI açılış testi.
@@ -21,7 +21,7 @@ on:
         type: boolean
         default: false
       kabuk:
-        description: "Açılışta Pardus Mobil kabuğu (Phosh yedekte)"
+        description: "Açılışta Mobil İşletim Sistemi kabuğu (Phosh yedekte)"
         type: boolean
         default: false
       cekirdek:

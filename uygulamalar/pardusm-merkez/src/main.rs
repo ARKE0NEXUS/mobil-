@@ -1,4 +1,4 @@
-//! Pardus Mobile Center
+//! System Center
 //! Phone-first device control & diagnostics hub: system info, emergency medical card,
 //! security posture, firewall/auto-updates, LUKS management, USB network, and diagnostics.
 //! License: GPL-3.0-or-later
@@ -122,7 +122,7 @@ fn apply_branding_theme() {
 
     if let Some(display) = gdk::Display::default() {
         let provider = gtk::CssProvider::new();
-        load_theme_css(&provider, style.is_dark());
+        load_theme_css(&provider, prefer_dark);
         gtk::style_context_add_provider_for_display(
             &display,
             &provider,
@@ -192,7 +192,7 @@ fn build_window(app: &adw::Application) {
         .reveal(true)
         .build();
     let header_bar = adw::HeaderBar::builder()
-        .title_widget(&adw::WindowTitle::new(tr("Pardus Center"), ""))
+        .title_widget(&adw::WindowTitle::new(tr("System Center"), ""))
         .build();
 
     let toolbar = adw::ToolbarView::new();
@@ -202,7 +202,7 @@ fn build_window(app: &adw::Application) {
 
     let window = adw::ApplicationWindow::builder()
         .application(app)
-        .title(tr("Pardus Mobile Center"))
+        .title(tr("System Center"))
         .default_width(360)
         .default_height(720)
         .width_request(360)

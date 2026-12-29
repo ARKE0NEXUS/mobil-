@@ -48,10 +48,19 @@ assert_ok "qemu-dev.sh --dry-run (qemu-amd64 phone)" \
     bash -c 'bash "$1" --dry-run --device qemu-amd64 --screen phone | grep -q "xres=720,yres=1440"' _ "$ROOT_DIR/scripts/qemu-dev.sh"
 assert_ok "qemu-dev.sh --dry-run (amd64-uefi board + 9p)" \
     bash -c 'bash "$1" --dry-run --device amd64-uefi --screen board --share /tmp | grep -q "OVMF_CODE"' _ "$ROOT_DIR/scripts/qemu-dev.sh"
-assert_ok "pardusm-tani --help lists --health and --mainline" \
-    bash -c 'out=$(sh "$1" --help); grep -q -- "--health" <<< "$out" && grep -q -- "--mainline" <<< "$out"' _ "$ROOT_DIR/paketler/pardusm-tani/usr/bin/pardusm-tani"
-assert_ok "pardusm-charge-guard and ssr-recover syntax" \
-    bash -c 'sh -n "$1/paketler/pardusm-ayarlar/usr/sbin/pardusm-charge-guard" && sh -n "$1/paketler/pardusm-cihaz-sdm845/usr/lib/pardusm/ssr-recover"' _ "$ROOT_DIR"
+assert_ok "pardusm-tani --help lists --health, --mainline, and --android" \
+    bash -c 'out=$(sh "$1" --help); grep -q -- "--health" <<< "$out" && grep -q -- "--mainline" <<< "$out" && grep -q -- "--android" <<< "$out"' _ "$ROOT_DIR/paketler/pardusm-tani/usr/bin/pardusm-tani"
+assert_ok "mainline system helper scripts syntax check" \
+    bash -c 'for s in \
+        "$1/paketler/pardusm-ayarlar/usr/sbin/pardusm-charge-guard" \
+        "$1/paketler/pardusm-ayarlar/usr/sbin/pardusm-guc" \
+        "$1/paketler/pardusm-ayarlar/usr/sbin/pardusm-apn" \
+        "$1/paketler/pardusm-ayarlar/usr/sbin/pardusm-android-uyum" \
+        "$1/paketler/pardusm-guvenlik/usr/sbin/pardusm-boot-guard" \
+        "$1/paketler/pardusm-guvenlik/usr/lib/pardusm/usb-lock" \
+        "$1/paketler/pardusm-cihaz-sdm845/usr/lib/pardusm/ssr-recover"; do
+        sh -n "$s" || exit 1
+    done' _ "$ROOT_DIR"
 
 echo "RESULT: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

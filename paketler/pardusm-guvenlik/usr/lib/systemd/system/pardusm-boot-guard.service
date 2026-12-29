@@ -1,0 +1,29 @@
+[Unit]
+Description=Mobile OS mainline bootloop guard and pstore crash archiver (S3.04)
+After=local-fs.target
+Before=graphical.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/pardusm-boot-guard --record-boot
+StateDirectory=pardusm
+LogsDirectory=pardusm
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/pardusm /var/log/pardusm
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectHostname=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

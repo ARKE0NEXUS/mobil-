@@ -1,4 +1,4 @@
-# Pardus Mobile Qualcomm Mainline Multi-SoC Kernel Fragment (A3.02 / A2.21 / A2.25)
+# Mobile OS Qualcomm Mainline Multi-SoC Kernel Fragment (A3.02 / A2.21 / A2.25)
 # Targets upstream Linux 6.12+ for sm7225 / qcm6490 (Fairphone 4/5),
 # sm8250 (Poco F3, Xiaomi Pad 5), and sm7125 (Redmi Note 9S/Pro mainline).
 

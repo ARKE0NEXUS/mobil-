@@ -1,0 +1,133 @@
+#!/bin/sh
+# Mainline bootloop guard and pstore/ramoops kernel crash collector (S3.04 / MC1.17).
+#
+# --record-boot counts every boot attempt early; --confirm clears the counter once the
+# health gate passes (pardusm-boot-healthy.timer). Only boots that never get that far
+# accumulate. After MAX_FAILS of them the A/B slot is switched, but solely to a slot that
+# has itself been confirmed healthy before: an empty or never-booted slot is never chosen.
+set -eu
+
+STATE_DIR="${PARDUSM_BOOT_STATE_DIR:-/var/lib/pardusm/boot-guard}"
+LOG_DIR="${PARDUSM_CRASH_DIR:-/var/log/pardusm/crashes}"
+PSTORE_DIR="${PARDUSM_PSTORE_DIR:-/sys/fs/pstore}"
+CMDLINE_FILE="${PARDUSM_CMDLINE:-/proc/cmdline}"
+MAX_FAILS="${PARDUSM_MAX_BOOT_FAILS:-3}"
+MAX_CRASH_LOGS="${PARDUSM_MAX_CRASH_LOGS:-20}"
+HEALTH_CMD="${PARDUSM_HEALTH_CMD:-/usr/bin/pardusm-tani}"
+
+COUNTER_FILE="$STATE_DIR/fail_count"
+LAST_REASON_FILE="$STATE_DIR/last_status"
+
+read_counter() {
+    val=$(cat "$COUNTER_FILE" 2>/dev/null || echo 0)
+    case "$val" in
+        *[!0-9]*|'') echo 0 ;;
+        *) echo "$val" ;;
+    esac
+}
+
+already_archived() {
+    for old in "$LOG_DIR"/*-"$(basename "$1")"; do
+        [ -f "$old" ] && cmp -s "$1" "$old" && return 0
+    done
+    return 1
+}
+
+collect_pstore() {
+    [ -d "$PSTORE_DIR" ] || return 0
+    saved=0
+    stamp=$(date +%Y%m%d-%H%M%S)
+    for f in "$PSTORE_DIR"/*; do
+        [ -f "$f" ] && [ -r "$f" ] || continue
+        # pstore records survive reboots; archive each one only once
+        already_archived "$f" && continue
+        mkdir -p "$LOG_DIR"
+        cp -f "$f" "$LOG_DIR/${stamp}-$(basename "$f")" 2>/dev/null && saved=$((saved + 1))
+    done
+    [ "$saved" -gt 0 ] || return 0
+    echo "pardusm-boot-guard: archived $saved pstore crash logs to $LOG_DIR"
+    # Timestamped names sort oldest first
+    total=0
+    for f in "$LOG_DIR"/*; do [ -f "$f" ] && total=$((total + 1)); done
+    for f in "$LOG_DIR"/*; do
+        [ "$total" -gt "$MAX_CRASH_LOGS" ] || break
+        [ -f "$f" ] || continue
+        rm -f "$f"
+        total=$((total - 1))
+    done
+}
+
+current_slot() {
+    slot=$(tr ' ' '\n' < "$CMDLINE_FILE" 2>/dev/null | sed -n 's/^androidboot\.slot_suffix=_\{0,1\}//p' | tail -n1)
+    case "$slot" in a|b) echo "$slot" ;; esac
+}
+
+other_slot() {
+    case "$1" in a) echo b ;; b) echo a ;; esac
+}
+
+record_boot() {
+    mkdir -p "$STATE_DIR"
+    collect_pstore || true
+    next=$(($(read_counter) + 1))
+    printf '%s\n' "$next" > "$COUNTER_FILE"
+
+    # The counter includes this boot, so exceeding MAX_FAILS means MAX_FAILS boots failed.
+    if [ "$next" -le "$MAX_FAILS" ]; then
+        printf 'pending attempts=%s\n' "$next" > "$LAST_REASON_FILE"
+        return 0
+    fi
+    echo "pardusm-boot-guard: $MAX_FAILS consecutive boots were never confirmed healthy"
+    slot=$(current_slot)
+    alt=$(other_slot "$slot")
+    if [ -n "$alt" ] && [ -e "$STATE_DIR/healthy_$alt" ] && command -v qbootctl >/dev/null 2>&1 \
+        && qbootctl -s "$alt"; then
+        # Give the other slot its own attempts and never bounce back to the failed one
+        rm -f "$STATE_DIR/healthy_$slot"
+        printf '0\n' > "$COUNTER_FILE"
+        printf 'rollback_triggered slot=%s->%s\n' "$slot" "$alt" > "$LAST_REASON_FILE"
+        echo "pardusm-boot-guard: next boot uses slot $alt"
+    else
+        printf 'recovery_recommended attempts=%s\n' "$next" > "$LAST_REASON_FILE"
+    fi
+}
+
+mark_healthy() {
+    # A rollback is already scheduled for the next boot: keep its state
+    case "$(cat "$LAST_REASON_FILE" 2>/dev/null || true)" in
+        rollback_triggered*) echo "pardusm-boot-guard: rollback pending, not confirming"; return 0 ;;
+    esac
+    mkdir -p "$STATE_DIR"
+    printf '0\n' > "$COUNTER_FILE"
+    printf 'healthy\n' > "$LAST_REASON_FILE"
+    slot=$(current_slot)
+    [ -z "$slot" ] || : > "$STATE_DIR/healthy_$slot"
+    echo "pardusm-boot-guard: boot marked healthy"
+}
+
+confirm_boot() {
+    if [ -x "$HEALTH_CMD" ] && ! "$HEALTH_CMD" --health; then
+        # Exit 0: a failed unit here would itself trip the health gate
+        echo "pardusm-boot-guard: health gate failed; boot left unconfirmed" >&2
+        return 0
+    fi
+    mark_healthy
+}
+
+show_status() {
+    printf 'fail_count=%s\nmax_fails=%s\nstatus=%s\n' \
+        "$(read_counter)" "$MAX_FAILS" "$(cat "$LAST_REASON_FILE" 2>/dev/null || echo uninitialized)"
+}
+
+cmd="${1:---status}"
+case "$cmd" in
+    --record-boot) record_boot ;;
+    --confirm) confirm_boot ;;
+    --mark-healthy) mark_healthy ;;
+    --status) show_status ;;
+    -h|--help)
+        echo "Usage: $0 [--record-boot | --confirm | --mark-healthy | --status]" ;;
+    *)
+        echo "Unknown option: $cmd" >&2
+        exit 2 ;;
+esac

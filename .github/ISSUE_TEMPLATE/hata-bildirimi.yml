@@ -1,5 +1,5 @@
 name: Hata Bildirimi
-description: Pardus Mobil imajı, kabuğu, paketleri veya cihaz desteğinde bir hata bildirin
+description: Mobil İşletim Sistemi imajı, kabuğu, paketleri veya cihaz desteğinde bir hata bildirin
 title: "[Hata] "
 labels: ["hata"]
 body:

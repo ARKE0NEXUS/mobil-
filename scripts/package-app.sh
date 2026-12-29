@@ -134,10 +134,10 @@ done
 install -Dm644 /dev/stdin "$PKG_ROOT/usr/share/doc/$APP/copyright" <<EOF
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: $APP
-Source: https://github.com/ARKE0NEXUS/pardus-mobil
+Source: https://github.com/ARKE0NEXUS/mobil-
 
 Files: *
-Copyright: 2026 Pardus Mobil Developers
+Copyright: 2026 Mobil İşletim Sistemi Developers
 License: GPL-3.0-or-later
  On Debian systems, the complete text of the GNU General Public
  License version 3 can be found in "/usr/share/common-licenses/GPL-3".
@@ -169,7 +169,7 @@ if [ ${#CONFFILES[@]} -gt 0 ]; then printf '%s\n' "${CONFFILES[@]}" > "$PKG_ROOT
     echo "Package: $APP"
     echo "Version: $VERSION"
     echo "Architecture: $ARCH"
-    echo "Maintainer: Pardus Mobil <depo@pardusm.invalid>"
+    echo "Maintainer: Mobil İşletim Sistemi <depo@pardusm.invalid>"
     echo "Section: ${SECTION:-utils}"
     echo "Priority: optional"
     echo "Installed-Size: $INST_SIZE"

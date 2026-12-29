@@ -12,6 +12,7 @@
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QDBusServiceWatcher>
 #include <QDBusVariant>
 #include <QDateTime>
 #include <QGuiApplication>
@@ -23,7 +24,7 @@
 
 StatusBar::StatusBar(QWidget *parent) : QWidget(parent)
 {
-    setWindowTitle(tr("Pardus Mobile status bar"));
+    setWindowTitle(tr("Mobile OS status bar"));
     setAccessibleName(tr("Status bar"));
     setAttribute(Qt::WA_OpaquePaintEvent);
     setAttribute(Qt::WA_AcceptTouchEvents);
@@ -32,9 +33,10 @@ StatusBar::StatusBar(QWidget *parent) : QWidget(parent)
     connect(&poll_timer_, &QTimer::timeout, this, &StatusBar::refresh_all);
     poll_timer_.start();
     bind_notifications();
+    bind_lock_state();
     bt_ = new BluetoothManager(this);
-    connect(bt_, &BluetoothManager::adapter_changed, this, QOverload<>::of(&StatusBar::update));
-    connect(bt_, &BluetoothManager::devices_changed, this, QOverload<>::of(&StatusBar::update));
+    connect(bt_, &BluetoothManager::adapter_changed, this, [this] { request_repaint(); });
+    connect(bt_, &BluetoothManager::devices_changed, this, [this] { request_repaint(); });
     refresh_all();
 }
 
@@ -56,7 +58,7 @@ void StatusBar::bind_notifications()
         const QDBusPendingReply<int> reply = *w;
         if (reply.isValid()) {
             notification_count_ = std::max(0, reply.value());
-            update();
+            request_repaint();
         }
         w->deleteLater();
     });
@@ -71,7 +73,7 @@ void StatusBar::bind_notifications()
         const QDBusPendingReply<bool> reply = *w;
         if (reply.isValid()) {
             dnd_ = reply.value();
-            update();
+            request_repaint();
         }
         w->deleteLater();
     });
@@ -81,6 +83,80 @@ void StatusBar::set_notification_state(int count, bool dnd)
 {
     notification_count_ = std::max(0, count);
     dnd_ = dnd;
+    request_repaint();
+}
+
+void StatusBar::bind_lock_state()
+{
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected())
+        return;
+    bus.connect(shell::dbus::LOCK_SERVICE, shell::dbus::LOCK_PATH, shell::dbus::LOCK_SERVICE,
+                QStringLiteral("KilitDegisti"), this, SLOT(set_screen_locked(bool)));
+    auto *watcher = new QDBusServiceWatcher(
+        shell::dbus::LOCK_SERVICE, bus, QDBusServiceWatcher::WatchForRegistration, this);
+    connect(watcher, &QDBusServiceWatcher::serviceRegistered, this, &StatusBar::query_lock_state);
+    query_lock_state();
+    QTimer::singleShot(400, this, &StatusBar::query_lock_state);
+}
+
+void StatusBar::query_lock_state()
+{
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected())
+        return;
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        shell::dbus::LOCK_SERVICE, shell::dbus::LOCK_PATH, shell::dbus::LOCK_SERVICE,
+        QStringLiteral("KilitliMi"));
+    auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(msg, 2000), this);
+    pending_calls_.push_back(watcher);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        pending_calls_.erase(std::remove(pending_calls_.begin(), pending_calls_.end(), w), pending_calls_.end());
+        const QDBusPendingReply<bool> reply = *w;
+        if (reply.isValid())
+            set_screen_locked(reply.value());
+        w->deleteLater();
+    });
+}
+
+void StatusBar::set_screen_locked(bool locked)
+{
+    if (screen_locked_ == locked)
+        return;
+    screen_locked_ = locked;
+    if (screen_locked_) {
+        poll_timer_.stop();
+        return;
+    }
+    if (!poll_timer_.isActive())
+        poll_timer_.start();
+    refresh_all();
+    request_repaint(true);
+}
+
+void StatusBar::request_repaint(bool force)
+{
+    if (screen_locked_)
+        return;
+    const RenderSnapshot next{
+        clock_text_,
+        network_,
+        full_connectivity_,
+        battery_present_,
+        qRound(battery_percent_),
+        battery_charging_,
+        bluetooth_level(),
+        notification_count_,
+        dnd_,
+    };
+    if (!force && next.clock == last_drawn_.clock && next.network == last_drawn_.network
+        && next.full_connectivity == last_drawn_.full_connectivity
+        && next.battery_present == last_drawn_.battery_present && next.battery_pct == last_drawn_.battery_pct
+        && next.battery_charging == last_drawn_.battery_charging && next.bt_level == last_drawn_.bt_level
+        && next.notification_count == last_drawn_.notification_count && next.dnd == last_drawn_.dnd) {
+        return;
+    }
+    last_drawn_ = next;
     update();
 }
 
@@ -106,7 +182,7 @@ void StatusBar::fetch_dbus_property(const QString &service, const QString &path,
         if (!reply.isError())
             (this->*handler)(reply.value().variant());
         w->deleteLater();
-        update();
+        request_repaint();
     });
 }
 
@@ -114,6 +190,8 @@ void StatusBar::refresh_all()
 {
     const QTime now = QTime::currentTime();
     clock_text_ = QString::fromStdString(shell::text::format_time(now.hour(), now.minute()));
+    if (screen_locked_)
+        return;
     fetch_dbus_property(shell::dbus::NM_SERVICE, shell::dbus::NM_PATH, shell::dbus::NM_SERVICE,
                         QStringLiteral("PrimaryConnectionType"), &StatusBar::handle_network_type);
     fetch_dbus_property(shell::dbus::NM_SERVICE, shell::dbus::NM_PATH, shell::dbus::NM_SERVICE,
@@ -124,7 +202,7 @@ void StatusBar::refresh_all()
                         QStringLiteral("Percentage"), &StatusBar::handle_battery_percent);
     fetch_dbus_property(shell::dbus::UPOWER_SERVICE, shell::dbus::UPOWER_PATH, shell::dbus::UPOWER_DEVICE,
                         QStringLiteral("State"), &StatusBar::handle_battery_state);
-    update();
+    request_repaint();
 }
 
 void StatusBar::handle_network_type(const QVariant &v)
@@ -189,7 +267,7 @@ void StatusBar::paintEvent(QPaintEvent *)
         painter.setBrush(shell::theme::ACCENT);
         painter.drawRoundedRect(badge_rect, 8.5, 8.5);
         QFont badge_font = font();
-        badge_font.setPixelSize(10.5);
+        badge_font.setPixelSize(10);
         badge_font.setWeight(QFont::Bold);
         painter.setFont(badge_font);
         painter.setPen(shell::theme::TEXT_ON_ACCENT);
@@ -202,7 +280,7 @@ void StatusBar::paintEvent(QPaintEvent *)
         painter.setBrush(QColor(0x5A, 0x49, 0xB8));
         painter.drawRoundedRect(dnd_rect, 8.5, 8.5);
         QFont dnd_font = font();
-        dnd_font.setPixelSize(10.5);
+        dnd_font.setPixelSize(10);
         dnd_font.setWeight(QFont::Bold);
         painter.setFont(dnd_font);
         painter.setPen(Qt::white);
@@ -232,7 +310,7 @@ void StatusBar::paintEvent(QPaintEvent *)
         painter.drawRoundedRect(QRectF(body.left() + 1.7, body.top() + 1.7, inner_w, bh - 3.4), 2.5, 2.5);
 
         QFont pct_font = font();
-        pct_font.setPixelSize(9.5);
+        pct_font.setPixelSize(9);
         pct_font.setWeight(QFont::Bold);
         painter.setFont(pct_font);
         painter.setPen(battery_percent_ >= 55.0 ? Qt::white : shell::theme::TEXT_PRIMARY);

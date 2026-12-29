@@ -79,10 +79,10 @@ generate_docs() {
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: $name
 Upstream-Contact: $maint
-Source: https://github.com/ARKE0NEXUS/pardus-mobil
+Source: https://github.com/ARKE0NEXUS/mobil-
 
 Files: *
-Copyright: 2026 Pardus Mobil Developers
+Copyright: 2026 Mobil İşletim Sistemi Developers
 License: GPL-3.0-or-later
 
 License: GPL-3.0-or-later

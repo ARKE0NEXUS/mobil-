@@ -1,5 +1,5 @@
 [Unit]
-Description=Pardus Mobil: varsayılan parolanın değiştirilip değiştirilmediğini denetle
+Description=Mobil İşletim Sistemi: varsayılan parolanın değiştirilip değiştirilmediğini denetle
 ConditionPathExists=/var/lib/pardusm/varsayilan-parola
 After=local-fs.target
 Before=phosh.service pardusm-kabuk.service

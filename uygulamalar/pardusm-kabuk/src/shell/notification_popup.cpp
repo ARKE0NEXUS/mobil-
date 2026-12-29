@@ -11,7 +11,7 @@
 
 NotificationPopup::NotificationPopup(QWidget *parent) : QWidget(parent)
 {
-    setWindowTitle(tr("Pardus Mobile notification"));
+    setWindowTitle(tr("Mobile OS notification"));
     setAccessibleName(tr("Notification banner"));
     setAttribute(Qt::WA_TranslucentBackground);
     setMinimumHeight(76);

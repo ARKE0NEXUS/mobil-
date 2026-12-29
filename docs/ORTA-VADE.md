@@ -48,7 +48,7 @@ getirebilir.
 **A/B yuvalı cihazlar (OnePlus 6/6T):** `qbootctl` (depoda var) ile
 1. Yeni boot.img **etkin olmayan** yuvaya yazılır, o yuva "bir kez dene"
    olarak işaretlenir.
-2. Açılış başarılı olursa (kabuk ayağa kalktı: Phosh ya da Pardus Mobil kabuğu;
+2. Açılış başarılı olursa (kabuk ayağa kalktı: Phosh ya da Mobil İşletim Sistemi kabuğu;
    `pardusm-durum` benzeri bir denetim geçti) `qbootctl -m` ile yuva kalıcı yapılır.
 3. Açılmazsa önyükleyici deneme sayısı bitince eski yuvaya döner.
 
@@ -71,7 +71,7 @@ ayrı bir kararla yapılır (zram ve küçük bellekte btrfs başarımı ölçü
   tanır, doğru boot.img'yi seçer, SHA256SUMS'u doğrular, kullanıcıdan açık
   onay alır, A/B yuvasını ayarlar. Yanlış modele yazmayı engellemek en
   önemli görevidir.
-- **Kurtarma:** Pardus Mobil'in USB ağı (`pardusm-usb-ag`) ve SSH,
+- **Kurtarma:** Mobil İşletim Sistemi'nin USB ağı (`pardusm-usb-ag`) ve SSH,
   arayüz açılmasa bile telefona girmeyi sağlar. Kurtarma kipi için
   initramfs'te `pardusm.kurtarma=1` çekirdek parametresiyle yalnızca USB ağı
   ve kabuk açan bir hedef planlanıyor.
@@ -83,7 +83,7 @@ ayrı bir kararla yapılır (zram ve küçük bellekte btrfs başarımı ölçü
 
 `waydroid` Pardus 25 deposunda **yok**; `lxc` var. Seçenekler:
 1. Waydroid'i üst kaynaktan (waydroid/waydroid) ya da başka bir dağıtımın kaynak paketinden
-   Pardus Mobil deposu için derlemek. Android imajları (LineageOS tabanlı)
+   Mobil İşletim Sistemi deposu için derlemek. Android imajları (LineageOS tabanlı)
    ayrı indirilir ve kendi lisanslarıyla gelir.
 2. Çekirdekte `binder` desteği gerekir. Debian çekirdeğinde (QEMU imajı)
    `CONFIG_ANDROID_BINDER_IPC=m` var (2026-12-14 doğrulandı; binderfs kapalı).
@@ -96,11 +96,11 @@ ve bu doğru kalmalı.
 
 ## 5. Kendi uygulamalarımız
 
-- **Pardus Mobil Merkezi** (`uygulamalar/pardusm-merkez`, Rust + GTK4 + libadwaita, yapıldı):
+- **Sistem Merkezi** (`uygulamalar/pardusm-merkez`, Rust + GTK4 + libadwaita, yapıldı):
   sistem, güvenlik, güncelleme, bağlantı, disk şifreleme, tanı.
 - **Hoş Geldin** (`uygulamalar/pardusm-hosgeldin`, Rust'a taşındı): zorunlu parola değişimi,
   şifreli kökte disk şifreleme adımı.
-- **Pardus Mobil kabuğu** (`uygulamalar/pardusm-kabuk`, C++ + Qt 6 Widgets, QML yok): ana
+- **Mobil İşletim Sistemi kabuğu** (`uygulamalar/pardusm-kabuk`, C++ + Qt 6 Widgets, QML yok): ana
   ekran, kilit ekranı, durum ve gezinme çubukları ([`KABUK-TASARIM.md`](KABUK-TASARIM.md)).
   Kabuk parçaları C++/Qt Widgets ile yazılır; var olan Rust/GTK uygulamaları öyle kalır.
 - **Derleme: yapıldı.** Hepsi Pardus 25 chroot'unda, Pardus'un paketleriyle internetsiz

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Symmetrically encrypts (backup) or restores the Pardus Mobil repository signing key.
+# Symmetrically encrypts (backup) or restores the Mobile OS repository signing key.
 # Store offline backups outside the build host. See docs/DEPO-ANAHTARI.md.
 # Usage:
 #   ./scripts/backup-key.sh backup  <file.gpg>

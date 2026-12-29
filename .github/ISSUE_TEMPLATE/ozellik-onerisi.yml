@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Önerinizin [`docs/ANA-PLAN.md`](https://github.com/ARKE0NEXUS/pardus-mobil/blob/ana/docs/ANA-PLAN.md) içinde zaten yer alıp almadığını kontrol etmeyi unutmayın.
+        Önerinizin [`docs/ANA-PLAN.md`](https://github.com/ARKE0NEXUS/mobil-/blob/ana/docs/ANA-PLAN.md) içinde zaten yer alıp almadığını kontrol etmeyi unutmayın.
   - type: input
     id: madde
     attributes:

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Privileged operations helper for Pardus Mobile Center.
+# Privileged operations helper for System Center.
 # Accepts strictly allow-listed subcommands invoked via pkexec + PolicyKit:
 #   firewall-enable / guvenlik-duvari-ac
 #   firewall-disable / guvenlik-duvari-kapat
@@ -46,7 +46,7 @@ case "${1:-}" in
     firewall-disable|guvenlik-duvari-kapat)  systemctl disable --now "$FIREWALL_UNIT" ;;
     auto-updates-enable|otomatik-guncelleme-ac) rm -f "$USER_APT_CFG" ;;
     auto-updates-disable|otomatik-guncelleme-kapat)
-        printf '%s\n' '// Pardus Mobile Center: user disabled automatic security updates.' \
+        printf '%s\n' '// System Center: user disabled automatic security updates.' \
             'APT::Periodic::Unattended-Upgrade "0";' > "$USER_APT_CFG"
         chmod 0644 "$USER_APT_CFG"
         ;;

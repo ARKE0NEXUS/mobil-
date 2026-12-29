@@ -1,5 +1,5 @@
 [Unit]
-Description=Pardus Mobil güvenlik duvarı
+Description=Mobil İşletim Sistemi güvenlik duvarı
 Documentation=file:///etc/pardusm/guvenlik-duvari.nft
 DefaultDependencies=no
 Wants=network-pre.target

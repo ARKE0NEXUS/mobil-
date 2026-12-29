@@ -1,5 +1,5 @@
 #!/bin/bash
-# Inspects or cleans Pardus Mobil build scratch/output directories without
+# Inspects or cleans Mobile OS build scratch/output directories without
 # touching the local APT repository or signing keys.
 # Usage:
 #   ./scripts/clean.sh                 Show disk usage

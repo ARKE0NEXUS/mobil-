@@ -1,2 +1,7 @@
 /etc/geoclue/conf.d/90-pardusm.conf
+/etc/modprobe.d/pardusm-wifi-tr.conf
 /etc/pardusm/charge.conf
+/etc/pardusm/power.conf
+/etc/pardusm/tr-apn.json
+/etc/udev/rules.d/51-pardusm-binder.rules
+/etc/wireplumber/wireplumber.conf.d/50-pardusm-mobile.conf

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Downloads and verifies package indexes from Pardus + local Pardus Mobil repos:
+# Downloads and verifies package indexes from Pardus + local Mobile OS repos:
 #   $PARDUSM_DATA/indeks/$ARCH/tum.txt   (Package + Provides names, one per line)
 # Usage: [PARDUSM_ARCH=arm64|amd64] ./scripts/update-index.sh [--force]
 set -euo pipefail
