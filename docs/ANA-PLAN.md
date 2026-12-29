@@ -503,7 +503,7 @@ Ayrıntı: `docs/KABUK-TASARIM.md`. Kabuk süreçlerinin hiçbiri `libQt6Qml`/`l
 - [ ] K6.01 Arayüz test çerçevesi: Qt Test (`offscreen`) ile bileşen birim testleri, altın ekran görüntüsü karşılaştırması ve erişilebilirlik ağaç doğrulaması (CI entegrasyonu: `GL6.02`).
 - [ ] K6.02 QEMU'da uçtan uca senaryo testleri (var: kilit, ana ekran, uygulama açma, hareket, akıllı tahta); bildirim, hızlı ayarlar, son uygulamalar, PiP, gelen arama ve captive portal eklenecek.
 - [ ] K6.03 Bellek, CPU ve uyanma bütçesi: süreç başına PSS/RSS ve saniyede uyanma sayısı ölçümü (hedef: kabuk + servisler < 600 MB `DR2`), bellek sızıntısı takibi.
-- [ ] K6.04 Tema sistemi: açık/koyu, dinamik vurgu rengi (duvar kâğıdından türetme `GL4.07`), GTK4/libadwaita ve Qt 6 arasında tek renk paleti eşlemesi.
+- [~] K6.04 (ortak yazı tipi Inter `ttf-inter` tarifiyle imaja eklendi, telefon ve merkez sayfaları ortak bileşenlerle yenilendi; QEMU doğrulaması ve vurgu rengi kaldı) Tema sistemi: açık/koyu, dinamik vurgu rengi (duvar kâğıdından türetme `GL4.07`), GTK4/libadwaita ve Qt 6 arasında tek renk paleti eşlemesi.
 - [ ] K6.05 Yerel geliştirici üst katmanı (HUD, varsayılan kapalı): anlık FPS, kare süresi grafiği, dokunma koordinatları, yerleşim sınırları ve canlı Wayland/D-Bus olay göstergesi (`SY4.25`, `E24.02`).
 
 ---
