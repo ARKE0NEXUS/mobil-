@@ -1,7 +1,8 @@
 [Unit]
 Description=Mobile OS boot self-test
 # Inert on normal boots; taban/qemu-test.sh adds this kernel argument
-ConditionKernelCommandLine=mobil.selftest
+ConditionKernelCommandLine=|mobil.selftest
+ConditionKernelCommandLine=|mobil.selftest=reset
 After=multi-user.target
 
 [Service]

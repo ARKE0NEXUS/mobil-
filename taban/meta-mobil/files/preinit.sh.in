@@ -31,6 +31,14 @@ if [ "$mounted" -eq 0 ]; then
     mount -n -t tmpfs -o mode=0755,nosuid,nodev mobil-gecici "$DATA"
 fi
 
+# Factory reset: drop all state. The flag goes last, so an interrupted reset starts over.
+if [ -e "$DATA/.factory-reset" ]; then
+    say "factory reset requested, erasing user data"
+    rm -rf "${{DATA:?}}/overlay-etc" "${{DATA:?}}/var" "${{DATA:?}}/home"
+    sync
+    rm -f "$DATA/.factory-reset"
+fi
+
 mkdir -p "$DATA/overlay-etc/upper" "$DATA/overlay-etc/work" "$DATA/var" "$DATA/home"
 mount -n -t overlay \
     -o "lowerdir=/etc,upperdir=$DATA/overlay-etc/upper,workdir=$DATA/overlay-etc/work" \

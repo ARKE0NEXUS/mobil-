@@ -1,7 +1,7 @@
 #!/bin/bash
 # Boots the source-built base in QEMU and checks the self-test output:
-#   1. first boot   2. second boot (data must persist)   3. boot without a data disk
-# Usage: taban/qemu-test.sh <deploy-dir> [log-dir]
+#   first boot, persistence, factory reset (two boots), and a boot without a data disk
+# Usage: taban/qemu-test.sh <deploy-dir> [log-dir]  (IMAGE=mobil-image-shell tests the shell image)
 set -euo pipefail
 DEPLOY="${1:?usage: qemu-test.sh <deploy-dir> [log-dir]}"
 LOGS="${2:-$DEPLOY/qemu-logs}"
@@ -34,8 +34,8 @@ boot() { # boot <name> [extra qemu args]
     echo "== $name"
     timeout "$BOOT_TIMEOUT" qemu-system-x86_64 "${ACCEL[@]}" -m 1024 -smp 2 -nographic -no-reboot \
         -kernel "$KERNEL" \
-        -append "root=/dev/vda rootfstype=erofs ro rootwait console=ttyS0 mobil.selftest" \
-        -drive "file=$ROOTFS,format=raw,if=virtio,readonly=on" "$@" \
+        -append "root=/dev/vda rootfstype=erofs ro rootwait console=ttyS0 ${SELFTEST:-mobil.selftest}" \
+        -drive "file=$ROOTFS,format=raw,if=virtio,readonly=on" -device virtio-gpu-pci "$@" \
         < /dev/null > "$log" 2>&1 || echo "  qemu exit status $?"
     tr -d '\r' < "$log" | grep -aoE 'MOBIL-TEST .*' > "$LOGS/$name.txt" || true
     sed 's/^/    /' "$LOGS/$name.txt"
@@ -51,6 +51,10 @@ expect "first: data partition is ext4" [ "$(info first data)" = ext4 ]
 boot second "${DATA[@]}"
 expect "second: /var persisted (boot count 2)" [ "$(info second boots)" = 2 ]
 expect "second: machine-id persisted" [ "$(info first machine)" = "$(info second machine)" ]
+SELFTEST=mobil.selftest=reset boot reset-request "${DATA[@]}"
+boot after-reset "${DATA[@]}"
+expect "after-reset: /var was erased (boot count 1)" [ "$(info after-reset boots)" = 1 ]
+expect "after-reset: new machine-id" [ "$(info first machine)" != "$(info after-reset machine)" ]
 boot no-data
 expect "no-data: falls back to temporary storage" [ "$(info no-data data)" = tmpfs ]
 

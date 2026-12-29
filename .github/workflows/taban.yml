@@ -74,7 +74,10 @@ jobs:
         with:
           path: /mnt/yocto/sstate
           key: taban-sstate-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Kabuklu imajın servis testi
+        run: IMAGE=mobil-image-shell bash taban/qemu-test.sh "$KAS_WORK_DIR/build/tmp/deploy/images/qemux86-64" "$PWD/sonuc/kabuk-servis"
       - name: Kabuk testi (kilit, PIN, ana ekran)
+        if: ${{ !cancelled() }}
         run: bash taban/qemu-kabuk-test.sh "$KAS_WORK_DIR/build/tmp/deploy/images/qemux86-64" "$PWD/sonuc/kabuk"
       - name: Çıktıları topla
         if: always()

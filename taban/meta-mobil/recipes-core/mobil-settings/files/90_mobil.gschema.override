@@ -1,0 +1,10 @@
+# Mobile OS defaults; user settings take precedence
+
+[org.gnome.desktop.interface]
+color-scheme='prefer-light'
+
+[org.gnome.desktop.a11y.applications]
+screen-keyboard-enabled=true
+
+[org.gnome.desktop.input-sources]
+sources=[('xkb', 'tr')]

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Erases all user data and settings at the next boot (see preinit.sh.in), then reboots.
+set -eu
+if [ "${1:-}" != "--yes" ]; then
+    echo "Usage: mobil-factory-reset --yes   (erases accounts, settings and files)" >&2
+    exit 2
+fi
+[ "$(id -u)" -eq 0 ] || { echo "mobil-factory-reset: must run as root" >&2; exit 1; }
+: > /data/.factory-reset
+sync
+[ "${2:-}" = "--no-reboot" ] || systemctl reboot

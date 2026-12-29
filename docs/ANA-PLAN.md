@@ -433,7 +433,7 @@ Ayrıntı: `docs/KABUK-TASARIM.md`. Kabuk süreçlerinin hiçbiri `libQt6Qml`/`l
 ### K1. Yapılanlar (0.5.0)
 - [~] K1.01 (CI `Denetim` yeşil: `49630600922`; QEMU `49630606052`: ana ekran + 25 uygulama + dokunarak açma geçti) Ana ekran: Türkçe arama, kinetik ızgara, yaylı giriş ve açılış geçişi, Mobil İşletim Sistemi
   vektör simgeleri, süperelips kutular, kendi `.desktop` okuyucusu, açık uygulamayı öne getirme.
-- [~] K1.02 (QEMU `49630606052`: çubuk hazır, `phoc` katman geçişi `5df0dc2` ile düzeltildi, yeniden CI doğrulaması bekliyor; tanı `GL3.04`) Gezinme çubuğu: alt kenardan fırlatma = ana ekran, yana = uygulama değiştir.
+- [x] K1.02 (QEMU `52537716760` ve `52537723900`: alt kenardan ana ekrana dönüş iki açılışta da geçti; `GL3.04`) Gezinme çubuğu: alt kenardan fırlatma = ana ekran, yana = uygulama değiştir.
 - [x] K1.03 (CI `49605173048` ve `49630606052`: açılışta kilitli, yanlış PIN açmadı, doğru PIN açtı, `loginctl` yeniden kilit geçti) Kilit ekranı: PIN/PAM, harfli parola, logind Lock, katlanan bekleme, çökmede kilitli dönüş.
 - [~] K1.04 (CI `49605173048` ve `49630606052`: durum çubuğu hazır, ağ "kablolu") Durum çubuğu: saat, ağ, pil. Güç düğmesi: kısa = kilit, uzun = kapat.
 - [~] K1.05 (QEMU `49630606052`: `denetim-tahta.log` ve `09_Akıllı tahta ve tablet (yatay).png` geçti) Uyarlanır düzen: telefon / tablet / akıllı tahta.
@@ -900,7 +900,7 @@ Bugün çalışan (ya da yazılmış) her parça için sıradaki somut iyileşti
 - [ ] GL3.01 Hareket eşik geçişlerinde dokunsal geri bildirim (`feedbackd`, `CK1.16`).
 - [ ] GL3.02 Tam ekran uygulamalarda (video/oyun) otomatik gizlenme ve yalnızca kenar kaydırmayla belirme; tek elle kipi için aşağı kaydırma (`E4.07`).
 - [~] GL3.03 (`d1f3642`: sürükle-bırak → `--son` bağlantısı eklendi; `pardusm-hareket-v1` geçişi G3'te) Sürükle-bırak = son uygulamalar (`K3.01`), kenar geri hareketi (`K3.07`) ve `pardusm-hareket-v1` protokolüne geçiş (`K4.03`).
-- [~] GL3.04 (CI `49916531053` + `49916539766`: hareket çalışıyor (`PARDUSM-NAV home: 1 windows minimized`), kalan fark 360 px ekranda 380 px'lik ana ekran penceresinin katman geçişinde kaymasıydı; kabuk `0.9.0` pencereyi 360 px'e sığdırıyor, QEMU doğrulaması bekliyor. Önceki: CI 49611241143 kök neden bulundu: `phoc` 22 px şeritten yukarı çıkınca `wl_pointer.leave` yollayıp `mouseReleaseEvent`'i üstteki pencereye iletiyordu) Gezinme çubuğuna gerçek dokunmatik için yerel `QTouchEvent` ve fare/`phoc` için aktif sürüklemede üst kenar `leaveEvent` desteği eklendi; yeni QEMU çalışmasında doğrulanıyor.
+- [x] GL3.04 (**doğrulandı:** QEMU `52537716760` + `52537723900`. CI `49916531053` + `49916539766`: hareket çalışıyor (`PARDUSM-NAV home: 1 windows minimized`), kalan fark 360 px ekranda 380 px'lik ana ekran penceresinin katman geçişinde kaymasıydı; kabuk `0.9.0` pencereyi 360 px'e sığdırıyor. Önceki: CI 49611241143 kök neden bulundu: `phoc` 22 px şeritten yukarı çıkınca `wl_pointer.leave` yollayıp `mouseReleaseEvent`'i üstteki pencereye iletiyordu) Gezinme çubuğuna gerçek dokunmatik için yerel `QTouchEvent` ve fare/`phoc` için aktif sürüklemede üst kenar `leaveEvent` desteği eklendi; yeni QEMU çalışmasında doğrulanıyor.
 
 ### GL4. Ana ekran
 - [ ] GL4.01 Bileşenler (widget): saat, hava durumu, takvim, müzik, hızlı not; uyarlanır ızgarada yeniden boyutlandırılabilir.
@@ -983,7 +983,7 @@ her biri `DR1` tamamlanma tanımına göre (QEMU ekran görüntüsü + Türkçe/
 - [~] SY4.02 Arama sonuçları ve "uygulama yok" durumu (`GL4.05`).
 - [~] SY4.03 Uygulama açılış geçişi ve "açılamadı" bildirimi.
 - [~] SY4.04 Durum çubuğu (saat, ağ, pil; CI 49605173048 "hazır"; `GL2`).
-- [~] SY4.05 Gezinme çubuğu (hareket kararı QEMU'da henüz doğrulanamadı: `GL3.04`).
+- [x] SY4.05 Gezinme çubuğu (QEMU `52537723900`: `GL3.04`).
 - [~] SY4.06 Bildirim çekmecesi ve bildirim kartları (`K2.01`–`K2.02`; 0.6.0'da eklendi, tam QEMU ekran doğrulaması sürüyor).
 - [~] SY4.07 Hızlı ayarlar ızgarası ve ayrıntı açılır sayfaları (Wi-Fi listesi, Bluetooth aygıtları, VPN, odaklanma) (`K2.03`; ilk sürüm 0.6.0'da eklendi; Bluetooth aygıtları sayfası 0.8.0'da).
 - [~] SY4.08 Son uygulamalar (`K3.01`; `--son` eklendi, `screencopy` ve QEMU doğrulaması sürüyor).

@@ -13,7 +13,7 @@ aracıdır: hangi yazılımın hangi sürümle ve nasıl derleneceğine `taban/`
 |---|---|---|
 | T1 | Konsol tabanı: çekirdek, systemd, salt okunur kök, `/data`, güvenlik duvarı | derleme ve QEMU testi `Taban` iş akışında |
 | T2 | Grafik: Mesa, Qt 6 (QML yok), `phoc`, `pardusm-kabuk` | tarifler yazıldı, derlenmedi |
-| T3 | Ağ ve telefon: NetworkManager, ModemManager, BlueZ, PipeWire, ekran klavyesi | başlamadı |
+| T3 | Ağ ve telefon: NetworkManager, ModemManager, BlueZ, PipeWire, ekran klavyesi | tarifler yazıldı, derlenmedi |
 | T4 | Uygulamalar: Merkez, Hoş Geldin (Rust/GTK4), telefon, mesajlar, Flatpak | başlamadı |
 | T5 | A/B imaj güncelleme, `dm-verity`, imzalı açılış, şifreli `/data` | başlamadı |
 | T6 | Gerçek cihazlar: `amd64-uefi`, Snapdragon 845 | başlamadı |
@@ -26,7 +26,8 @@ yana durur; eski yol yeni taban aynı testleri geçince kaldırılır.
 - `taban/kas.yml` — katmanlar (commit'e sabitli) ve derleme ayarları; `taban/kas-kabuk.yml` bunun
   üstüne Qt'yi ve kabuğu ekler.
 - `taban/meta-mobil/` — kendi katmanımız: `conf/distro/mobil.conf` (sistem ilkesi), imaj ve paket tarifleri.
-- `taban/qemu-test.sh` — üç açılış: ilk açılış, kalıcılık, veri bölümü yokken açılış.
+- `taban/qemu-test.sh` — beş açılış: ilk açılış, kalıcılık, fabrika ayarına dönüş (iki açılış), veri
+  bölümü yokken açılış. `IMAGE=mobil-image-shell` ile servisler de denetlenir.
 - `taban/qemu-kabuk-test.sh` — kilit ekranı, yanlış PIN, doğru PIN, ana ekran görüntüleri.
 
 Kabuk ve güvenlik duvarı kuralları kopyalanmaz; tarifler `uygulamalar/` ve `paketler/` altındaki
@@ -43,6 +44,9 @@ asıl dosyaları kullanır.
 
 Bağlamaları `systemd`'den önce çalışan `taban/meta-mobil/files/preinit.sh.in` kurar. Veri bölümü
 bulunamazsa sistem geçici bellekle yine açılır; o oturumda yazılanlar kaybolur.
+
+**Fabrika ayarları:** `mobil-factory-reset --yes` veri bölümüne bir işaret bırakıp yeniden başlatır; silme,
+`systemd` başlamadan önce yapılır. Yarıda kesilirse sonraki açılışta baştan başlar.
 
 Cihazda paket yöneticisi (`apt`, `dpkg`, `opkg`) yoktur.
 

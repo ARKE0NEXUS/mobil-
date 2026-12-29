@@ -37,6 +37,18 @@ check machine-id "present" test -s /etc/machine-id
 check no-package-manager "-" no_package_manager
 check firewall "inet pardusm" nft list table inet pardusm
 check no-failed-units "${failed:-none}" test -z "$failed"
+# Services that only the shell image ships
+for unit in NetworkManager.service ModemManager.service polkit.service pardusm-kabuk.service; do
+    systemctl cat "$unit" >/dev/null 2>&1 || continue
+    [ "$unit" = polkit.service ] && systemctl start polkit.service
+    check "unit-${unit%.service}" "$(systemctl is-active "$unit")" systemctl is-active -q "$unit"
+done
+if command -v pardusm-apn >/dev/null; then
+    check carrier-data "28602" sh -c "pardusm-apn --lookup 28602 | grep -q ^mms_proxy="
+fi
+if grep -qw mobil.selftest=reset /proc/cmdline; then
+    check factory-reset-request "-" mobil-factory-reset --yes --no-reboot
+fi
 out "info state=$state data=$data_type boots=$boots machine=$(cat /etc/machine-id) kernel=$(uname -r)"
 out "done"
 sync
