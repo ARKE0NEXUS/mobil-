@@ -1203,6 +1203,21 @@ impl Interface {
             .map_err(failed)
     }
 
+    /// The operator keeps this setting, so both calls need the network.
+    async fn call_waiting(&self, sim: String) -> Result<bool> {
+        let sim = self.0.choose_sim(&sim, Purpose::Calls)?;
+        modem::call_waiting(&self.0.system, &sim.modem)
+            .await
+            .map_err(failed)
+    }
+
+    async fn set_call_waiting(&self, on: bool, sim: String) -> Result<()> {
+        let sim = self.0.choose_sim(&sim, Purpose::Calls)?;
+        modem::set_call_waiting(&self.0.system, &sim.modem, on)
+            .await
+            .map_err(failed)
+    }
+
     /// Every card in the phone, by slot.
     async fn sims(&self) -> Vec<SimInfo> {
         self.0.look_at_sims().await;

@@ -368,6 +368,20 @@ pub async fn hold_and_accept(bus: &Connection, modem: &OwnedObjectPath) -> Resul
         .map(drop)
 }
 
+/// Asks the network whether a second caller is announced during a call.
+pub async fn call_waiting(bus: &Connection, modem: &OwnedObjectPath) -> Result<bool> {
+    call(bus, modem, VOICE, "CallWaitingQuery", &())
+        .await?
+        .body()
+        .deserialize()
+}
+
+pub async fn set_call_waiting(bus: &Connection, modem: &OwnedObjectPath, on: bool) -> Result<()> {
+    call(bus, modem, VOICE, "CallWaitingSetup", &(on,))
+        .await
+        .map(drop)
+}
+
 pub async fn delete_call(bus: &Connection, modem: &OwnedObjectPath, path: &OwnedObjectPath) {
     // Already gone on most modems
     let _ = call(bus, modem, VOICE, "DeleteCall", &(path,)).await;

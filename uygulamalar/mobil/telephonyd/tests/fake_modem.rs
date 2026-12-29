@@ -215,7 +215,8 @@ impl FakeCall {
     ) -> zbus::Result<()>;
 }
 
-struct FakeVoice(Log, u32);
+/// The last field is the call waiting setting that the network keeps
+struct FakeVoice(Log, u32, bool);
 
 #[zbus::interface(name = "org.freedesktop.ModemManager1.Modem.Voice")]
 impl FakeVoice {
@@ -266,6 +267,16 @@ impl FakeVoice {
             call.get_mut().await.state = new;
             FakeCall::phase_changed(call.signal_emitter(), old, new, 0).await?;
         }
+        Ok(())
+    }
+    fn call_waiting_query(&self) -> bool {
+        self.2
+    }
+    fn call_waiting_setup(&mut self, enable: bool) -> fdo::Result<()> {
+        if self.1 == 2 {
+            return Err(fdo::Error::NotSupported("not by this network".into()));
+        }
+        self.2 = enable;
         Ok(())
     }
     fn hangup_all(&self) {
@@ -529,7 +540,7 @@ impl Phone {
             server.at(MODEM, messaging).await?;
             server.at(MODEM, FakeRadio).await?;
             server.at(MODEM, FakeUssd(1)).await?;
-            server.at(MODEM, FakeVoice(log.clone(), 1)).await?;
+            server.at(MODEM, FakeVoice(log.clone(), 1, true)).await?;
             let sim = |iccid| FakeSim {
                 log: log.clone(),
                 iccid,
@@ -561,7 +572,7 @@ impl Phone {
             server.at(MODEM_2, messaging).await?;
             server.at(MODEM_2, FakeRadio).await?;
             server.at(MODEM_2, FakeUssd(2)).await?;
-            server.at(MODEM_2, FakeVoice(log.clone(), 2)).await?;
+            server.at(MODEM_2, FakeVoice(log.clone(), 2, false)).await?;
             let modem = FakeModem {
                 log: log.clone(),
                 state: 8,
@@ -1287,6 +1298,27 @@ fn a_blocked_message_is_kept_but_stays_silent() {
     phone.message_arrives("BANKA", "kod");
     phone.wait_logged("notify BANKA: kod");
     assert!(!phone.logged_start("notify REKLAM"));
+}
+
+#[test]
+fn call_waiting_is_set_for_each_card() {
+    let setup = Setup {
+        second_modem: true,
+        ..Default::default()
+    };
+    let phone = Phone::start("waiting-set", &setup);
+    let on = |sim: &str| -> bool {
+        let reply = phone.call("CallWaiting", &(sim,)).unwrap();
+        reply.body().deserialize().unwrap()
+    };
+    assert!(on("8990A"));
+    assert!(!on("8990B"));
+    phone.call("SetCallWaiting", &(false, "8990A")).unwrap();
+    assert!(!on("8990A"));
+    let refused = phone.call("SetCallWaiting", &(true, "8990B"));
+    assert_eq!(refused.unwrap_err(), "Failed");
+    assert!(!on("8990B"));
+    assert_eq!(phone.call("CallWaiting", &("8990C",)).unwrap_err(), "NoSim");
 }
 
 #[test]
