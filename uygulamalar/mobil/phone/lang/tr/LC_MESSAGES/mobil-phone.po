@@ -11,6 +11,21 @@ msgstr "Yanıtla"
 msgid "Back"
 msgstr "Geri"
 
+msgid "Block"
+msgstr "Engelle"
+
+msgid "Block hidden numbers"
+msgstr "Gizli numaraları engelle"
+
+msgid "Block number"
+msgstr "Numarayı engelle"
+
+msgid "Blocked callers do not ring. Their messages arrive silently and appear again after unblocking. Nobody is blocked for two days after an emergency call."
+msgstr "Engellenenler telefonu çaldıramaz. Mesajları sessizce gelir ve engel kalkınca yeniden görünür. Acil aramadan sonraki iki gün kimse engellenmez."
+
+msgid "Blocked numbers"
+msgstr "Engellenen numaralar"
+
 msgid "Call"
 msgstr "Ara"
 
@@ -98,6 +113,9 @@ msgstr "Kimse bulunamadı."
 msgid "Not in use"
 msgstr "Kullanılmıyor"
 
+msgid "Number, or its start: 0850*"
+msgstr "Numara ya da başı: 0850*"
+
 msgid "On hold"
 msgstr "Beklemede"
 
@@ -106,6 +124,9 @@ msgstr "Telefon"
 
 msgid "Phone number"
 msgstr "Telefon numarası"
+
+msgid "Recent callers who are not in your contacts"
+msgstr "Kişilerinizde olmayan son arayanlar"
 
 msgid "Recents"
 msgstr "Son aramalar"
@@ -134,8 +155,14 @@ msgstr "Gönder"
 msgid "Switch to this SIM"
 msgstr "Bu SIM karta geç"
 
+msgid "Tap again to block"
+msgstr "Engellemek için yeniden dokunun"
+
 msgid "Tap again to delete"
 msgstr "Silmek için yeniden dokunun"
+
+msgid "Tap the red button to block this number. The conversation is hidden until you unblock it."
+msgstr "Bu numarayı engellemek için kırmızı düğmeye dokunun. Engel kalkana kadar konuşma gizlenir."
 
 msgid "Tap the red button to delete this conversation."
 msgstr "Bu konuşmayı silmek için kırmızı düğmeye dokunun."
@@ -170,6 +197,9 @@ msgstr "Bu geçerli bir numara değil."
 msgid "This phone uses one SIM card at a time. After switching there is no network for a short while."
 msgstr "Bu telefon aynı anda tek SIM kart kullanır. Geçişten sonra kısa bir süre şebeke olmaz."
 
+msgid "Unblock"
+msgstr "Engeli kaldır"
+
 msgid "Unlock"
 msgstr "Kilidi aç"
 
@@ -185,8 +215,8 @@ msgstr "Mesaj yaz"
 msgid "Your calls appear here."
 msgstr "Aramalarınız burada görünür."
 
-msgid "{0} attempts left for the PIN of {1}"
-msgstr "{0} deneme kaldı: {1} PIN'i"
-
 msgid "{0} SMS, {1} characters left"
 msgstr "{0} SMS, {1} karakter kaldı"
+
+msgid "{0} attempts left for the PIN of {1}"
+msgstr "{0} deneme kaldı: {1} PIN'i"

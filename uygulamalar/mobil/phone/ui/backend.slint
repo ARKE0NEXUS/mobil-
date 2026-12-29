@@ -1,6 +1,6 @@
-export enum View { keypad, recents, contacts, contact, edit-contact, messages, conversation, call, sims }
+export enum View { keypad, recents, contacts, contact, edit-contact, messages, conversation, call, sims, blocked }
 
-export enum CallKind { outgoing, incoming, missed }
+export enum CallKind { outgoing, incoming, missed, blocked }
 
 export enum CallPhase { none, dialing, alerting, incoming, active, held }
 
@@ -58,6 +58,12 @@ export struct SimEntry {
     for-messages: bool,
 }
 
+export struct BlockEntry {
+    /// What the service is told
+    address: string,
+    title: string,
+}
+
 export struct SmsSize {
     parts: int,
     left: int,
@@ -107,6 +113,12 @@ export global Backend {
     /// The card that waits for its PIN or PUK; lock 0 when none does
     in property <SimEntry> locked-sim;
 
+    in property <[BlockEntry]> blocked;
+    in property <bool> block-hidden;
+    /// Callers that could be blocked, newest first
+    in property <[BlockEntry]> recent-callers;
+    in-out property <string> block-draft;
+
     in property <bool> busy;
     in-out property <Notice> notice;
     in-out property <string> code-reply;
@@ -124,6 +136,9 @@ export global Backend {
     /// Purpose: "calls" or "messages"
     callback default-sim(purpose: string, id: string);
     callback use-sim(id: string);
+    callback block(address: string);
+    callback unblock(address: string);
+    callback set-block-hidden(on: bool);
     callback search-contacts(text: string);
     /// Index -1 adds a contact
     callback save-contact(index: int, name: string, first: string, second: string);

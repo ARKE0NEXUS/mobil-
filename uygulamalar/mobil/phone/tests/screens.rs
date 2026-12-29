@@ -3,14 +3,15 @@
 #[path = "../../kit/tests/offscreen.rs"]
 mod offscreen;
 
+use mobil_core::blocked::Blocked;
 use mobil_core::contacts::Contact;
 use mobil_core::history::{Call, CallKind, Conversation, Message};
 use mobil_core::sims::Sims;
 use mobil_core::telephony::CallState;
 use mobil_phone::ui::{AppWindow, Backend, Notice, SmsSize, Theme, View};
 use mobil_phone::{
-    call_entries, contact_entries, conversation_entries, message_entries, select_language,
-    show_call, show_sims, Sim,
+    blocked_entries, call_entries, contact_entries, conversation_entries, message_entries,
+    recent_callers, select_language, show_call, show_sims, Sim,
 };
 use offscreen::capture;
 use slint::{ComponentHandle, Model, ModelRc, PhysicalSize, VecModel};
@@ -60,6 +61,8 @@ fn sample(app: &AppWindow, sims: &[Sim], turkish: bool) {
         call(300, CallKind::Missed, "+905550000000", 0),
         call(4000, CallKind::Outgoing, "+442079460000", 75),
         call(90_000, CallKind::Incoming, "4440000", 3700),
+        call(100_000, CallKind::Blocked, "08500000000", 0),
+        call(200_000, CallKind::Missed, "02120000001", 0),
         call(900_000, CallKind::Incoming, "", 12),
     ];
     let message = |ago, outgoing, read, number: &str, text: &str| Message {
@@ -110,12 +113,20 @@ fn sample(app: &AppWindow, sims: &[Sim], turkish: bool) {
         known.saw(&sim.id, sim.slot);
         known.rename(&sim.id, &sim.name);
     }
+    let mut blocked = Blocked::default();
+    for entry in ["0850*", "0555 000 00 09", "REKLAM"] {
+        assert!(blocked.add(entry));
+    }
     let backend = app.global::<Backend>();
+    backend.set_block_hidden(true);
+    backend.set_blocked(model(blocked_entries(&blocked, &contacts)));
+    backend.set_recent_callers(model(recent_callers(&calls, &contacts, &blocked)));
     backend.set_calls(model(call_entries(&calls, &contacts, &known, turkish)));
     backend.set_contacts(model(contact_entries(&contacts, "")));
     backend.set_conversations(model(conversation_entries(
         &conversations,
         &contacts,
+        &blocked,
         turkish,
     )));
     backend.set_messages(model(message_entries(&chat, &known, turkish)));
@@ -158,6 +169,7 @@ fn every_page_renders() {
         (View::EditContact, "edit-contact"),
         (View::Messages, "messages"),
         (View::Conversation, "conversation"),
+        (View::Blocked, "blocked"),
     ];
     let mut seen = HashSet::new();
     let mut english = Vec::new();

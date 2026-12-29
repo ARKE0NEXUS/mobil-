@@ -2587,6 +2587,7 @@ dependencies = [
 name = "mobil-telephonyd"
 version = "0.1.0"
 dependencies = [
+ "async-io",
  "futures-lite",
  "mobil-core",
  "serde",

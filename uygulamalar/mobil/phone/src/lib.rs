@@ -14,6 +14,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use chrono::Local;
+use mobil_core::blocked::{self, Blocked};
 use mobil_core::contacts::{self, Contact};
 use mobil_core::history::{self, CallKind as LoggedKind, Conversation};
 use mobil_core::phone::{self, Dial};
@@ -22,14 +23,15 @@ use mobil_core::telephony::CallState;
 use mobil_core::{desktop, files, sms};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 use ui::{
-    AppWindow, Backend, CallEntry, CallKind, CallPhase, ContactEntry, ConversationEntry,
-    MessageEntry, Notice, SimEntry, SmsSize, Theme, View,
+    AppWindow, Backend, BlockEntry, CallEntry, CallKind, CallPhase, ContactEntry,
+    ConversationEntry, MessageEntry, Notice, SimEntry, SmsSize, Theme, View,
 };
 
 pub use bus::{Call, Event, ServiceError, Sim};
 
 pub const APP_ID: &str = "io.github.arke0nexus.mobil.Phone";
 const MAX_CALLS: usize = 200;
+const RECENT_CALLERS: usize = 5;
 const MAX_MESSAGES: usize = 300;
 
 pub fn select_language(language: &str) {
@@ -56,6 +58,12 @@ fn load_contacts() -> Vec<Contact> {
 fn load_sims() -> Sims {
     data_dir()
         .and_then(|dir| Sims::load(&dir).ok())
+        .unwrap_or_default()
+}
+
+fn load_blocked() -> Blocked {
+    data_dir()
+        .and_then(|dir| Blocked::load(&dir).ok())
         .unwrap_or_default()
 }
 
@@ -93,6 +101,10 @@ pub fn call_entries(
             if let Some(sim) = sims.past_label(&call.sim) {
                 detail = format!("{detail} · {sim}");
             }
+            if call.kind == LoggedKind::Blocked {
+                let blocked = if turkish { "Engellendi" } else { "Blocked" };
+                detail = format!("{blocked} · {detail}");
+            }
             CallEntry {
                 title: title(contacts, &call.number, turkish).into(),
                 number: call.number.as_str().into(),
@@ -101,15 +113,55 @@ pub fn call_entries(
                     LoggedKind::Outgoing => CallKind::Outgoing,
                     LoggedKind::Incoming => CallKind::Incoming,
                     LoggedKind::Missed => CallKind::Missed,
+                    LoggedKind::Blocked => CallKind::Blocked,
                 },
             }
         })
         .collect()
 }
 
+/// The latest callers that are neither contacts nor blocked, each one once.
+pub fn recent_callers(
+    calls: &[history::Call],
+    contacts: &[Contact],
+    blocked: &Blocked,
+) -> Vec<BlockEntry> {
+    let mut callers: Vec<BlockEntry> = Vec::new();
+    for call in calls.iter().take(MAX_CALLS) {
+        let key = phone::key(&call.number);
+        let candidate = matches!(call.kind, LoggedKind::Incoming | LoggedKind::Missed)
+            && !call.number.is_empty()
+            && !phone::is_emergency(&call.number)
+            && contacts::name_of(contacts, &call.number).is_none()
+            && !blocked.matches(&call.number, false);
+        if candidate && callers.iter().all(|caller| caller.address != key.as_str()) {
+            callers.push(BlockEntry {
+                title: phone::display(&key).into(),
+                address: key.into(),
+            });
+        }
+        if callers.len() == RECENT_CALLERS {
+            break;
+        }
+    }
+    callers
+}
+
+pub fn blocked_entries(blocked: &Blocked, contacts: &[Contact]) -> Vec<BlockEntry> {
+    let entries = blocked.entries.iter().map(|entry| BlockEntry {
+        address: entry.as_str().into(),
+        title: contacts::name_of(contacts, entry)
+            .map_or_else(|| blocked::display(entry), ToString::to_string)
+            .into(),
+    });
+    entries.collect()
+}
+
+/// Conversations with blocked numbers are left out; they come back after unblocking.
 pub fn conversation_entries(
     conversations: &[Conversation],
     contacts: &[Contact],
+    blocked: &Blocked,
     turkish: bool,
 ) -> Vec<ConversationEntry> {
     let now = Local::now();
@@ -117,6 +169,10 @@ pub fn conversation_entries(
         .iter()
         .filter_map(|conversation| {
             let last = conversation.messages.last()?;
+            let known = contacts::name_of(contacts, &last.number).is_some();
+            if !last.number.is_empty() && blocked.matches(&last.number, known) {
+                return None;
+            }
             Some(ConversationEntry {
                 key: conversation.key.as_str().into(),
                 title: title(contacts, &last.number, turkish).into(),
@@ -295,6 +351,7 @@ fn show_history(app: &AppWindow, turkish: bool) {
     let Some(dir) = data_dir() else { return };
     let contacts = load_contacts();
     let sims = load_sims();
+    let blocked = load_blocked();
     let calls = history::calls(&dir).unwrap_or_default();
     let conversations = history::conversations(&dir).unwrap_or_default();
     let backend = app.global::<Backend>();
@@ -302,8 +359,12 @@ fn show_history(app: &AppWindow, turkish: bool) {
     backend.set_conversations(model(conversation_entries(
         &conversations,
         &contacts,
+        &blocked,
         turkish,
     )));
+    backend.set_block_hidden(blocked.hidden);
+    backend.set_blocked(model(blocked_entries(&blocked, &contacts)));
+    backend.set_recent_callers(model(recent_callers(&calls, &contacts, &blocked)));
 
     let open = backend.get_conversation();
     if app.get_view() != View::Conversation || open.is_empty() {
@@ -576,6 +637,37 @@ fn connect_calls(app: &AppWindow) {
     });
 }
 
+fn connect_blocked(app: &AppWindow, turkish: bool) {
+    let backend = app.global::<Backend>();
+    let weak = app.as_weak();
+    backend.on_block(move |address| {
+        run_action(
+            &weak,
+            Notice::SaveFailed,
+            move || bus::call("Block", &(address.as_str(),)).map(drop),
+            move |app, ()| {
+                let backend = app.global::<Backend>();
+                backend.set_block_draft(SharedString::default());
+                if app.get_view() == View::Conversation {
+                    backend.set_conversation(SharedString::default());
+                    app.set_view(View::Messages);
+                }
+                show_history(app, turkish);
+            },
+        );
+    });
+    let weak = app.as_weak();
+    backend.on_unblock(move |address| {
+        let unblock = move || bus::call("Unblock", &(address.as_str(),)).map(drop);
+        run_action(&weak, Notice::SaveFailed, unblock, |_, ()| {});
+    });
+    let weak = app.as_weak();
+    backend.on_set_block_hidden(move |on| {
+        let change = move || bus::call("BlockHidden", &(on,)).map(drop);
+        run_action(&weak, Notice::SaveFailed, change, |_, ()| {});
+    });
+}
+
 fn connect_sims(app: &AppWindow) {
     let backend = app.global::<Backend>();
     let weak = app.as_weak();
@@ -633,6 +725,7 @@ pub fn connect(app: &AppWindow, turkish: bool) {
     app.global::<Theme>().set_dark(desktop::prefers_dark());
     connect_calls(app);
     connect_sims(app);
+    connect_blocked(app, turkish);
     connect_messages(app, turkish);
     connect_contacts(app, turkish);
     app.global::<Backend>()
@@ -698,6 +791,40 @@ mod tests {
         assert_eq!(found("zz").len(), 0);
         assert_eq!(contact_entries(&contacts, "IŞ")[0].index, 1);
         assert_eq!(contact_entries(&contacts, "")[0].initial, "İ");
+    }
+
+    #[test]
+    fn only_strangers_are_offered_for_blocking() {
+        let call = |kind, number: &str| history::Call {
+            time: 0,
+            kind,
+            number: number.into(),
+            seconds: 0,
+            sim: String::new(),
+        };
+        let calls = [
+            call(LoggedKind::Missed, "+905550000001"),
+            call(LoggedKind::Incoming, "05550000001"),
+            call(LoggedKind::Incoming, "05550000002"),
+            call(LoggedKind::Outgoing, "05550000003"),
+            call(LoggedKind::Missed, "08500000000"),
+            call(LoggedKind::Incoming, "112"),
+            call(LoggedKind::Missed, ""),
+        ];
+        let contacts = [Contact::new("İpek", &["0555 000 00 02"])];
+        let mut blocked = Blocked::default();
+        blocked.add("0850*");
+        let callers = recent_callers(&calls, &contacts, &blocked);
+        assert_eq!(callers.len(), 1);
+        assert_eq!(callers[0].address, "+905550000001");
+        assert_eq!(callers[0].title, "0555 000 00 01");
+
+        blocked.add("05550000002");
+        let titles: Vec<_> = blocked_entries(&blocked, &contacts)
+            .into_iter()
+            .map(|entry| entry.title)
+            .collect();
+        assert_eq!(titles, ["0850*", "İpek"]);
     }
 
     #[test]

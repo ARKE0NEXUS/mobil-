@@ -601,6 +601,11 @@ impl Phone {
     }
 
     fn ring_on(&self, modem: &str, number: &str) {
+        self.announce_call(modem, number);
+        wait_for("ringing", || self.current().0 == "incoming");
+    }
+
+    fn announce_call(&self, modem: &str, number: &str) {
         let call = FakeCall {
             log: self.log.clone(),
             modem: 1 + u32::from(modem == MODEM_2),
@@ -614,7 +619,42 @@ impl Phone {
             FakeVoice::call_added(&emitter, ObjectPath::try_from(CALL)?).await
         })
         .unwrap();
-        wait_for("ringing", || self.current().0 == "incoming");
+    }
+
+    /// The modem learns the number of a call that it has already announced.
+    fn number_arrives(&self, number: &str) {
+        block_on(async {
+            let server = self.fake.object_server();
+            let call = server.interface::<_, FakeCall>(CALL).await?;
+            let mut content = call.get_mut().await;
+            content.number = number.into();
+            content.number_changed(call.signal_emitter()).await
+        })
+        .unwrap();
+    }
+
+    fn message_arrives(&self, number: &str, text: &str) {
+        let sms = FakeSms {
+            log: self.log.clone(),
+            modem: 1,
+            state: 3,
+            number: number.into(),
+            text: text.into(),
+        };
+        block_on(async {
+            self.fake.object_server().at(MESSAGE, sms).await?;
+            let emitter = SignalEmitter::new(&self.fake, MODEM)?;
+            FakeMessaging::added(&emitter, ObjectPath::try_from(MESSAGE)?, true).await
+        })
+        .unwrap();
+    }
+
+    fn logged_start(&self, start: &str) -> bool {
+        self.log
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|l| l.starts_with(start))
     }
 }
 
@@ -1080,4 +1120,105 @@ fn a_restarted_modem_is_used_under_its_new_path() {
         .call("SendMessage", &("05550000000", "x", ""))
         .unwrap();
     assert!(phone.logged("send 05550000000 x on 2"));
+}
+
+const BLOCKED_NUMBER: &str = "+905550000000";
+
+#[test]
+fn a_blocked_call_ends_without_ringing() {
+    let setup = Setup {
+        contacts: "BEGIN:VCARD\nFN:Örnek Kurum\nTEL:0850 000 00 01\nEND:VCARD\n",
+        ..Default::default()
+    };
+    let phone = Phone::start("block", &setup);
+    phone.call("Block", &("0555 000 00 00",)).unwrap();
+    phone.call("Block", &("0850*",)).unwrap();
+    assert_eq!(phone.call("Block", &("112",)).unwrap_err(), "InvalidNumber");
+
+    for number in [BLOCKED_NUMBER, "08500000000"] {
+        phone.log.lock().unwrap().clear();
+        phone.announce_call(MODEM, number);
+        phone.wait_logged("hangup");
+        phone.wait_logged("delete call");
+    }
+    let expected = [
+        (CallKind::Blocked, "08500000000".to_string()),
+        (CallKind::Blocked, BLOCKED_NUMBER.to_string()),
+    ];
+    wait_for("the log", || log_of(&phone.dir) == expected);
+    assert_eq!(phone.current().0, "none");
+    assert_eq!(phone.opened(), "");
+    assert!(!phone.logged_start("feedback") && !phone.logged_start("notify"));
+
+    // A contact is reachable although its number starts like the blocked ones
+    phone.log.lock().unwrap().clear();
+    phone.ring("08500000001");
+    phone.network_sets(7);
+    phone.wait_logged("delete call");
+    phone.wait_logged("notify Cevapsız arama: Örnek Kurum");
+
+    phone.call("Unblock", &(BLOCKED_NUMBER,)).unwrap();
+    phone.ring(BLOCKED_NUMBER);
+}
+
+#[test]
+fn a_number_that_comes_late_is_still_screened() {
+    let phone = Phone::start("block-late", &Setup::default());
+    phone.call("Block", &(BLOCKED_NUMBER,)).unwrap();
+    phone.ring("");
+    phone.wait_logged("feedback phone-incoming-call 0");
+    phone.number_arrives(BLOCKED_NUMBER);
+    phone.wait_logged("end feedback 5");
+    phone.wait_logged("delete call");
+    wait_for("the log", || log_of(&phone.dir).len() == 1);
+    assert_eq!(log_of(&phone.dir)[0].0, CallKind::Blocked);
+
+    // Hidden calls are blocked too: this one only looks hidden at first
+    phone.call("BlockHidden", &(true,)).unwrap();
+    phone.announce_call(MODEM, "");
+    phone.number_arrives("+905550000001");
+    wait_for("ringing", || phone.current().0 == "incoming");
+    assert_eq!(phone.current().1, "+905550000001");
+    phone.log.lock().unwrap().clear();
+    phone.call("HangUp", &()).unwrap();
+    phone.wait_logged("delete call");
+
+    phone.log.lock().unwrap().clear();
+    phone.announce_call(MODEM, "");
+    phone.wait_logged("delete call");
+    wait_for("the log", || log_of(&phone.dir).len() == 3);
+    assert_eq!(log_of(&phone.dir)[0], (CallKind::Blocked, String::new()));
+    assert!(!phone.logged_start("feedback"));
+}
+
+#[test]
+fn nobody_is_blocked_after_an_emergency_call() {
+    let phone = Phone::start("block-112", &Setup::default());
+    phone.call("Block", &(BLOCKED_NUMBER,)).unwrap();
+    phone.call("BlockHidden", &(true,)).unwrap();
+    phone.call("Dial", &("112",)).unwrap();
+    phone.call("HangUp", &()).unwrap();
+    phone.wait_logged("delete call");
+    phone.log.lock().unwrap().clear();
+    phone.ring(BLOCKED_NUMBER);
+    phone.call("HangUp", &()).unwrap();
+    phone.wait_logged("delete call");
+    phone.ring("");
+}
+
+#[test]
+fn a_blocked_message_is_kept_but_stays_silent() {
+    let phone = Phone::start("block-sms", &Setup::default());
+    phone.call("Block", &("REKLAM",)).unwrap();
+    phone.message_arrives("REKLAM", "indirim");
+    phone.wait_logged("delete message on 1");
+    let kept = &history::conversations(&phone.dir).unwrap()[0];
+    assert_eq!(
+        (kept.messages[0].text.as_str(), kept.unread),
+        ("indirim", 0)
+    );
+
+    phone.message_arrives("BANKA", "kod");
+    phone.wait_logged("notify BANKA: kod");
+    assert!(!phone.logged_start("notify REKLAM"));
 }

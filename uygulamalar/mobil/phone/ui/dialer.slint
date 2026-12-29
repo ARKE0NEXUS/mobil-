@@ -99,8 +99,12 @@ component KeypadView inherits Rectangle {
 }
 
 component RecentsView inherits Page {
+    callback manage-blocked();
     title: @tr("Recents");
     can-go-back: false;
+    action-icon: @image-url("icons/block.svg");
+    action-label: @tr("Blocked numbers");
+    action => { root.manage-blocked(); }
     StatusBar { }
     if Backend.calls.length == 0: Empty {
         icon: @image-url("icons/recents.svg");
@@ -116,6 +120,7 @@ component RecentsView inherits Page {
                 Icon {
                     source: entry.kind == CallKind.outgoing ? @image-url("icons/outgoing.svg")
                         : entry.kind == CallKind.incoming ? @image-url("icons/incoming.svg")
+                        : entry.kind == CallKind.blocked ? @image-url("icons/block.svg")
                         : @image-url("icons/missed.svg");
                     tint: entry.kind == CallKind.missed ? Theme.danger : Theme.muted;
                     width: 20px;
@@ -251,7 +256,11 @@ export component DialerView inherits Rectangle {
                 number <=> root.number;
                 manage-sims => { Backend.notice = Notice.none; root.view = View.sims; }
             }
-            if root.view == View.recents: RecentsView { width: 100%; height: 100%; }
+            if root.view == View.recents: RecentsView {
+                width: 100%;
+                height: 100%;
+                manage-blocked => { Backend.notice = Notice.none; root.view = View.blocked; }
+            }
             if root.view == View.contacts: ContactsView {
                 width: 100%;
                 height: 100%;

@@ -1,0 +1,93 @@
+import { Theme } from "../../kit/theme.slint";
+import { Card, Field, Page, Paragraph, PillButton, SectionTitle, Toggle } from "../../kit/components.slint";
+import { Backend } from "backend.slint";
+import { StatusBar } from "parts.slint";
+
+component NumberRow inherits HorizontalLayout {
+    in property <string> number;
+    in property <string> action;
+    in property <bool> danger;
+    callback clicked();
+    padding: 8px;
+    padding-left: 14px;
+    spacing: 10px;
+    Text {
+        horizontal-stretch: 1;
+        text: root.number;
+        color: Theme.text;
+        font-size: 16px;
+        font-weight: 600;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+    PillButton {
+        text: root.action;
+        primary: false;
+        danger: root.danger;
+        enabled: !Backend.busy;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component BlockedView inherits Page {
+    title: @tr("Blocked numbers");
+    StatusBar { }
+    Card {
+        HorizontalLayout {
+            padding: 14px;
+            spacing: 12px;
+            Text {
+                horizontal-stretch: 1;
+                text: @tr("Block hidden numbers");
+                color: Theme.text;
+                font-size: 16px;
+                wrap: word-wrap;
+                vertical-alignment: center;
+            }
+            VerticalLayout {
+                alignment: center;
+                Toggle {
+                    label: @tr("Block hidden numbers");
+                    checked: Backend.block-hidden;
+                    enabled: !Backend.busy;
+                    toggled => { Backend.set-block-hidden(!Backend.block-hidden); }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        address := Field {
+            horizontal-stretch: 1;
+            label: @tr("Number, or its start: 0850*");
+            text <=> Backend.block-draft;
+        }
+        VerticalLayout {
+            alignment: end;
+            PillButton {
+                text: @tr("Block");
+                enabled: !Backend.busy && address.text != "";
+                clicked => { Backend.block(address.text); }
+            }
+        }
+    }
+    if Backend.blocked.length > 0: Card {
+        for entry in Backend.blocked: NumberRow {
+            number: entry.title;
+            action: @tr("Unblock");
+            clicked => { Backend.unblock(entry.address); }
+        }
+    }
+    if Backend.recent-callers.length > 0: SectionTitle { text: @tr("Recent callers who are not in your contacts"); }
+    if Backend.recent-callers.length > 0: Card {
+        for entry in Backend.recent-callers: NumberRow {
+            number: entry.title;
+            action: @tr("Block");
+            danger: true;
+            clicked => { Backend.block(entry.address); }
+        }
+    }
+    Paragraph {
+        text: @tr("Blocked callers do not ring. Their messages arrive silently and appear again after unblocking. Nobody is blocked for two days after an emergency call.");
+    }
+}

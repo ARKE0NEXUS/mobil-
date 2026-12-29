@@ -100,6 +100,7 @@ component ConversationView inherits Rectangle {
     callback back();
     property <bool> is-new: Backend.conversation == "";
     property <bool> confirm;
+    property <bool> confirm-block;
     property <length> column: min(root.width, 640px);
     property <SmsSize> info: Backend.sms-size(Backend.draft);
     background: Theme.background;
@@ -139,6 +140,20 @@ component ConversationView inherits Rectangle {
                 if !root.is-new: VerticalLayout {
                     alignment: center;
                     IconButton {
+                        icon: @image-url("icons/block.svg");
+                        label: root.confirm-block ? @tr("Tap again to block") : @tr("Block number");
+                        tint: root.confirm-block ? Theme.on-accent : Theme.text;
+                        fill: root.confirm-block ? Theme.danger : transparent;
+                        clicked => {
+                            if (root.confirm-block) { Backend.block(Backend.conversation); }
+                            root.confirm-block = !root.confirm-block;
+                            root.confirm = false;
+                        }
+                    }
+                }
+                if !root.is-new: VerticalLayout {
+                    alignment: center;
+                    IconButton {
                         icon: @image-url("icons/delete.svg");
                         label: root.confirm ? @tr("Tap again to delete") : @tr("Delete conversation");
                         tint: root.confirm ? Theme.on-accent : Theme.text;
@@ -146,6 +161,7 @@ component ConversationView inherits Rectangle {
                         clicked => {
                             if (root.confirm) { Backend.delete-conversation(Backend.conversation); }
                             root.confirm = !root.confirm;
+                            root.confirm-block = false;
                         }
                     }
                 }
@@ -158,8 +174,9 @@ component ConversationView inherits Rectangle {
                 padding-left: 16px;
                 padding-right: 16px;
                 spacing: 10px;
-                if root.confirm: Text {
-                    text: @tr("Tap the red button to delete this conversation.");
+                if root.confirm || root.confirm-block: Text {
+                    text: root.confirm ? @tr("Tap the red button to delete this conversation.")
+                        : @tr("Tap the red button to block this number. The conversation is hidden until you unblock it.");
                     color: Theme.danger;
                     font-size: 15px;
                     font-weight: 600;

@@ -12,6 +12,8 @@ pub enum CallKind {
     Outgoing,
     Incoming,
     Missed,
+    /// Rejected without ringing
+    Blocked,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,6 +76,7 @@ impl Call {
             CallKind::Outgoing => "out",
             CallKind::Incoming => "in",
             CallKind::Missed => "missed",
+            CallKind::Blocked => "blocked",
         };
         format!(
             "{}\t{kind}\t{}\t{}\t{}\n",
@@ -92,6 +95,7 @@ impl Call {
                 "out" => CallKind::Outgoing,
                 "in" => CallKind::Incoming,
                 "missed" => CallKind::Missed,
+                "blocked" => CallKind::Blocked,
                 _ => return None,
             },
             seconds: fields.next()?.parse().ok()?,
@@ -284,7 +288,7 @@ mod tests {
         files::append(&dir.0, CALLS, "17\tout\n\u{0}\u{0}garbage\n").unwrap();
         let later = Call {
             time: 9,
-            kind: CallKind::Outgoing,
+            kind: CallKind::Blocked,
             number: "+4420".into(),
             seconds: 61,
             sim: "8990B".into(),

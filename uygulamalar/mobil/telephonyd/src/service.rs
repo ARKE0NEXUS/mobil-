@@ -1,9 +1,11 @@
 use std::collections::{HashMap, HashSet};
 use std::process::Command;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use async_io::Timer;
 use futures_lite::{future, StreamExt};
+use mobil_core::blocked::Blocked;
 use mobil_core::history::{self, CallKind, Message as TextMessage};
 use mobil_core::phone::{self, Dial};
 use mobil_core::sims::{Purpose, Sims};
@@ -23,6 +25,10 @@ const FEEDBACK: &str = "org.sigxcpu.Feedback";
 const FEEDBACK_PATH: &str = "/org/sigxcpu/Feedback";
 /// GSM limit for a long message; also bounds what one call can write to disk
 const MAX_TEXT: usize = 10 * 153;
+/// Some modems announce a call before they know its number
+const NUMBER_DELAY: Duration = Duration::from_millis(1500);
+/// After an emergency call help may call back from any number, or a hidden one
+const HELP_CALLS_BACK: u64 = 48 * 60 * 60;
 
 #[derive(Debug, zbus::DBusError)]
 #[zbus(prefix = "io.github.arke0nexus.mobil.Telephony.Error")]
@@ -109,6 +115,8 @@ struct State {
     sims: Vec<Sim>,
     /// Oldest first; the first one is shown
     calls: Vec<Call>,
+    /// Blocked calls that are being ended
+    rejected: HashSet<OwnedObjectPath>,
     /// Feedback id of the ring tone
     ring: Option<u32>,
     /// Being stored, or stored but not deleted because the modem refused
@@ -146,6 +154,42 @@ impl Telephony {
         let mut settings = Sims::load(&self.config.data_dir).map_err(failed)?;
         change(&mut settings)?;
         settings.save(&self.config.data_dir).map_err(failed)
+    }
+
+    fn blocked(&self) -> Blocked {
+        Blocked::load(&self.config.data_dir).unwrap_or_else(|error| {
+            eprintln!("block list not read: {error}");
+            Blocked::default()
+        })
+    }
+
+    async fn change_blocked(&self, change: impl FnOnce(&mut Blocked) -> Result<()>) -> Result<()> {
+        // An unreadable file must not be replaced by an empty one
+        let mut blocked = Blocked::load(&self.config.data_dir).map_err(failed)?;
+        change(&mut blocked)?;
+        blocked.save(&self.config.data_dir).map_err(failed)?;
+        self.emit("HistoryChanged", &()).await;
+        Ok(())
+    }
+
+    fn is_blocked(&self, address: &str) -> bool {
+        let contacts = contacts::load(&self.config.data_dir).unwrap_or_default();
+        let known = contacts::name_of(&contacts, address).is_some();
+        self.blocked().matches(address, known) && !self.expects_help()
+    }
+
+    fn expects_help(&self) -> bool {
+        let calling = |call: &Call| !call.incoming && phone::is_emergency(&call.number);
+        if self.state().calls.iter().any(calling) {
+            return true;
+        }
+        let since = now().saturating_sub(HELP_CALLS_BACK);
+        let calls = history::calls(&self.config.data_dir).unwrap_or_default();
+        calls.iter().any(|call| {
+            call.time >= since
+                && call.kind == CallKind::Outgoing
+                && phone::is_emergency(&call.number)
+        })
     }
 
     fn sim(&self, id: &str) -> Result<Sim> {
@@ -447,10 +491,30 @@ impl Telephony {
     }
 
     async fn update_call(&self, modem: &OwnedObjectPath, path: &OwnedObjectPath) {
-        let Ok(facts) = modem::call_facts(&self.system, path).await else {
+        if self.state().rejected.contains(path) {
+            return;
+        }
+        let Ok(mut facts) = modem::call_facts(&self.system, path).await else {
             self.end_call(path).await;
             return;
         };
+        let undecided = {
+            let state = self.state();
+            let known = state.calls.iter().find(|call| call.path == *path);
+            facts.phase == Phase::Incoming && known.is_none_or(|call| call.number.is_empty())
+        };
+        if undecided {
+            if facts.number.is_empty() && self.blocked().hidden {
+                Timer::after(NUMBER_DELAY).await;
+                if let Ok(later) = modem::call_facts(&self.system, path).await {
+                    facts = later;
+                }
+            }
+            if self.is_blocked(&facts.number) {
+                self.reject(modem, path, facts.number).await;
+                return;
+            }
+        }
         if facts.phase == Phase::Ended {
             self.end_call(path).await;
             return;
@@ -487,6 +551,38 @@ impl Telephony {
         if is_new {
             self.open_app(&["--call"]);
         }
+    }
+
+    /// Ends a blocked call without a sound or a notification; only the call log shows it.
+    async fn reject(&self, modem: &OwnedObjectPath, path: &OwnedObjectPath, number: String) {
+        let shown = {
+            let mut state = self.state();
+            if !state.rejected.insert(path.clone()) {
+                return;
+            }
+            let position = state.calls.iter().position(|call| call.path == *path);
+            position.map(|index| state.calls.remove(index)).is_some()
+        };
+        if shown {
+            // It rang until the modem told the number
+            self.publish_call().await;
+        }
+        if let Err(error) = modem::control_call(&self.system, path, "Hangup").await {
+            eprintln!("blocked call not ended: {error}");
+        }
+        let record = LoggedCall {
+            time: now(),
+            kind: CallKind::Blocked,
+            number,
+            seconds: 0,
+            sim: self.sim_of(modem),
+        };
+        if let Err(error) = history::add_call(&self.config.data_dir, &record) {
+            eprintln!("call not logged: {error}");
+        }
+        modem::delete_call(&self.system, modem, path).await;
+        self.state().rejected.remove(path);
+        self.emit("HistoryChanged", &()).await;
     }
 
     async fn end_call(&self, path: &OwnedObjectPath) {
@@ -550,10 +646,12 @@ impl Telephony {
         };
         self.state().partial.remove(path);
         let sim = self.sim_of(modem);
+        // Kept, so that a wrong entry in the list loses nothing
+        let silent = !number.is_empty() && self.is_blocked(&number);
         let message = TextMessage {
             time: now(),
             outgoing: false,
-            read: false,
+            read: silent,
             number,
             text,
             sim,
@@ -568,11 +666,26 @@ impl Telephony {
             eprintln!("message stays on the modem: {error}");
         }
         self.emit("HistoryChanged", &()).await;
+        if silent {
+            return removed.is_ok();
+        }
         let title = self.with_sim(self.caller_name(&message.number), &message.sim);
         self.notify(&title, &message.text, &phone::key(&message.number))
             .await;
         self.feedback("message-new-sms", -1).await;
         removed.is_ok()
+    }
+
+    /// A call that is not listed yet is announced by `CallAdded`.
+    async fn refresh_call(&self, path: &OwnedObjectPath) {
+        let modem = {
+            let state = self.state();
+            let mut calls = state.calls.iter();
+            calls.find(|c| c.path == *path).map(|c| c.modem.clone())
+        };
+        if let Some(modem) = modem {
+            self.update_call(&modem, path).await;
+        }
     }
 
     /// The values always come from ModemManager itself, never from the signal.
@@ -597,17 +710,7 @@ impl Telephony {
                     self.end_call(&call).await;
                 }
             }
-            (modem::CALL, "StateChanged") => {
-                // A call that is not listed yet is announced by CallAdded
-                let owner = {
-                    let state = self.state();
-                    let mut calls = state.calls.iter();
-                    calls.find(|c| c.path == path).map(|c| c.modem.clone())
-                };
-                if let Some(modem) = owner {
-                    self.update_call(&modem, &path).await;
-                }
-            }
+            (modem::CALL, "StateChanged") => self.refresh_call(&path).await,
             (modem::MESSAGING, "Added") => {
                 // The flag is false for messages created on this phone
                 if let Ok((message, true)) = body.deserialize::<(OwnedObjectPath, bool)>() {
@@ -620,6 +723,8 @@ impl Telephony {
                     .map(|(interface, _, _)| interface)
                     .unwrap_or_default();
                 match changed.as_str() {
+                    // The number may come after the first ring
+                    modem::CALL => self.refresh_call(&path).await,
                     modem::SMS => {
                         let owner = self.state().partial.get(&path).cloned();
                         if let Some(modem) = owner {
@@ -830,6 +935,37 @@ impl Interface {
         self.0.close_notifications(&conversation).await;
         self.0.emit("HistoryChanged", &()).await;
         Ok(())
+    }
+
+    /// A number, a sender name, or the start of numbers such as `0850*`.
+    async fn block(&self, address: String) -> Result<()> {
+        let change = |blocked: &mut Blocked| {
+            if blocked.add(&address) {
+                Ok(())
+            } else {
+                Err(Error::InvalidNumber("this cannot be blocked".into()))
+            }
+        };
+        self.0.change_blocked(change).await?;
+        self.0.close_notifications(&phone::key(&address)).await;
+        Ok(())
+    }
+
+    async fn unblock(&self, entry: String) -> Result<()> {
+        let change = |blocked: &mut Blocked| {
+            blocked.remove(&entry);
+            Ok(())
+        };
+        self.0.change_blocked(change).await
+    }
+
+    /// Calls that do not show their number
+    async fn block_hidden(&self, on: bool) -> Result<()> {
+        let change = |blocked: &mut Blocked| {
+            blocked.hidden = on;
+            Ok(())
+        };
+        self.0.change_blocked(change).await
     }
 
     /// Runs a network code such as `*123#` and returns the operator's answer.

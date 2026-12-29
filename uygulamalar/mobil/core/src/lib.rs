@@ -2,6 +2,7 @@
 //! No UI toolkit and no D-Bus here, so everything is testable on any host.
 
 pub mod attempts;
+pub mod blocked;
 pub mod contacts;
 pub mod desktop;
 pub mod device;
