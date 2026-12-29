@@ -46,6 +46,27 @@ done
 if command -v mobil-apn >/dev/null; then
     check carrier-data "28602" sh -c "mobil-apn --lookup 28602 | grep -q ^mms_proxy="
 fi
+# Settings service, called the way System Center does: as the device user, over the bus
+if [ -x /usr/libexec/mobil-settingsd ]; then
+    svc=io.github.arke0nexus.mobil.Settings
+    settings() { # settings <method> [signature args...]
+        su mobil -s /bin/sh -c 'exec busctl --system call "$0" "$1" "$0" "$2" $3' \
+            "$svc" "/$(echo "$svc" | tr . /)" "$1" "${2:-}" 2>&1
+    }
+    refuses() { # refuses <error> <method> <args>
+        settings "$2" "$3" | grep -qi "$1"
+    }
+    if [ "$boots" = 1 ]; then
+        check settings-status "factory PIN, firewall on" test "$(settings Status)" = "bb true true"
+        check settings-weak-pin "refused" refuses TooSimple ChangePin "ss 147147 123456"
+        check settings-wrong-pin "refused" refuses "does not match" ChangePin "ss 111111 258369"
+        check settings-change-pin "-" test -z "$(settings ChangePin "ss 147147 258369")"
+        check settings-old-pin "refused" refuses "does not match" SetFirewall "sb 147147 false"
+    fi
+    if [ "$data_type" = ext4 ] || [ "$boots" = 1 ]; then
+        check settings-pin-kept "personal PIN" test "$(settings Status)" = "bb false true"
+    fi
+fi
 if grep -qw mobil.selftest=reset /proc/cmdline; then
     check factory-reset-request "-" mobil-factory-reset --yes --no-reboot
 fi
