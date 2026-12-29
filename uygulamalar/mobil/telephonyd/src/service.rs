@@ -812,6 +812,44 @@ impl Telephony {
         outcome
     }
 
+    /// Returns once the network has accepted the message. `sim` is the card's id.
+    async fn send(
+        &self,
+        modem: &OwnedObjectPath,
+        sim: String,
+        number: String,
+        text: String,
+    ) -> Result<()> {
+        modem::send_message(&self.system, modem, &number, &text)
+            .await
+            .map_err(failed)?;
+        let message = TextMessage {
+            time: now(),
+            outgoing: true,
+            read: true,
+            number,
+            text,
+            sim,
+        };
+        // The message is out: an error here must not make anyone send it twice
+        if let Err(error) = history::add_message(&self.config.data_dir, &message) {
+            eprintln!("sent message not stored: {error}");
+        }
+        self.emit("HistoryChanged", &()).await;
+        Ok(())
+    }
+
+    /// The card with this id, as the modem describes it now.
+    async fn fresh_sim(&self, id: &str) -> Result<Sim> {
+        self.look_at_sims().await;
+        let sim = self.sim(id)?;
+        if sim.in_use {
+            Ok(sim)
+        } else {
+            Err(Error::NoSim("this SIM card is not in use".into()))
+        }
+    }
+
     async fn dial(&self, number: &str, sim: &str) -> Result<()> {
         match phone::dial_target(number) {
             Some(Dial::Emergency(number)) => self.call_emergency(&number).await,
@@ -825,6 +863,21 @@ impl Telephony {
             Some(Dial::Ussd(_)) | None => Err(Error::InvalidNumber("not a number to call".into())),
         }
     }
+}
+
+fn check_text(text: &str) -> Result<()> {
+    if text.is_empty() || text.chars().count() > MAX_TEXT {
+        return Err(Error::Failed("text is empty or too long".into()));
+    }
+    Ok(())
+}
+
+/// An impossible PIN is not sent: every wrong one brings the SIM closer to its PUK lock.
+fn check_pin(pin: &str) -> Result<()> {
+    if !(4..=8).contains(&pin.len()) || !pin.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(Error::InvalidNumber("a SIM PIN has 4 to 8 digits".into()));
+    }
+    Ok(())
 }
 
 struct Interface(Arc<Telephony>);
@@ -871,6 +924,37 @@ impl Interface {
             .map_err(failed)
     }
 
+    /// Declines the ringing call and answers it with a message from the same SIM.
+    /// The call window is gone by then, so a failure is shown as a notification.
+    async fn decline_with(&self, text: String) -> Result<()> {
+        check_text(&text)?;
+        let phone = &self.0;
+        let (path, modem, sim, number) = {
+            let mut state = phone.state();
+            let call = state
+                .calls
+                .first_mut()
+                .filter(|call| call.phase == Phase::Incoming)
+                .ok_or_else(|| Error::NoCall("nothing rings".into()))?;
+            let Some(Dial::Call(number)) = phone::dial_target(&call.number) else {
+                return Err(Error::InvalidNumber("not a number to write to".into()));
+            };
+            call.declined = true;
+            let (path, modem) = (call.path.clone(), call.modem.clone());
+            (path, modem, call.sim.clone(), number)
+        };
+        modem::control_call(&phone.system, &path, "Hangup")
+            .await
+            .map_err(failed)?;
+        let sent = phone.send(&modem, sim, number.clone(), text).await;
+        if sent.is_err() {
+            let title = phone.say("Message not sent", "Mesaj gönderilemedi");
+            let name = phone.caller_name(&number);
+            phone.notify(title, &name, &phone::key(&number)).await;
+        }
+        sent
+    }
+
     async fn send_tone(&self, tone: String) -> Result<()> {
         if tone.len() != 1 || !tone.contains(|c: char| c.is_ascii_digit() || c == '*' || c == '#') {
             return Err(Error::InvalidNumber("not a tone".into()));
@@ -900,27 +984,9 @@ impl Interface {
             Some(Dial::Call(number) | Dial::Emergency(number)) => number,
             _ => return Err(Error::InvalidNumber("not a number to write to".into())),
         };
-        if text.is_empty() || text.chars().count() > MAX_TEXT {
-            return Err(Error::Failed("text is empty or too long".into()));
-        }
+        check_text(&text)?;
         let sim = phone.choose_sim(&sim, Purpose::Messages)?;
-        modem::send_message(&phone.system, &sim.modem, &number, &text)
-            .await
-            .map_err(failed)?;
-        let message = TextMessage {
-            time: now(),
-            outgoing: true,
-            read: true,
-            number,
-            text,
-            sim: sim.id(),
-        };
-        // The message is out: an error here must not make anyone send it twice
-        if let Err(error) = history::add_message(&phone.config.data_dir, &message) {
-            eprintln!("sent message not stored: {error}");
-        }
-        phone.emit("HistoryChanged", &()).await;
-        Ok(())
+        phone.send(&sim.modem, sim.id(), number, text).await
     }
 
     async fn mark_read(&self, conversation: String) -> Result<()> {
@@ -1051,20 +1117,34 @@ impl Interface {
     }
 
     async fn unlock_sim(&self, pin: String, sim: String) -> Result<()> {
-        if !(4..=8).contains(&pin.len()) || !pin.bytes().all(|b| b.is_ascii_digit()) {
-            // Not sent: every wrong PIN brings the SIM closer to its PUK lock
-            return Err(Error::InvalidNumber("a SIM PIN has 4 to 8 digits".into()));
-        }
+        check_pin(&pin)?;
         // The PIN of one card must never cost an attempt on the other
-        let sim = self.0.sim(&sim)?;
-        if !sim.in_use {
-            return Err(Error::NoSim("this SIM card is not in use".into()));
-        }
+        let sim = self.0.fresh_sim(&sim).await?;
         modem::unlock_sim(&self.0.system, &sim.modem, &pin)
             .await
             .map_err(failed)?;
         if let Err(error) = modem::enable_if_off(&self.0.system, &sim.modem).await {
             eprintln!("modem not enabled after the SIM PIN: {error}");
+        }
+        Ok(())
+    }
+
+    /// For a card that waits for its PUK: unlocks it and sets a new PIN.
+    async fn reset_sim_pin(&self, puk: String, pin: String, sim: String) -> Result<()> {
+        // Ten wrong PUKs destroy the card, so nothing doubtful is sent
+        if puk.len() != 8 || !puk.bytes().all(|b| b.is_ascii_digit()) {
+            return Err(Error::InvalidNumber("a PUK has 8 digits".into()));
+        }
+        check_pin(&pin)?;
+        let sim = self.0.fresh_sim(&sim).await?;
+        if sim.network.lock != modem::LOCK_PUK {
+            return Err(Error::Failed("this SIM card does not ask for a PUK".into()));
+        }
+        modem::reset_pin(&self.0.system, &sim.modem, &puk, &pin)
+            .await
+            .map_err(failed)?;
+        if let Err(error) = modem::enable_if_off(&self.0.system, &sim.modem).await {
+            eprintln!("modem not enabled after the PUK: {error}");
         }
         Ok(())
     }

@@ -22,6 +22,9 @@ const DISABLED: i32 = 3;
 const ENABLED: i32 = 6;
 /// MMModemLock
 const LOCK_NONE: u32 = 1;
+const LOCK_PIN2: u32 = 3;
+pub const LOCK_PUK: u32 = 4;
+const LOCK_PUK2: u32 = 5;
 /// MMSmsState
 const SMS_RECEIVED: u32 = 3;
 
@@ -179,7 +182,8 @@ pub async fn list(bus: &Connection) -> Vec<Modem> {
 
 fn network(facts: &Properties, radio: Option<&Properties>) -> Network {
     let lock = match unsigned(facts, "UnlockRequired") {
-        LOCK_NONE => 0,
+        // The second PIN only guards a few settings: calls work without it
+        LOCK_NONE | LOCK_PIN2 | LOCK_PUK2 => 0,
         other => other,
     };
     let retries: HashMap<u32, u32> = facts
@@ -278,16 +282,31 @@ pub async fn force_on(bus: &Connection, modem: &OwnedObjectPath) {
     }
 }
 
-pub async fn unlock_sim(bus: &Connection, modem: &OwnedObjectPath, pin: &str) -> Result<()> {
-    let facts = properties(bus, modem, MODEM).await?;
-    let sim: OwnedObjectPath = facts
+async fn active_sim(bus: &Connection, modem: &OwnedObjectPath) -> Result<OwnedObjectPath> {
+    properties(bus, modem, MODEM)
+        .await?
         .get("Sim")
         .ok_or(zbus::Error::MissingField)?
         .try_clone()
         .map_err(zbus::Error::from)?
         .try_into()
-        .map_err(zbus::Error::from)?;
+        .map_err(zbus::Error::from)
+}
+
+pub async fn unlock_sim(bus: &Connection, modem: &OwnedObjectPath, pin: &str) -> Result<()> {
+    let sim = active_sim(bus, modem).await?;
     call(bus, &sim, SIM, "SendPin", &(pin,)).await.map(drop)
+}
+
+/// Unlocks a card that had too many wrong PINs, and gives it a new PIN.
+pub async fn reset_pin(
+    bus: &Connection,
+    modem: &OwnedObjectPath,
+    puk: &str,
+    pin: &str,
+) -> Result<()> {
+    let sim = active_sim(bus, modem).await?;
+    call(bus, &sim, SIM, "SendPuk", &(puk, pin)).await.map(drop)
 }
 
 pub async fn calls(bus: &Connection, modem: &OwnedObjectPath) -> Result<Vec<OwnedObjectPath>> {

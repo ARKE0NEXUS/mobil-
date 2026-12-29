@@ -157,7 +157,9 @@ export component StatusBar inherits VerticalLayout {
         }
     }
     if Backend.locked-sim.lock > 2: Text {
-        text: @tr("The SIM card is locked. Contact your operator for the PUK code.");
+        text: Backend.locked-sim.lock == 4
+            ? @tr("The SIM card is locked. Get the PUK code from your operator and enter it on the lock screen.")
+            : @tr("The SIM card is locked. Contact your operator.");
         color: Theme.danger;
         font-size: 15px;
         wrap: word-wrap;

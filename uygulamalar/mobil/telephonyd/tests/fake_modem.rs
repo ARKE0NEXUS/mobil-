@@ -113,6 +113,14 @@ impl FakeSim {
             Err(fdo::Error::Failed("incorrect password".into()))
         }
     }
+    fn send_puk(&self, puk: &str, pin: &str) -> fdo::Result<()> {
+        note(&self.log, format!("sim puk {puk} {pin} {}", self.iccid));
+        if puk == "12345678" {
+            Ok(())
+        } else {
+            Err(fdo::Error::Failed("incorrect password".into()))
+        }
+    }
     #[zbus(property)]
     fn sim_identifier(&self) -> &str {
         self.iccid
@@ -649,6 +657,14 @@ impl Phone {
         .unwrap();
     }
 
+    fn sim_waits_for(&self, lock: u32) {
+        block_on(async {
+            let server = self.fake.object_server();
+            let modem = server.interface::<_, FakeModem>(MODEM).await.unwrap();
+            modem.get_mut().await.lock = lock;
+        });
+    }
+
     fn logged_start(&self, start: &str) -> bool {
         self.log
             .lock()
@@ -887,11 +903,7 @@ fn network_facts_codes_and_sim_pin() {
         for_messages: true,
     };
     assert_eq!(phone.sims(), [expected.clone()]);
-    block_on(async {
-        let server = phone.fake.object_server();
-        let modem = server.interface::<_, FakeModem>(MODEM).await.unwrap();
-        modem.get_mut().await.lock = 2;
-    });
+    phone.sim_waits_for(2);
     (expected.lock, expected.retries) = (2, 3);
     assert_eq!(phone.sims(), [expected]);
 
@@ -1221,4 +1233,69 @@ fn a_blocked_message_is_kept_but_stays_silent() {
     phone.message_arrives("BANKA", "kod");
     phone.wait_logged("notify BANKA: kod");
     assert!(!phone.logged_start("notify REKLAM"));
+}
+
+#[test]
+fn a_puk_is_only_sent_when_the_card_asks_for_it() {
+    let phone = Phone::start("puk", &Setup::default());
+    let reset = |puk: &str, pin: &str| phone.call("ResetSimPin", &(puk, pin, "8990A"));
+    phone.sim_waits_for(2);
+    assert_eq!(reset("12345678", "4321").unwrap_err(), "Failed");
+
+    phone.sim_waits_for(4);
+    let sim = &phone.sims()[0];
+    assert_eq!((sim.lock, sim.retries), (4, 10));
+    for (puk, pin) in [("1234567", "4321"), ("1234567a", "4321"), ("12345678", "1")] {
+        assert_eq!(reset(puk, pin).unwrap_err(), "InvalidNumber");
+    }
+    assert!(!phone.logged_start("sim puk"));
+    assert_eq!(reset("00000000", "4321").unwrap_err(), "Failed");
+    reset("12345678", "4321").unwrap();
+    assert!(phone.logged("sim puk 12345678 4321 8990A"));
+
+    // The second PIN does not keep anyone from calling
+    for lock in [3, 5] {
+        phone.sim_waits_for(lock);
+        assert_eq!(phone.sims()[0].lock, 0);
+    }
+}
+
+#[test]
+fn a_call_can_be_declined_with_a_message() {
+    let setup = Setup {
+        second_modem: true,
+        ..Default::default()
+    };
+    let phone = Phone::start("decline", &setup);
+    let decline = |text: &str| phone.call("DeclineWith", &(text,));
+    assert_eq!(decline("Sonra ararım").unwrap_err(), "NoCall");
+
+    phone.ring_on(MODEM_2, "+905550000000");
+    assert_eq!(decline("").unwrap_err(), "Failed");
+    assert_eq!(phone.current().0, "incoming");
+    decline("Sonra ararım").unwrap();
+    // From the card that was called, although the other one is the usual one
+    assert!(phone.logged("send +905550000000 Sonra ararım on 2"));
+    phone.wait_logged("delete call");
+    wait_for("the log", || log_of(&phone.dir).len() == 1);
+    assert_eq!(log_of(&phone.dir)[0].0, CallKind::Incoming);
+    let sent = &history::conversations(&phone.dir).unwrap()[0].messages[0];
+    assert!(sent.outgoing && sent.sim == "8990B");
+    assert!(!phone.logged_start("notify"));
+
+    phone.log.lock().unwrap().clear();
+    phone.ring("+905550000000");
+    assert_eq!(decline("fail").unwrap_err(), "Failed");
+    phone.wait_logged("notify Mesaj gönderilemedi: 0555 000 00 00");
+    phone.wait_logged("delete call");
+
+    // Nobody to write to: the call goes on ringing
+    for number in ["", "112"] {
+        phone.log.lock().unwrap().clear();
+        phone.ring(number);
+        assert_eq!(decline("Sonra ararım").unwrap_err(), "InvalidNumber");
+        assert!(!phone.logged("hangup"));
+        phone.call("HangUp", &()).unwrap();
+        phone.wait_logged("delete call");
+    }
 }

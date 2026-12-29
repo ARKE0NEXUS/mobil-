@@ -173,8 +173,11 @@ msgstr "SIM PIN'i yanlış."
 msgid "The SIM card could not be switched."
 msgstr "SIM karta geçilemedi."
 
-msgid "The SIM card is locked. Contact your operator for the PUK code."
-msgstr "SIM kart kilitli. PUK kodu için operatörünüze başvurun."
+msgid "The SIM card is locked. Contact your operator."
+msgstr "SIM kart kilitli. Operatörünüze başvurun."
+
+msgid "The SIM card is locked. Get the PUK code from your operator and enter it on the lock screen."
+msgstr "SIM kart kilitli. PUK kodunu operatörünüzden alıp kilit ekranında girin."
 
 msgid "The call could not be made."
 msgstr "Arama yapılamadı."
