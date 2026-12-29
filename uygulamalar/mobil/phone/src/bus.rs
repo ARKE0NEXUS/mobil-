@@ -128,6 +128,13 @@ mod platform {
         call("Sims", &())?.body().deserialize().map_err(explain)
     }
 
+    pub fn call_waiting(sim: &str) -> Result<bool, ServiceError> {
+        call("CallWaiting", &(sim,))?
+            .body()
+            .deserialize()
+            .map_err(explain)
+    }
+
     pub fn run_code(code: &str, sim: &str) -> Result<String, ServiceError> {
         call("RunCode", &(code, sim))?
             .body()
@@ -176,6 +183,9 @@ mod platform {
     pub fn sims() -> Result<Vec<Sim>, ServiceError> {
         Err(ServiceError::Unavailable)
     }
+    pub fn call_waiting(_sim: &str) -> Result<bool, ServiceError> {
+        Err(ServiceError::Unavailable)
+    }
     pub fn run_code(_code: &str, _sim: &str) -> Result<String, ServiceError> {
         Err(ServiceError::Unavailable)
     }
@@ -184,7 +194,7 @@ mod platform {
     }
 }
 
-pub use platform::{call, current_call, listen, other_call, run_code, sims};
+pub use platform::{call, call_waiting, current_call, listen, other_call, run_code, sims};
 
 #[cfg(test)]
 mod tests {

@@ -1,6 +1,6 @@
 import { Theme } from "../../kit/theme.slint";
-import { Card, Field, Icon, Page, Paragraph, PillButton } from "../../kit/components.slint";
-import { Backend, View } from "backend.slint";
+import { Card, Field, Icon, Page, Paragraph, PillButton, Toggle } from "../../kit/components.slint";
+import { Backend, View, WaitingEntry, WaitingState } from "backend.slint";
 import { ListRow, StatusBar } from "parts.slint";
 
 component SettingRow inherits ListRow {
@@ -15,9 +15,48 @@ component SettingRow inherits ListRow {
     }
 }
 
+component WaitingRow inherits HorizontalLayout {
+    in property <WaitingEntry> entry;
+    property <bool> known: root.entry.state == WaitingState.on || root.entry.state == WaitingState.off;
+    padding: 14px;
+    spacing: 14px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 2px;
+        Text {
+            text: root.entry.sim == "" ? @tr("Call waiting") : @tr("Call waiting") + " · " + root.entry.sim;
+            color: Theme.text;
+            font-size: 16px;
+            font-weight: 600;
+            overflow: elide;
+        }
+        Text {
+            text: root.entry.state == WaitingState.asking ? @tr("Asking the operator...")
+                : root.entry.state == WaitingState.unknown ? @tr("The operator did not answer.")
+                : root.entry.state == WaitingState.on ? @tr("You hear when someone else calls during a call.")
+                : @tr("A second caller hears that you are busy.");
+            color: Theme.muted;
+            font-size: 14px;
+            wrap: word-wrap;
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        Toggle {
+            label: @tr("Call waiting");
+            checked: root.entry.state == WaitingState.on;
+            enabled: root.known && !Backend.busy;
+            toggled => { Backend.set-call-waiting(root.entry.id, root.entry.state != WaitingState.on); }
+        }
+    }
+}
+
 export component CallSettingsView inherits Page {
     callback open(view: View);
     title: @tr("Call settings");
+    init => { Backend.ask-call-waiting(); }
+    StatusBar { }
     Card {
         SettingRow {
             title: @tr("Blocked numbers");
@@ -28,6 +67,9 @@ export component CallSettingsView inherits Page {
             subtitle: @tr("To decline a call with a message");
             clicked => { root.open(View.replies); }
         }
+    }
+    if Backend.call-waiting.length > 0: Card {
+        for entry in Backend.call-waiting: WaitingRow { entry: entry; }
     }
 }
 

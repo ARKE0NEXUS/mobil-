@@ -2,6 +2,9 @@
 msgid ""
 msgstr "Language: tr\nContent-Type: text/plain; charset=UTF-8\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "A second caller hears that you are busy."
+msgstr "İkinci arayan meşgul sesi duyar."
+
 msgid "Add call"
 msgstr "Arama ekle"
 
@@ -10,6 +13,9 @@ msgstr "Başka bir görüşme sürüyor."
 
 msgid "Answer"
 msgstr "Yanıtla"
+
+msgid "Asking the operator..."
+msgstr "Operatöre soruluyor..."
 
 msgid "Back"
 msgstr "Geri"
@@ -43,6 +49,9 @@ msgstr "Kapat"
 
 msgid "Call settings"
 msgstr "Arama ayarları"
+
+msgid "Call waiting"
+msgstr "Arama bekletme"
 
 msgid "Choose one of them to decline a call, also on the lock screen. Save an empty message to get the original one back."
 msgstr "Aramayı reddederken birini seçin; kilit ekranında da çıkarlar. Boş kaydederseniz ilk hali geri gelir."
@@ -215,6 +224,9 @@ msgstr "Arama yapılamadı."
 msgid "The message was not sent. Your text is still here."
 msgstr "Mesaj gönderilmedi. Yazdığınız metin duruyor."
 
+msgid "The operator did not answer."
+msgstr "Operatör yanıt vermedi."
+
 msgid "The operator did not answer this code."
 msgstr "Operatör bu koda yanıt vermedi."
 
@@ -250,6 +262,9 @@ msgstr "Aramalarınız burada görünür."
 
 msgid "To decline a call with a message"
 msgstr "Aramayı mesajla reddetmek için"
+
+msgid "You hear when someone else calls during a call."
+msgstr "Görüşürken başka biri ararsa duyarsınız."
 
 msgid "{} characters at most"
 msgstr "En çok {} karakter"

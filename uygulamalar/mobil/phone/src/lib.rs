@@ -26,7 +26,8 @@ use mobil_core::{desktop, files, sms};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 use ui::{
     AppWindow, Backend, BlockEntry, CallEntry, CallKind, CallPhase, ContactEntry,
-    ConversationEntry, MessageEntry, Notice, SimEntry, SmsSize, Theme, View,
+    ConversationEntry, MessageEntry, Notice, SimEntry, SmsSize, Theme, View, WaitingEntry,
+    WaitingState,
 };
 
 pub use bus::{Call, Event, ServiceError, Sim};
@@ -631,6 +632,69 @@ fn connect_messages(app: &AppWindow, turkish: bool) {
     });
 }
 
+fn show_call_waiting(app: &AppWindow, sim: &str, state: WaitingState) {
+    let entries = app.global::<Backend>().get_call_waiting();
+    if let Some(index) = entries.iter().position(|entry| entry.id == sim) {
+        let entry = entries.row_data(index).unwrap_or_default();
+        entries.set_row_data(index, WaitingEntry { state, ..entry });
+    }
+}
+
+/// The operator keeps the setting, and can take seconds to answer.
+fn connect_call_waiting(app: &AppWindow) {
+    let backend = app.global::<Backend>();
+    let weak = app.as_weak();
+    backend.on_ask_call_waiting(move || {
+        let Some(app) = weak.upgrade() else { return };
+        let backend = app.global::<Backend>();
+        let usable = backend.get_usable_sims();
+        let several = usable.row_count() > 1;
+        let entries: Vec<_> = usable
+            .iter()
+            .filter(|sim| sim.lock == 0)
+            .map(|sim| WaitingEntry {
+                id: sim.id,
+                sim: if several {
+                    sim.name
+                } else {
+                    SharedString::default()
+                },
+                state: WaitingState::Asking,
+            })
+            .collect();
+        let sims: Vec<String> = entries.iter().map(|entry| entry.id.to_string()).collect();
+        backend.set_call_waiting(model(entries));
+        let weak = weak.clone();
+        std::thread::spawn(move || {
+            for sim in sims {
+                let state = match bus::call_waiting(&sim) {
+                    Ok(true) => WaitingState::On,
+                    Ok(false) => WaitingState::Off,
+                    Err(error) => {
+                        eprintln!("mobil-phone: call waiting not known: {error:?}");
+                        WaitingState::Unknown
+                    }
+                };
+                let _ = weak.upgrade_in_event_loop(move |app| show_call_waiting(&app, &sim, state));
+            }
+        });
+    });
+    let weak = app.as_weak();
+    backend.on_set_call_waiting(move |sim, on| {
+        let id = sim.to_string();
+        let change = move || bus::call("SetCallWaiting", &(on, id.as_str())).map(drop);
+        let state = if on {
+            WaitingState::On
+        } else {
+            WaitingState::Off
+        };
+        let sim = sim.to_string();
+        run_action(&weak, Notice::SaveFailed, change, move |app, ()| {
+            show_call_waiting(app, &sim, state);
+        });
+    });
+}
+
 fn connect_calls(app: &AppWindow, turkish: bool) {
     let backend = app.global::<Backend>();
     let weak = app.as_weak();
@@ -786,6 +850,7 @@ fn close_when_ended(app: &AppWindow) {
 pub fn connect(app: &AppWindow, turkish: bool) {
     app.global::<Theme>().set_dark(desktop::prefers_dark());
     connect_calls(app, turkish);
+    connect_call_waiting(app);
     show_replies(app, turkish);
     connect_sims(app);
     connect_blocked(app, turkish);

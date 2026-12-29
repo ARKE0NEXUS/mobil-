@@ -46,6 +46,16 @@ export struct CurrentCall {
     can-message: bool,
 }
 
+// What the operator says about a second caller during a call
+export enum WaitingState { asking, unknown, off, on }
+
+export struct WaitingEntry {
+    id: string,
+    /// Name of the SIM card, when several are in use
+    sim: string,
+    state: WaitingState,
+}
+
 export struct SimEntry {
     id: string,
     name: string,
@@ -99,6 +109,7 @@ export global Backend {
     /// Ready messages for declined calls
     in property <[string]> replies;
     in property <int> reply-limit;
+    in property <[WaitingEntry]> call-waiting;
 
     /// Conversation that is open; "" while the recipient is still being typed
     in-out property <string> conversation;
@@ -134,6 +145,8 @@ export global Backend {
     callback answer();
     callback hang-up();
     callback decline-with(text: string);
+    callback ask-call-waiting();
+    callback set-call-waiting(id: string, on: bool);
     callback set-reply(index: int, text: string);
     /// Changes between two calls, or holds and resumes the only one
     callback switch-calls();

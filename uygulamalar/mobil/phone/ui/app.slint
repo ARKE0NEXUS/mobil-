@@ -1,7 +1,7 @@
 import { Theme } from "../../kit/theme.slint";
 import {
     Backend, BlockEntry, CallEntry, CallKind, CallPhase, ContactEntry, ConversationEntry, CurrentCall, MessageEntry, Notice,
-    SimEntry, SmsSize, View
+    SimEntry, SmsSize, View, WaitingEntry, WaitingState
 } from "backend.slint";
 import { BlockedView } from "blocked.slint";
 import { CallSettingsView, RepliesView } from "call-settings.slint";
@@ -12,7 +12,7 @@ import { SimsView } from "sims.slint";
 
 export {
     Backend, BlockEntry, CallEntry, CallKind, CallPhase, ContactEntry, ConversationEntry, CurrentCall, MessageEntry, Notice,
-    SimEntry, SmsSize, Theme, View
+    SimEntry, SmsSize, Theme, View, WaitingEntry, WaitingState
 }
 
 export component AppWindow inherits Window {

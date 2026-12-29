@@ -8,7 +8,9 @@ use mobil_core::contacts::Contact;
 use mobil_core::history::{Call, CallKind, Conversation, Message};
 use mobil_core::sims::Sims;
 use mobil_core::telephony::CallState;
-use mobil_phone::ui::{AppWindow, Backend, Notice, SmsSize, Theme, View};
+use mobil_phone::ui::{
+    AppWindow, Backend, Notice, SmsSize, Theme, View, WaitingEntry, WaitingState,
+};
 use mobil_phone::{
     blocked_entries, call_entries, contact_entries, conversation_entries, message_entries,
     recent_callers, select_language, show_calls, show_sims, Sim,
@@ -128,6 +130,14 @@ fn sample(app: &AppWindow, sims: &[Sim], turkish: bool) {
         replies.iter().map(slint::SharedString::from).collect(),
     ));
     backend.set_reply_limit(100);
+    let several = sims.len() > 1;
+    let states = [WaitingState::On, WaitingState::Unknown];
+    let waiting = sims.iter().zip(states).map(|(sim, state)| WaitingEntry {
+        id: sim.id.as_str().into(),
+        sim: if several { sim.name.as_str() } else { "" }.into(),
+        state,
+    });
+    backend.set_call_waiting(model(waiting.collect()));
     backend.set_recent_callers(model(recent_callers(&calls, &contacts, &blocked)));
     backend.set_calls(model(call_entries(&calls, &contacts, &known, turkish)));
     backend.set_contacts(model(contact_entries(&contacts, "")));
@@ -328,6 +338,7 @@ fn two_sim_pages(app: &AppWindow) {
         (View::Recents, "recents"),
         (View::Conversation, "conversation"),
         (View::Sims, "sims"),
+        (View::CallSettings, "call-settings"),
     ] {
         app.set_view(view);
         capture(app, &format!("tr-phone-two-sims-{name}"));
