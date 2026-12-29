@@ -12,8 +12,8 @@ pub enum Level {
 }
 
 impl Level {
-    /// Heard even when the phone is silent
-    pub fn is_loud(self) -> bool {
+    /// Fills the screen and is heard even when the phone is silent
+    pub fn is_urgent(self) -> bool {
         self != Self::Missing
     }
 }
@@ -55,7 +55,7 @@ mod tests {
         for channel in [50, 919, 4369, 4380, 4382, 4393, 4395] {
             assert_eq!(level(channel), None);
         }
-        assert!(level(4370).unwrap().is_loud());
-        assert!(!level(4379).unwrap().is_loud());
+        assert!(level(4370).unwrap().is_urgent());
+        assert!(!level(4379).unwrap().is_urgent());
     }
 }

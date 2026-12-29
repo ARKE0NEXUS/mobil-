@@ -471,8 +471,15 @@ impl FakeNotifications {
         hints: HashMap<String, OwnedValue>,
         _timeout: i32,
     ) -> u32 {
+        let full_screen = hints
+            .get("category")
+            .is_some_and(|kind| **kind == Value::from("x-mobil.emergency"));
         let urgent = hints.get("urgency") == Some(&OwnedValue::from(2_u8));
-        let kind = if urgent { "urgent" } else { "notify" };
+        let kind = match (urgent, full_screen) {
+            (true, true) => "full screen",
+            (true, false) => "urgent",
+            _ => "notify",
+        };
         note(&self.0, format!("{kind} {summary}: {body}"));
         41
     }
@@ -1431,16 +1438,16 @@ fn warnings_of_the_network_are_shown_once_and_heard_in_silence() {
     })
     .unwrap();
     gone(1);
-    assert_eq!(phone.count("urgent Acil durum uyarısı: Deprem"), 1);
+    assert_eq!(phone.count("full screen Acil durum uyarısı: Deprem"), 1);
     assert_eq!(phone.count("loud alarm-clock-elapsed 10"), 1);
 
     // Repeated by the network, then a new one with the same words
     phone.warning_arrives(2, 4370, 7, "Deprem");
     gone(2);
-    assert_eq!(phone.count("urgent Acil durum uyarısı: Deprem"), 1);
+    assert_eq!(phone.count("full screen Acil durum uyarısı: Deprem"), 1);
     phone.warning_arrives(2, 4370, 8, "Deprem");
     gone(3);
-    assert_eq!(phone.count("urgent Acil durum uyarısı: Deprem"), 2);
+    assert_eq!(phone.count("full screen Acil durum uyarısı: Deprem"), 2);
     assert_eq!(phone.count("loud alarm-clock-elapsed 10"), 2);
 
     phone.warning_arrives(2, 4379, 1, "Kayıp");

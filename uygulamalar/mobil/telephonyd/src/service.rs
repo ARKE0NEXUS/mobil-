@@ -25,8 +25,9 @@ const NOTIFICATIONS: &str = "org.freedesktop.Notifications";
 const NOTIFICATIONS_PATH: &str = "/org/freedesktop/Notifications";
 /// Of the notification specification. A critical one stays until it is closed and is readable
 /// on the lock screen.
-const URGENCY_NORMAL: u8 = 1;
 const URGENCY_CRITICAL: u8 = 2;
+/// Our shell fills the screen with notifications of this category
+const EMERGENCY_CATEGORY: &str = "x-mobil.emergency";
 /// Seconds after which a warning that is still broadcast is shown again
 const WARN_AGAIN: u64 = 24 * 60 * 60;
 /// Seconds the warning sound lasts
@@ -415,14 +416,17 @@ impl Telephony {
 
     /// `target`: conversation to open on tap, or "" for the call log
     async fn notify(&self, title: &str, body: &str, target: &str) {
-        self.notify_with(title, body, target, URGENCY_NORMAL).await;
+        self.notify_with(title, body, target, HashMap::new()).await;
     }
 
-    async fn notify_with(&self, title: &str, body: &str, target: &str, urgency: u8) {
-        let hints = HashMap::from([
-            ("desktop-entry", Value::from(APP_ID)),
-            ("urgency", Value::from(urgency)),
-        ]);
+    async fn notify_with(
+        &self,
+        title: &str,
+        body: &str,
+        target: &str,
+        mut hints: HashMap<&str, Value<'_>>,
+    ) {
+        hints.insert("desktop-entry", Value::from(APP_ID));
         let actions = ["default", self.say("Open", "Aç")];
         let reply = self
             .session
@@ -817,11 +821,14 @@ impl Telephony {
             Level::Danger => self.say("Danger to life", "Hayati uyarı"),
             Level::Missing => self.say("Missing person alert", "Kayıp kişi uyarısı"),
         };
-        self.notify_with(title, &text, title, URGENCY_CRITICAL)
-            .await;
+        let mut hints = HashMap::from([("urgency", Value::from(URGENCY_CRITICAL))]);
+        if level.is_urgent() {
+            hints.insert("category", Value::from(EMERGENCY_CATEGORY));
+        }
+        self.notify_with(title, &text, title, hints).await;
         if self.state().calls.iter().any(Call::for_help) {
             // Nothing may drown out the call for help
-        } else if level.is_loud() {
+        } else if level.is_urgent() {
             // The sound theme has no sound for "message-new-cellbroadcast"
             let hints = HashMap::from([("important", Value::from(true))]);
             self.feedback_with("alarm-clock-elapsed", WARNING_SOUND, hints)
