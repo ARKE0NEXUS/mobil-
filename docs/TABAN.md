@@ -1,0 +1,68 @@
+# Kendi tabanımız (kaynaktan derlenen sistem)
+
+**Karar (proje sahibi, 2026-12-29):** Mobil İşletim Sistemi'nin altında Pardus ya da başka bir
+dağıtım olmayacak. Android'de olduğu gibi yalnızca Linux çekirdeği alınır; üstündeki sistem
+kaynaktan derlenir, salt okunur tek imaj olarak dağıtılır ve bütün olarak güncellenir.
+
+Derleme aracı **Yocto Project 6.0 `wrynose`** (LTS). Yocto bir dağıtım değil, dağıtım *üretme*
+aracıdır: hangi yazılımın hangi sürümle ve nasıl derleneceğine `taban/` altındaki tarifler karar verir.
+
+## Bugünkü durum
+
+| Aşama | İçerik | Durum |
+|---|---|---|
+| T1 | Konsol tabanı: çekirdek, systemd, salt okunur kök, `/data`, güvenlik duvarı | derleme ve QEMU testi `Taban` iş akışında |
+| T2 | Grafik: Mesa, Qt 6 (QML yok), `phoc`, `pardusm-kabuk` | tarifler yazıldı, derlenmedi |
+| T3 | Ağ ve telefon: NetworkManager, ModemManager, BlueZ, PipeWire, ekran klavyesi | başlamadı |
+| T4 | Uygulamalar: Merkez, Hoş Geldin (Rust/GTK4), telefon, mesajlar, Flatpak | başlamadı |
+| T5 | A/B imaj güncelleme, `dm-verity`, imzalı açılış, şifreli `/data` | başlamadı |
+| T6 | Gerçek cihazlar: `amd64-uefi`, Snapdragon 845 | başlamadı |
+
+T4 bitene kadar **kullanılabilir imajlar eski Pardus 25 tabanıyla** (`build.sh`) üretilir. İki yol yan
+yana durur; eski yol yeni taban aynı testleri geçince kaldırılır.
+
+## Dizinler
+
+- `taban/kas.yml` — katmanlar (commit'e sabitli) ve derleme ayarları; `taban/kas-kabuk.yml` bunun
+  üstüne Qt'yi ve kabuğu ekler.
+- `taban/meta-mobil/` — kendi katmanımız: `conf/distro/mobil.conf` (sistem ilkesi), imaj ve paket tarifleri.
+- `taban/qemu-test.sh` — üç açılış: ilk açılış, kalıcılık, veri bölümü yokken açılış.
+- `taban/qemu-kabuk-test.sh` — kilit ekranı, yanlış PIN, doğru PIN, ana ekran görüntüleri.
+
+Kabuk ve güvenlik duvarı kuralları kopyalanmaz; tarifler `uygulamalar/` ve `paketler/` altındaki
+asıl dosyaları kullanır.
+
+## Disk düzeni
+
+| Bağlama noktası | Kaynak | Yazılabilir mi |
+|---|---|---|
+| `/` | EROFS (LZ4) kök imajı | hayır; dosya sistemi yazmayı desteklemez |
+| `/data` | `mobil-veri` etiketli ext4 bölümü | evet |
+| `/etc` | imajdaki `/etc` + `/data/overlay-etc` katmanı | evet; fabrika ayarında katman silinir |
+| `/var`, `/home` | `/data/var`, `/data/home` | evet |
+
+Bağlamaları `systemd`'den önce çalışan `taban/meta-mobil/files/preinit.sh.in` kurar. Veri bölümü
+bulunamazsa sistem geçici bellekle yine açılır; o oturumda yazılanlar kaybolur.
+
+Cihazda paket yöneticisi (`apt`, `dpkg`, `opkg`) yoktur.
+
+## Bu kararın bedeli
+
+- **Güvenlik yamaları bize ait.** Yocto LTS dalı düzeltmeleri Nisan 2030'a kadar yayımlar; sabit
+  commit'leri düzenli yükseltmek ve yeniden derlemek gerekir (en az ayda bir).
+- **Derleme ağırdır.** Yocto 140 GB disk ve 32 GB bellek önerir. GitHub'ın ücretsiz derleyicileri
+  bunun altında; bu yüzden `rm_work`, ortak önbellek ve aşamalı imajlar kullanılır. T4'ten itibaren
+  ayrı bir derleme makinesi gerekebilir.
+- **Qt:** 6.8 LTS'in son yamaları yalnızca Qt'nin ticari deposunda olduğu için açık dal olan 6.11
+  kullanılır; destek süresi kısadır, sürüm izlenmelidir.
+
+## Derleme
+
+```sh
+pip install kas==5.5
+kas build taban/kas.yml          # konsol tabanı
+kas build taban/kas-kabuk.yml    # kabuklu imaj
+taban/qemu-test.sh build/tmp/deploy/images/qemux86-64
+```
+
+Çalışma dizininin yolu ASCII olmalı ve dosya sistemi büyük/küçük harfe duyarlı olmalıdır.

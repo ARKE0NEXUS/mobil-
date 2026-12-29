@@ -29,6 +29,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Yer aç
         run: |
+          touch /tmp/taban-basla
           df -h / /mnt
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift /usr/local/share/boost
           sudo docker image prune -af >/dev/null 2>&1 || true
@@ -40,7 +41,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential chrpath cpio debianutils diffstat file gawk git iputils-ping libacl1 locales lz4 \
-            python3 python3-git python3-jinja2 python3-pexpect python3-pip python3-subunit python3-venv socat \
+            python3 python3-git python3-jinja2 python3-pexpect python3-pip python3-pil python3-subunit python3-venv python3-websockets socat \
             texinfo unzip wget xz-utils zstd qemu-system-x86 e2fsprogs
           sudo locale-gen en_US.UTF-8
           python3 -m venv "$HOME/kas" && "$HOME/kas/bin/pip" install --quiet kas==5.5
@@ -53,26 +54,37 @@ jobs:
           path: /mnt/yocto/sstate
           key: taban-sstate-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: taban-sstate-
+      # Her iki imaj aynı katman kümesiyle derlenir; önce kısa olan konsol tabanı sınanır
       - name: Tarifleri çözümle
-        run: LANG=en_US.UTF-8 "$HOME/kas/bin/kas" shell taban/kas.yml -c "bitbake -n mobil-image-base" 2>&1 | tail -n 40
+        run: |
+          echo "LANG=en_US.UTF-8" >> "$GITHUB_ENV"
+          LANG=en_US.UTF-8 "$HOME/kas/bin/kas" shell taban/kas-kabuk.yml -c "bitbake -n mobil-image-base mobil-image-shell" 2>&1 | tail -n 60
         shell: bash -eo pipefail {0}
-      - name: Derle
-        run: LANG=en_US.UTF-8 timeout --signal=INT --kill-after=5m 310m "$HOME/kas/bin/kas" build taban/kas.yml
+      - name: Konsol tabanını derle
+        run: timeout --signal=INT --kill-after=5m 200m "$HOME/kas/bin/kas" build --target mobil-image-base taban/kas-kabuk.yml
+      - name: Konsol tabanının açılış testi
+        run: bash taban/qemu-test.sh "$KAS_WORK_DIR/build/tmp/deploy/images/qemux86-64" "$PWD/sonuc/taban"
+      - name: Kabuklu imajı derle
+        run: |
+          left=$(( 325 - ( $(date +%s) - $(stat -c %Y /tmp/taban-basla) ) / 60 ))
+          timeout --signal=INT --kill-after=5m "${left}m" "$HOME/kas/bin/kas" build --target mobil-image-shell taban/kas-kabuk.yml
       - name: Önbelleği kaydet
         if: always()
         uses: actions/cache/save@v4
         with:
           path: /mnt/yocto/sstate
           key: taban-sstate-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: QEMU açılış testi
-        run: bash taban/qemu-test.sh "$KAS_WORK_DIR/build/tmp/deploy/images/qemux86-64" "$PWD/sonuc"
+      - name: Kabuk testi (kilit, PIN, ana ekran)
+        run: bash taban/qemu-kabuk-test.sh "$KAS_WORK_DIR/build/tmp/deploy/images/qemux86-64" "$PWD/sonuc/kabuk"
       - name: Çıktıları topla
         if: always()
         run: |
           mkdir -p sonuc
           D="$KAS_WORK_DIR/build/tmp/deploy/images/qemux86-64"
-          cp -L "$D/bzImage" "$D"/mobil-image-base-qemux86-64.rootfs.{erofs-lz4,manifest} sonuc/ 2>/dev/null || true
-          (cd "$KAS_WORK_DIR/build/tmp" 2>/dev/null && find work* -path '*/temp/log.do_*' -size -2M -newermt '-355 min' -name '*.[0-9]*' -print0 | xargs -0 -r grep -lE '^(ERROR|error:)|: error:' | head -20 | tar -czf "$GITHUB_WORKSPACE/sonuc/hata-gunlukleri.tar.gz" -T -) || true
+          cp -L "$D/bzImage" "$D"/mobil-image-{base,shell}-qemux86-64.rootfs.{erofs-lz4,manifest} sonuc/ 2>/dev/null || true
+          mkdir -p "$KAS_WORK_DIR/build/tmp"
+          (cd "$KAS_WORK_DIR/build/tmp" && find work -path '*/temp/log.do_*.[0-9]*' -size -4M -print0 2>/dev/null \
+            | xargs -0 -r grep -lE '^ERROR:| error: ' | head -n 20 | tar -czf "$GITHUB_WORKSPACE/sonuc/hata-gunlukleri.tar.gz" -T -) || true
           df -h /mnt; du -sh "$SSTATE_DIR" || true
       - uses: actions/upload-artifact@v7
         if: always()

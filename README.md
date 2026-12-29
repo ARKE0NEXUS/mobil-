@@ -1,4 +1,4 @@
-# Mobil İşletim Sistemi (Pardus 25 Tabanlı)
+# Mobil İşletim Sistemi
 
 [![Denetim](https://github.com/ARKE0NEXUS/mobil-/actions/workflows/denetim.yml/badge.svg?branch=ana)](https://github.com/ARKE0NEXUS/mobil-/actions/workflows/denetim.yml)
 [![Lisans: GPL-3.0-or-later](https://img.shields.io/badge/Lisans-GPL--3.0--or--later-blue.svg)](LICENSE)
@@ -6,13 +6,15 @@
 [![Çekirdek: Mainline Linux 6.12+ LTS](https://img.shields.io/badge/%C3%87ekirdek-Mainline%20Linux%206.12%2B-15803d.svg)](docs/ANA-PLAN.md)
 [![Kabuk: C++17 / Qt 6 Widgets](https://img.shields.io/badge/Kabuk-C%2B%2B17%20%2F%20Qt%206%20Widgets%20(QML%20yok)-0369a1.svg)](docs/KABUK-TASARIM.md)
 
-**Pardus 25 (`yirmibes`, Debian 13 tabanlı)** üzerine inşa edilen, **yalnızca ana hat (mainline) Linux çekirdeği ve özgür sürücülerle** çalışan, telefon, tablet ve dokunmatik akıllı tahtalar için sıfır telemetrili, özgür yazılım mobil işletim sistemi (`arm64` ve `amd64`).
+**Yalnızca ana hat (mainline) Linux çekirdeği ve özgür sürücülerle** çalışan, telefon, tablet ve dokunmatik akıllı tahtalar için sıfır telemetrili, özgür yazılım mobil işletim sistemi (`arm64` ve `amd64`).
+
+> **Taban değişiyor (2026-12-29):** Sistem artık bir dağıtımın üstüne kurulmayacak; Android'de olduğu gibi Linux çekirdeğinin üstünü kendimiz kaynaktan derliyoruz (salt okunur imaj, ayrı `/data`). Durum ve aşamalar: **[`docs/TABAN.md`](docs/TABAN.md)**. Yeni taban aynı testleri geçene kadar aşağıda anlatılan, Pardus 25 paketleriyle üretilen imajlar geçiş sürümüdür.
 
 Sistem paketleri resmî Pardus deposundan (`depo.pardus.org.tr`) gelir; Mobil İşletim Sistemi'ne özgü paketler onun üstüne eklenen küçük, imzalı bir depoda durur. Varsayılan kararlı arayüz **Phosh**'tur. Özgün mobil kabuğumuz **Mobil İşletim Sistemi kabuğu** (`pardusm-kabuk 0.9.0`, C++17 / Qt 6 Widgets, QML yok; kilit ekranı, durum çubuğu, bildirim/hızlı ayar çekmecesi, Wi-Fi/Bluetooth/Kamera-QR panelleri, gezinme çubuğu, son uygulamalar ve ana ekran ayrı Wayland süreçleri; telefon, tablet ve akıllı tahtaya uyarlanır) imajda kuruludur ve uygulama ızgarasından tek dokunuşla geçilip geri dönülebilir.
 
 > **Yöneticiler ve Karar Vericiler İçin:** Projenin stratejik gerekçesi, küresel karşılaştırması, 6 katmanlı mimarisi, iş paketleri (İP1–İP8), ekip/laboratuvar planı ve 12 slaytlık sunum akışı → **[`docs/PROJE-TASLAGI.md`](docs/PROJE-TASLAGI.md)**
 
-**Temel Belgeler:** [Yönetici Proje Taslağı](docs/PROJE-TASLAGI.md) · [Ana Plan (619 madde)](docs/ANA-PLAN.md) · [Mimari](docs/MIMARI.md) · [Yol Haritası](YOL_HARITASI.md) · [Kabuk Tasarımı](docs/KABUK-TASARIM.md) · [x86_64 Hızlı Geliştirme](docs/X86-GELISTIRME.md) · [Devam Rehberi](docs/DEVAM-REHBERI.md) · [Kullanıcı Kılavuzu](docs/KULLANICI.md)
+**Temel Belgeler:** [Yönetici Proje Taslağı](docs/PROJE-TASLAGI.md) · [Ana Plan (619 madde)](docs/ANA-PLAN.md) · [Mimari](docs/MIMARI.md) · [Kendi Tabanımız](docs/TABAN.md) · [Yol Haritası](YOL_HARITASI.md) · [Kabuk Tasarımı](docs/KABUK-TASARIM.md) · [x86_64 Hızlı Geliştirme](docs/X86-GELISTIRME.md) · [Devam Rehberi](docs/DEVAM-REHBERI.md) · [Kullanıcı Kılavuzu](docs/KULLANICI.md)
 
 ---
 

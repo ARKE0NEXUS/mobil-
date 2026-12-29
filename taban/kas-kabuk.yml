@@ -1,0 +1,19 @@
+# Base plus the native shell (Qt 6 Widgets, phoc). Qt 6.11 is the open-source branch:
+# the newest 6.8 LTS patch releases are only in Qt's commercial repository.
+header:
+  version: 18
+  includes:
+    - taban/kas.yml
+
+target:
+  - mobil-image-shell
+
+repos:
+  meta-openembedded:
+    layers:
+      meta-gnome:
+
+  meta-qt6:
+    url: https://code.qt.io/yocto/meta-qt6.git
+    commit: ec98b3ab1c8deeab9412ef6cbfd55729dc567b01
+    branch: "6.11"

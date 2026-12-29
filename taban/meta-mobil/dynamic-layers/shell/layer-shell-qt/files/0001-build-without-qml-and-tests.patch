@@ -1,0 +1,39 @@
+From: Mobile OS
+Subject: [PATCH] build without QML and tests
+
+The shell uses Qt Widgets only, so qtdeclarative is not part of the base.
+
+Upstream-Status: Inappropriate [distribution specific]
+---
+diff -ru a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -30,11 +30,10 @@
+ include(GenerateExportHeader)
+ include(KDEClangFormat)
+ include(ECMQtDeclareLoggingCategory)
+-include(ECMQmlModule)
+ include(KDEGitCommitHooks)
+ include(ECMGenerateExportHeader)
+ 
+-find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED COMPONENTS WaylandClient Qml)
++find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED COMPONENTS WaylandClient)
+ 
+ find_package(Qt6WaylandClientPrivate ${QT_MIN_VERSION} REQUIRED NO_MODULE)
+ 
+@@ -64,7 +63,6 @@
+ )
+ 
+ add_subdirectory(src)
+-add_subdirectory(tests)
+ 
+ set(CMAKECONFIG_INSTALL_DIR ${KDE_INSTALL_CMAKEPACKAGEDIR}/LayerShellQt)
+ install(EXPORT LayerShellQtTargets
+diff -ru a/src/CMakeLists.txt b/src/CMakeLists.txt
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -80,4 +80,3 @@
+     DESTINATION ${KDE_INSTALL_INCLUDEDIR}/LayerShellQt COMPONENT Devel
+ )
+ 
+-add_subdirectory(declarative)

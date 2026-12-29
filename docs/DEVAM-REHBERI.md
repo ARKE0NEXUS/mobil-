@@ -1,6 +1,6 @@
 # Devam rehberi (başka bir araçla ya da başka bir geliştiriciyle sürdürmek için)
 
-Son güncelleme: 2026-12-16 (ana plan: 619 etkin ana madde + 57 kapsam dışı/arşiv Halium; tek yol ana hat/mainline; yöneticiler için proje taslağı: [`PROJE-TASLAGI.md`](PROJE-TASLAGI.md)). Bu belge, işe yeni başlayan bir geliştiricinin (insan ya da yapay
+Son güncelleme: 2026-12-29 (**taban kararı: Pardus 25 bırakılıyor, sistem kaynaktan derleniyor: [`TABAN.md`](TABAN.md)**; ana plan: 619 etkin ana madde + 57 kapsam dışı/arşiv Halium; tek yol ana hat/mainline; yöneticiler için proje taslağı: [`PROJE-TASLAGI.md`](PROJE-TASLAGI.md)). Bu belge, işe yeni başlayan bir geliştiricinin (insan ya da yapay
 zekâ aracı) projeyi kaldığı yerden, aynı kurallarla sürdürmesi için gereken her şeyi içerir.
 Önce [`PROJE-TASLAGI.md`](PROJE-TASLAGI.md) (yönetici özeti), [`ANA-PLAN.md`](ANA-PLAN.md) (ne yapılacak), [`MIMARI.md`](MIMARI.md) (katmanlar) ve
 [`../YOL_HARITASI.md`](../YOL_HARITASI.md) (kısa durum) okunmalı.

@@ -383,6 +383,7 @@ doğrulayan hızlı çapraz mimari referans kulvarı.
 ## S. Sistem tabanı: imaj tabanlı, güvenli güncellenen sistem
 
 ### S1. İmaj yapısı
+- [~] **S1.00 Dağıtımsız kendi taban (karar 2026-12-29):** Pardus 25 yerine Yocto 6.0 ile kaynaktan derlenen, salt okunur EROFS kök + `/data` düzeni (`taban/`, [`TABAN.md`](TABAN.md)). Aşamalar T1–T6 orada; `S1.01`–`S1.02` yeni taban aynı testleri geçene kadar geçiş yoludur.
 - [x] S1.01 `mmdebstrap` ile Pardus 25 kök dosya sistemi; cihaz başına imaj (`build.sh`).
 - [x] S1.02 LUKS2 disk şifreleme (deneysel; `unl0kr`, argon2id 256 MB; QEMU'da açılış, anahtar yenileme ve parola değişimi sınandı: CI 49532150529).
 - [ ] **S1.03 (K)** İmaj aracı seçimi: `mkosi`, `systemd-repart` + `systemd-sysupdate`, RAUC,
@@ -1519,7 +1520,7 @@ tabanı ne kadar iyi olursa olsun, gerçek bir telefonda arama ve mobil veri do�
 
 ## Bekleyen kararlar (proje sahibi ve yöneticiler)
 
-Planda `(K)` ile işaretli tüm açık karar maddeleri burada toplanır *(kapatılan kararlar: `Y1.01` — 2026-12-29, ad "Mobil İşletim Sistemi"; `H1.04` — 2026-12-15, Halium kapsam dışı bırakıldı, yalnızca ana hat Linux seçildi; `T1.11` — 2026-12-15, ETAP yerine geçilmeyecek, `T` ikincil hedef/ortak bileşen olarak düşürüldü)*:
+Planda `(K)` ile işaretli tüm açık karar maddeleri burada toplanır *(kapatılan kararlar: `S1.00` — 2026-12-29, taban Pardus 25 yerine kaynaktan derlenen kendi sistemimiz; `Y1.01` — 2026-12-29, ad "Mobil İşletim Sistemi"; `H1.04` — 2026-12-15, Halium kapsam dışı bırakıldı, yalnızca ana hat Linux seçildi; `T1.11` — 2026-12-15, ETAP yerine geçilmeyecek, `T` ikincil hedef/ortak bileşen olarak düşürüldü)*:
 
 1. **`Y1.02`** Teknik kimliklerin (`pardusm-*` paketleri, D-Bus adları, `PARDUSM_*`) yeni ada taşınıp taşınmayacağı.
 2. **`S1.03`** İmaj ve A/B güncelleme aracı (`systemd-sysupdate` + `systemd-repart` vs `RAUC` vs `OSTree`; `DR5.8` karşılaştırma raporuyla).
