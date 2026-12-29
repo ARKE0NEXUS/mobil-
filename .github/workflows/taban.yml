@@ -58,7 +58,13 @@ jobs:
       - name: Tarifleri çözümle
         run: |
           echo "LANG=en_US.UTF-8" >> "$GITHUB_ENV"
-          LANG=en_US.UTF-8 "$HOME/kas/bin/kas" shell taban/kas-kabuk.yml -c "bitbake -n mobil-image-base mobil-image-shell" 2>&1 | tail -n 60
+          LANG=en_US.UTF-8 "$HOME/kas/bin/kas" shell taban/kas-kabuk.yml -c "bitbake -n mobil-image-base mobil-image-shell" > /tmp/plan.log 2>&1 || { tail -n 60 /tmp/plan.log; exit 1; }
+          grep -E 'WARNING|Tasks Summary' /tmp/plan.log || true
+          # Still to be compiled; the prebuilt parts are not listed
+          grep -oE '[^/( ]+\.bb:do_compile' /tmp/plan.log | sort -u > /tmp/derlenecek.txt
+          echo "derlenecek tarif: $(wc -l < /tmp/derlenecek.txt)"; paste -sd' ' /tmp/derlenecek.txt
+          # Hours of work that nothing on the device needs: stop now rather than at the time limit
+          ! grep -E '^(clang|libclc|qemu-system-native)_' /tmp/derlenecek.txt
         shell: bash -eo pipefail {0}
       - name: Konsol tabanını derle
         run: timeout --signal=INT --kill-after=5m 200m "$HOME/kas/bin/kas" build --target mobil-image-base taban/kas-kabuk.yml
