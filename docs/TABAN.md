@@ -66,9 +66,10 @@ yüzden uygulama kapalıyken de arama ve mesaj gelir, telefon kilitliyken arama 
   kod karta gönderilmez, PUK yalnızca kart PUK beklerken gönderilir (10 yanlış PUK kartı kalıcı olarak bozar).
 - Görüşme sürerken gelen ikinci arama zil yerine kısa bir uyarı sesi verir. `Answer` ilk aramayı beklemeye alıp ikincisini
   açar, `SwitchCalls` iki arama arasında geçer ya da tek aramayı bekletip sürdürür, `OtherCall` arkada bekleyen aramayı
-  bildirir. İki aramadan fazlası açılmaz. Acil arama beklemeye alınmaz ve başka bir arama onun önüne geçmez.
+  bildirir. Görüşürken başka bir numara da aranabilir: ilk arama beklemeye alınır, yeni arama yapılamazsa geri açılır.
+  İki aramadan fazlası açılmaz. Acil arama beklemeye alınmaz ve başka bir arama onun önüne geçmez.
 - `telephonyd/tests/fake_modem.rs` sahte bir ModemManager ile servisi uçtan uca sınar; gerçek modem gerektirmez.
-- **Eksikler:** arama sesinin yönlendirilmesi, hoparlör ve sessiz düğmeleri, görüşürken ikinci numarayı arama, MMS, SIM başına
+- **Eksikler:** arama sesinin yönlendirilmesi, hoparlör ve sessiz düğmeleri, MMS, SIM başına
   zil sesi ve renk, mobil veri için SIM seçimi (NetworkManager).
   Ses yönlendirme cihaza bağlıdır ve T6'da ele alınacaktır.
 

@@ -1,5 +1,5 @@
 use std::collections::{HashMap, HashSet};
-use std::process::Command;
+use std::process::{Child, Command};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -27,6 +27,8 @@ const FEEDBACK_PATH: &str = "/org/sigxcpu/Feedback";
 const MAX_TEXT: usize = 10 * 153;
 /// Some modems announce a call before they know its number
 const NUMBER_DELAY: Duration = Duration::from_millis(1500);
+/// How long a new call window needs at most to appear
+const WINDOW_STARTS: Duration = Duration::from_secs(2);
 /// After an emergency call help may call back from any number, or a hidden one
 const HELP_CALLS_BACK: u64 = 48 * 60 * 60;
 
@@ -119,6 +121,8 @@ struct State {
     sims: Vec<Sim>,
     /// Oldest first; `ranked` tells which one is shown
     calls: Vec<Call>,
+    /// Shows all calls; kept after its end until the next one replaces it
+    call_window: Option<Child>,
     /// Blocked calls that are being ended
     rejected: HashSet<OwnedObjectPath>,
     /// Feedback id of the ring tone
@@ -449,6 +453,21 @@ impl Telephony {
         }
     }
 
+    /// A new window comes to the front, so it replaces the one of an earlier call.
+    fn open_call_window(&self) {
+        let window = Command::new(&self.config.phone_app).arg("--call").spawn();
+        let window = window.inspect_err(|error| eprintln!("call window not opened: {error}"));
+        let Ok(window) = window else { return };
+        if let Some(mut old) = self.state().call_window.replace(window) {
+            std::thread::spawn(move || {
+                // Until the new one is on the screen
+                std::thread::sleep(WINDOW_STARTS);
+                let _ = old.kill();
+                let _ = old.wait();
+            });
+        }
+    }
+
     /// The name from the contacts, else the number in its usual spelling.
     fn caller_name(&self, number: &str) -> String {
         if number.is_empty() {
@@ -593,7 +612,7 @@ impl Telephony {
             if facts.phase == Phase::Incoming && talking {
                 self.feedback("message-new-instant", -1).await;
             }
-            self.open_app(&["--call"]);
+            self.open_call_window();
         }
     }
 
@@ -894,15 +913,37 @@ impl Telephony {
         }
     }
 
+    /// The modem whose call has to be put on hold before another number is called.
+    fn call_to_hold(&self) -> Result<Option<OwnedObjectPath>> {
+        match self.state().calls.as_slice() {
+            [] => Ok(None),
+            [call] if call.phase == Phase::Held => Ok(None),
+            [call] if call.phase == Phase::Active && !call.for_help() => {
+                Ok(Some(call.modem.clone()))
+            }
+            _ => Err(Error::Busy("another call is in progress".into())),
+        }
+    }
+
     async fn dial(&self, number: &str, sim: &str) -> Result<()> {
         match phone::dial_target(number) {
             Some(Dial::Emergency(number)) => self.call_emergency(&number).await,
             Some(Dial::Call(number)) => {
-                if !self.state().calls.is_empty() {
-                    return Err(Error::Busy("another call is in progress".into()));
-                }
+                let to_hold = self.call_to_hold()?;
                 let sim = self.choose_sim(sim, Purpose::Calls)?;
-                self.call(&sim.modem, &number).await
+                if let Some(modem) = &to_hold {
+                    modem::hold_and_accept(&self.system, modem)
+                        .await
+                        .map_err(failed)?;
+                }
+                let outcome = self.call(&sim.modem, &number).await;
+                if let (Err(_), Some(modem)) = (&outcome, &to_hold) {
+                    // Back to the person who was put on hold for nothing
+                    if let Err(error) = modem::hold_and_accept(&self.system, modem).await {
+                        eprintln!("first call not resumed: {error}");
+                    }
+                }
+                outcome
             }
             Some(Dial::Ussd(_)) | None => Err(Error::InvalidNumber("not a number to call".into())),
         }

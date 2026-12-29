@@ -108,6 +108,12 @@ export component CallView inherits Rectangle {
                 clicked => { Backend.switch-calls(); }
             }
         }
+        if (root.phase == CallPhase.active || root.phase == CallPhase.held) && !root.keypad
+            && Backend.call.can-hold && root.other == CallPhase.none: PillButton {
+            text: @tr("Add call");
+            primary: false;
+            clicked => { Backend.add-call(); }
+        }
         if root.phase != CallPhase.none: HorizontalLayout {
             alignment: space-around;
             height: 96px;

@@ -234,8 +234,10 @@ impl FakeVoice {
             direction: 2,
             number: text(&properties, "number"),
         };
-        server.at(CALL, call).await.unwrap();
-        path(CALL)
+        let first = server.interface::<_, FakeCall>(CALL).await.is_err();
+        let target = if first { CALL } else { CALL_2 };
+        server.at(target, call).await.unwrap();
+        path(target)
     }
     async fn hold_and_accept(
         &self,
@@ -1437,4 +1439,55 @@ fn nothing_covers_or_holds_an_emergency_call() {
     assert_eq!(phone.call("Answer", &()).unwrap_err(), "NoCall");
     assert_eq!(phone.call("SwitchCalls", &()).unwrap_err(), "Busy");
     assert!(!phone.logged_start("hold and accept"));
+}
+
+#[test]
+fn a_second_number_is_called_while_the_first_call_is_held() {
+    let phone = Phone::start("wait-dial", &Setup::default());
+    phone.ring(FIRST);
+    assert_eq!(phone.call("Dial", &(SECOND,)).unwrap_err(), "Busy");
+    phone.call("Answer", &()).unwrap();
+    phone.wait_both(("active", FIRST), ("none", ""));
+
+    // Nobody stays on hold for a call that could not be made
+    assert_eq!(phone.call("Dial", &("05559999999",)).unwrap_err(), "Failed");
+    phone.wait_both(("active", FIRST), ("none", ""));
+
+    phone.log.lock().unwrap().clear();
+    phone.call("Dial", &(SECOND,)).unwrap();
+    phone.wait_both(("dialing", SECOND), ("held", FIRST));
+    let log = phone.log.lock().unwrap().clone();
+    let position = |start: &str| log.iter().position(|line| line.starts_with(start)).unwrap();
+    assert!(position("hold and accept on 1") < position("start"));
+    assert_eq!(phone.call("Dial", &(FIRST,)).unwrap_err(), "Busy");
+    phone.call("HangUp", &()).unwrap();
+    phone.wait_both(("held", FIRST), ("none", ""));
+    phone.call("Dial", &(SECOND,)).unwrap();
+    phone.wait_both(("dialing", SECOND), ("held", FIRST));
+}
+
+#[test]
+fn a_new_call_replaces_the_window_of_the_first_one() {
+    let phone = Phone::start("wait-window", &Setup::default());
+    let app = phone.dir.join("phone-app");
+    let windows = phone.dir.join("windows");
+    let script = format!(
+        "#!/bin/sh\necho $$ >> {}\nexec sleep 60\n",
+        windows.display()
+    );
+    std::fs::write(&app, script).unwrap();
+    let alive = || {
+        let known = std::fs::read_to_string(&windows).unwrap_or_default();
+        let runs = |id: &&str| Path::new("/proc").join(id).exists();
+        (known.lines().count(), known.lines().filter(runs).count())
+    };
+    phone.ring(FIRST);
+    wait_for("the first window", || alive() == (1, 1));
+    phone.call("Answer", &()).unwrap();
+    phone.announce(CALL_2, MODEM, SECOND, 6);
+    wait_for("the second window alone", || alive() == (2, 1));
+    let last = std::fs::read_to_string(&windows).unwrap();
+    let last = last.lines().last().unwrap();
+    assert!(Path::new("/proc").join(last).exists());
+    let _ = Command::new("kill").arg(last).status();
 }

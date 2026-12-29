@@ -11,6 +11,7 @@ pub mod ui {
 }
 
 use std::path::PathBuf;
+use std::process::Command;
 use std::time::Duration;
 
 use chrono::Local;
@@ -641,6 +642,16 @@ fn connect_calls(app: &AppWindow) {
             || bus::call("SwitchCalls", &()).map(drop),
             |_, ()| {},
         );
+    });
+    backend.on_add_call(|| {
+        let keypad = std::env::current_exe().and_then(|app| Command::new(app).spawn());
+        match keypad {
+            Ok(mut keypad) => {
+                // Collects the exit status, so no zombie stays behind
+                std::thread::spawn(move || keypad.wait());
+            }
+            Err(error) => eprintln!("mobil-phone: keypad not opened: {error}"),
+        }
     });
     backend.on_send_tone(|tone| {
         std::thread::spawn(move || {

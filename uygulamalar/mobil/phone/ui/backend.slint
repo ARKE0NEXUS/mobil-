@@ -131,6 +131,8 @@ export global Backend {
     callback hang-up();
     /// Changes between two calls, or holds and resumes the only one
     callback switch-calls();
+    /// Opens the keypad for a second call
+    callback add-call();
     callback send-tone(tone: string);
     callback send-message(number: string, text: string);
     callback open-conversation(key: string);
