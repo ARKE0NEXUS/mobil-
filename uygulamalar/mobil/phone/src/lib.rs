@@ -1,6 +1,7 @@
 //! Phone and messages app. The telephony service owns the modem and the history;
 //! this crate shows them and passes on what the user asks for.
 
+mod backup;
 mod bus;
 pub mod start;
 pub mod when;
@@ -921,6 +922,7 @@ pub fn connect(app: &AppWindow, turkish: bool) {
     connect_blocked(app, turkish);
     connect_messages(app, turkish);
     connect_contacts(app, turkish);
+    backup::connect(app, turkish);
     app.global::<Backend>()
         .set_contacts(model(contact_entries(&load_contacts(), "")));
     show_history(app, turkish);

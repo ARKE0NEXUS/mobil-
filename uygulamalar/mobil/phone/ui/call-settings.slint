@@ -1,19 +1,7 @@
 import { Theme } from "../../kit/theme.slint";
-import { Card, Field, Icon, Page, Paragraph, PillButton, Toggle } from "../../kit/components.slint";
+import { Card, Field, Page, Paragraph, PillButton, Toggle } from "../../kit/components.slint";
 import { Backend, View, WaitingEntry, WaitingState } from "backend.slint";
-import { ListRow, StatusBar } from "parts.slint";
-
-component SettingRow inherits ListRow {
-    VerticalLayout {
-        alignment: center;
-        Icon {
-            source: @image-url("../../kit/icons/next.svg");
-            tint: Theme.muted;
-            width: 20px;
-            height: 20px;
-        }
-    }
-}
+import { LinkRow, StatusBar } from "parts.slint";
 
 component WaitingRow inherits HorizontalLayout {
     in property <WaitingEntry> entry;
@@ -58,11 +46,11 @@ export component CallSettingsView inherits Page {
     init => { Backend.ask-call-waiting(); }
     StatusBar { }
     Card {
-        SettingRow {
+        LinkRow {
             title: @tr("Blocked numbers");
             clicked => { root.open(View.blocked); }
         }
-        SettingRow {
+        LinkRow {
             title: @tr("Ready messages");
             subtitle: @tr("To decline a call with a message");
             clicked => { root.open(View.replies); }

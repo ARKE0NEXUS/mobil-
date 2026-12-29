@@ -60,6 +60,8 @@ yüzden uygulama kapalıyken de arama ve mesaj gelir, telefon kilitliyken arama 
   numaralar ayrıca engellenir. Engellenen arama çalmadan reddedilir ve son aramalarda "Engellendi" olarak görünür. Mesaj
   silinmez: sessizce saklanır, konuşma engel kalkana kadar gizlenir. Rehberdeki kişiler başlangıç kuralından etkilenmez.
   Acil numaralar engellenemez; acil aramadan sonraki 48 saat kimse engellenmez, çünkü ekipler geri arayabilir.
+- **Mesaj yedeği:** Mesajlar → Yedekle ve içe aktar. Dosya Android'deki SMS Backup & Restore uygulamasının XML biçimindedir; servis
+  `ImportMessages` ile yalnızca burada olmayan mesajları ekler. Dosya şifresizdir, sayfa bunu söyler.
 - **Acil durum uyarıları:** telefon servisi hücre yayınının 4370-4379 kanallarını dinler (dil Türkçe değilse 4383-4392'yi de);
   4370 devletin uyarısı, 4371-4378 hayati uyarı, 4379 kayıp kişi (kaynak: Android'in Türkiye ayarı). Deneme kanalları dinlenmez.
   İlk ikisi ekranı kaplar (`x-mobil.emergency`, kabuk bunu yalnızca telefon servisinden kabul eder) ve telefon sessizdeyken de

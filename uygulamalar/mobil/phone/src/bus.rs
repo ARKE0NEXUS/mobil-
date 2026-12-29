@@ -135,6 +135,16 @@ mod platform {
             .map_err(explain)
     }
 
+    /// Time, sent by the user, read, number, text. Returns how many were new
+    pub fn import_messages(
+        messages: &[(u64, bool, bool, &str, &str)],
+    ) -> Result<u32, ServiceError> {
+        call("ImportMessages", &(messages,))?
+            .body()
+            .deserialize()
+            .map_err(explain)
+    }
+
     /// Text, whether it waits for an answer, and the card it came to
     pub fn operator_text() -> Result<(String, bool, String), ServiceError> {
         call("OperatorText", &())?
@@ -199,6 +209,11 @@ mod platform {
     pub fn call_waiting(_sim: &str) -> Result<bool, ServiceError> {
         Err(ServiceError::Unavailable)
     }
+    pub fn import_messages(
+        _messages: &[(u64, bool, bool, &str, &str)],
+    ) -> Result<u32, ServiceError> {
+        Err(ServiceError::Unavailable)
+    }
     pub fn operator_text() -> Result<(String, bool, String), ServiceError> {
         Err(ServiceError::Unavailable)
     }
@@ -215,7 +230,8 @@ mod platform {
 }
 
 pub use platform::{
-    ask_operator, call, call_waiting, current_call, listen, operator_text, other_call, sims,
+    ask_operator, call, call_waiting, current_call, import_messages, listen, operator_text,
+    other_call, sims,
 };
 
 #[cfg(test)]

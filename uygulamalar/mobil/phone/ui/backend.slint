@@ -1,4 +1,4 @@
-export enum View { keypad, recents, contacts, contact, edit-contact, messages, conversation, call, sims, call-settings, blocked, replies }
+export enum View { keypad, recents, contacts, contact, edit-contact, messages, conversation, call, sims, call-settings, blocked, replies, backup }
 
 export enum CallKind { outgoing, incoming, missed, blocked }
 
@@ -76,6 +76,14 @@ export struct BlockEntry {
     title: string,
 }
 
+export struct BackupFile {
+    path: string,
+    name: string,
+    time: string,
+}
+
+export enum BackupState { none, saved, imported }
+
 export struct SmsSize {
     parts: int,
     left: int,
@@ -94,6 +102,7 @@ export enum Notice {
     no-sim,
     sim-not-switched,
     save-failed,
+    import-failed,
     unavailable,
 }
 
@@ -137,6 +146,13 @@ export global Backend {
     in property <[BlockEntry]> recent-callers;
     in-out property <string> block-draft;
 
+    /// Message backups that can be imported, newest first
+    in property <[BackupFile]> backups;
+    in-out property <BackupState> backup-state;
+    /// How many messages the last action saved or added, and where they were saved
+    in property <int> backup-count;
+    in property <string> backup-file;
+
     in property <bool> busy;
     in-out property <Notice> notice;
     in-out property <string> code-reply;
@@ -163,6 +179,9 @@ export global Backend {
     callback open-conversation(key: string);
     callback write-to(number: string);
     callback delete-conversation(key: string);
+    callback look-for-backups();
+    callback save-messages();
+    callback import-messages(path: string);
     callback unlock-sim(id: string, pin: string);
     callback name-sim(id: string, name: string);
     /// Purpose: "calls" or "messages"

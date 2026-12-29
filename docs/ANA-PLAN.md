@@ -628,7 +628,7 @@ Gözden geçirmede bulunan boşluklar ve ileri düzey mobil işletim sistemi yet
 - [ ] E1.08 **112 konum bildirimi (AML):** acil aramada konumun SMS/HTTPS ile otomatik iletilmesi;
   Türkiye'deki 112 altyapısı ve yasal çerçeve araştırması (`Y1.19`, `DR5.13`).
 - [ ] E1.09 Arama sesinde yankı ve gürültü giderme (`PipeWire` WebRTC AEC/AGC/NS), HD ses (AMR-WB / EVS) ve işitme cihazı uyumu (`CK1.07`, `DR5.12`).
-- [ ] E1.10 SMS/MMS yedeği ve dışa aktarımı; Android'den SMS içe aktarma (`E8.01`).
+- [~] E1.10 (SMS'leri dosyaya yedekleme ve "SMS Backup & Restore" dosyasından alma yazıldı, birim ve servis testleri var; gerçek yedekle deneme, MMS ve şifreli yedek kaldı) SMS/MMS yedeği ve dışa aktarımı; Android'den SMS içe aktarma (`E8.01`).
 - [ ] E1.11 Matrix (`chatty`) ve isteğe bağlı XMPP (OMEMO şifreleme); RCS yok (açık uygulaması yok; dürüst not).
 - [ ] E1.12 WhatsApp/Telegram/Signal durumu: Telegram'ın Linux istemcisi (mobil uyum ölçülür), WhatsApp
   yalnızca web/PWA; Waydroid seçeneği (`U1.08`). Kullanıcı belgesinde dürüst tablo.

@@ -1,0 +1,82 @@
+import { Theme } from "../../kit/theme.slint";
+import { Card, Page, Paragraph, PillButton } from "../../kit/components.slint";
+import { Backend, BackupState } from "backend.slint";
+import { StatusBar } from "parts.slint";
+
+component Heading inherits Text {
+    color: Theme.text;
+    font-size: 17px;
+    font-weight: 700;
+    wrap: word-wrap;
+}
+
+component Result inherits Text {
+    color: Theme.accent;
+    font-size: 15px;
+    font-weight: 600;
+    wrap: word-wrap;
+}
+
+export component BackupView inherits Page {
+    title: @tr("Message backup");
+    init => { Backend.backup-state = BackupState.none; Backend.look-for-backups(); }
+    StatusBar { }
+    Card {
+        VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
+            Heading { text: @tr("Back up"); }
+            Paragraph {
+                text: @tr("Saves all text messages to a file in your documents. Whoever gets the file can read them.");
+            }
+            if Backend.backup-state == BackupState.saved: Result {
+                text: @tr("{0} messages saved: {1}", Backend.backup-count, Backend.backup-file);
+            }
+            PillButton {
+                text: @tr("Back up now");
+                enabled: !Backend.busy;
+                clicked => { Backend.save-messages(); }
+            }
+        }
+    }
+    Card {
+        VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
+            Heading { text: @tr("Import"); }
+            Paragraph {
+                text: @tr("Copy a file of the Android app SMS Backup & Restore to your documents or downloads. Messages that are already here are not added again.");
+            }
+            if Backend.backup-state == BackupState.imported: Result {
+                text: Backend.backup-count == 0 ? @tr("There was nothing new in this file.")
+                    : @tr("{} messages added.", Backend.backup-count);
+            }
+            if Backend.backups.length == 0: Paragraph {
+                text: @tr("No backup found.");
+                color: Theme.text;
+            }
+            for file in Backend.backups: HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 2px;
+                    Text {
+                        text: file.name;
+                        color: Theme.text;
+                        font-size: 16px;
+                        font-weight: 600;
+                        overflow: elide;
+                    }
+                    Text { text: file.time; color: Theme.muted; font-size: 14px; }
+                }
+                PillButton {
+                    text: @tr("Import");
+                    primary: false;
+                    enabled: !Backend.busy;
+                    clicked => { Backend.import-messages(file.path); }
+                }
+            }
+        }
+    }
+}

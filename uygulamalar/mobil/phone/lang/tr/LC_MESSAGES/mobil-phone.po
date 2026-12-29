@@ -269,6 +269,42 @@ msgstr "Görüşürken başka biri ararsa duyarsınız."
 msgid "Your answer"
 msgstr "Yanıtınız"
 
+msgid "Back up"
+msgstr "Yedekle"
+
+msgid "Back up and import"
+msgstr "Yedekle ve içe aktar"
+
+msgid "Back up now"
+msgstr "Şimdi yedekle"
+
+msgid "Copy a file of the Android app SMS Backup & Restore to your documents or downloads. Messages that are already here are not added again."
+msgstr "Android'deki SMS Backup & Restore uygulamasının dosyasını belgelerinize ya da indirilenlere kopyalayın. Zaten burada olan mesajlar yeniden eklenmez."
+
+msgid "Import"
+msgstr "İçe aktar"
+
+msgid "Message backup"
+msgstr "Mesaj yedeği"
+
+msgid "No backup found."
+msgstr "Yedek bulunamadı."
+
+msgid "Saves all text messages to a file in your documents. Whoever gets the file can read them."
+msgstr "Tüm mesajları belgelerinizde bir dosyaya kaydeder. Dosyayı ele geçiren herkes mesajları okuyabilir."
+
+msgid "The messages of this file could not be added."
+msgstr "Bu dosyadaki mesajlar eklenemedi."
+
+msgid "There was nothing new in this file."
+msgstr "Bu dosyada yeni bir şey yoktu."
+
+msgid "{0} messages saved: {1}"
+msgstr "{0} mesaj kaydedildi: {1}"
+
+msgid "{} messages added."
+msgstr "{} mesaj eklendi."
+
 msgid "{} characters at most"
 msgstr "En çok {} karakter"
 

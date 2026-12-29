@@ -87,6 +87,19 @@ export component Empty inherits VerticalLayout {
     }
 }
 
+// Opens another page
+export component LinkRow inherits ListRow {
+    VerticalLayout {
+        alignment: center;
+        Icon {
+            source: @image-url("../../kit/icons/next.svg");
+            tint: Theme.muted;
+            width: 20px;
+            height: 20px;
+        }
+    }
+}
+
 // Error of the last action, and what keeps the phone from working at all
 export component StatusBar inherits VerticalLayout {
     property <string> problem: Backend.notice == Notice.no-network ? @tr("No SIM card or mobile network.")
@@ -99,6 +112,7 @@ export component StatusBar inherits VerticalLayout {
         : Backend.notice == Notice.no-sim ? @tr("This SIM card is not in use.")
         : Backend.notice == Notice.sim-not-switched ? @tr("The SIM card could not be switched.")
         : Backend.notice == Notice.save-failed ? @tr("Could not save.")
+        : Backend.notice == Notice.import-failed ? @tr("The messages of this file could not be added.")
         : Backend.notice == Notice.unavailable ? @tr("The phone service is not running.")
         : Backend.service-ready && !Backend.has-modem ? @tr("No SIM card or mobile network.")
         : "";

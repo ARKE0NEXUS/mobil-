@@ -1,10 +1,11 @@
 import { Theme } from "../../kit/theme.slint";
 import { Card, Field, IconButton, Page } from "../../kit/components.slint";
 import { Backend, Notice, SmsSize, View } from "backend.slint";
-import { Avatar, Empty, ListRow, StatusBar } from "parts.slint";
+import { Avatar, Empty, LinkRow, ListRow, StatusBar } from "parts.slint";
 import { SimPicker } from "sims.slint";
 
 component ListView inherits Page {
+    callback open-backup();
     title: @tr("Messages");
     can-go-back: false;
     action-icon: @image-url("icons/plus.svg");
@@ -54,6 +55,12 @@ component ListView inherits Page {
                     }
                 }
             }
+        }
+    }
+    Card {
+        LinkRow {
+            title: @tr("Back up and import");
+            clicked => { root.open-backup(); }
         }
     }
 }
@@ -300,7 +307,11 @@ component ConversationView inherits Rectangle {
 
 export component MessagesView inherits Rectangle {
     in-out property <View> view;
-    if root.view != View.conversation: ListView { width: 100%; height: 100%; }
+    if root.view != View.conversation: ListView {
+        width: 100%;
+        height: 100%;
+        open-backup => { Backend.notice = Notice.none; root.view = View.backup; }
+    }
     if root.view == View.conversation: ConversationView {
         width: 100%;
         height: 100%;

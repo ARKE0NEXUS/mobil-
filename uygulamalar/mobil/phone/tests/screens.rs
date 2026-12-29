@@ -9,7 +9,8 @@ use mobil_core::history::{Call, CallKind, Conversation, Message};
 use mobil_core::sims::Sims;
 use mobil_core::telephony::CallState;
 use mobil_phone::ui::{
-    AppWindow, Backend, Notice, SmsSize, Theme, View, WaitingEntry, WaitingState,
+    AppWindow, Backend, BackupFile, BackupState, Notice, SmsSize, Theme, View, WaitingEntry,
+    WaitingState,
 };
 use mobil_phone::{
     blocked_entries, call_entries, contact_entries, conversation_entries, message_entries,
@@ -255,6 +256,7 @@ fn every_page_renders() {
         (View::CallSettings, "call-settings"),
         (View::Blocked, "blocked"),
         (View::Replies, "replies"),
+        (View::Backup, "backup"),
     ];
     let mut seen = HashSet::new();
     let mut english = Vec::new();
@@ -288,6 +290,25 @@ fn every_page_renders() {
     backend.set_notice(Notice::None);
     backend.set_code_reply("Kalan kullanımınız: 5 GB, 200 dakika.".into());
     capture(&app, "tr-phone-code");
+    let view = app.get_view();
+    app.set_view(View::Backup);
+    capture(&app, "tr-phone-backup-none");
+    let file = |name: &str, time: &str| BackupFile {
+        path: name.into(),
+        name: name.into(),
+        time: time.into(),
+    };
+    backend.set_backups(ModelRc::new(VecModel::from(vec![
+        file("sms-20261230-010500.xml", "Bugün"),
+        file("sms-eski-telefonun-cok-uzun-adli-yedegi.xml", "12 Kas"),
+    ])));
+    backend.set_backup_count(1284);
+    backend.set_backup_file("sms-20261230-010500.xml".into());
+    backend.set_backup_state(BackupState::Saved);
+    capture(&app, "tr-phone-backup-saved");
+    backend.set_backup_state(BackupState::Imported);
+    capture(&app, "tr-phone-backup-imported");
+    app.set_view(view);
     backend.set_code_reply("1 Kalan kullanım\n2 Paketler\n3 Fatura\n0 Geri".into());
     backend.set_code_waits(true);
     capture(&app, "tr-phone-code-menu");

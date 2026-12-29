@@ -1,8 +1,9 @@
 import { Theme } from "../../kit/theme.slint";
 import {
-    Backend, BlockEntry, CallEntry, CallKind, CallPhase, ContactEntry, ConversationEntry, CurrentCall, MessageEntry, Notice,
+    Backend, BackupFile, BackupState, BlockEntry, CallEntry, CallKind, CallPhase, ContactEntry, ConversationEntry, CurrentCall, MessageEntry, Notice,
     SimEntry, SmsSize, View, WaitingEntry, WaitingState
 } from "backend.slint";
+import { BackupView } from "backup.slint";
 import { BlockedView } from "blocked.slint";
 import { CallSettingsView, RepliesView } from "call-settings.slint";
 import { CallView } from "call.slint";
@@ -11,7 +12,7 @@ import { MessagesView } from "messages.slint";
 import { SimsView } from "sims.slint";
 
 export {
-    Backend, BlockEntry, CallEntry, CallKind, CallPhase, ContactEntry, ConversationEntry, CurrentCall, MessageEntry, Notice,
+    Backend, BackupFile, BackupState, BlockEntry, CallEntry, CallKind, CallPhase, ContactEntry, ConversationEntry, CurrentCall, MessageEntry, Notice,
     SimEntry, SmsSize, Theme, View, WaitingEntry, WaitingState
 }
 
@@ -20,7 +21,7 @@ export component AppWindow inherits Window {
     in-out property <string> number;
     property <bool> messaging: root.view == View.messages || root.view == View.conversation;
 
-    title: root.view == View.call ? @tr("Call") : root.messaging ? @tr("Messages") : @tr("Phone");
+    title: root.view == View.call ? @tr("Call") : root.messaging || root.view == View.backup ? @tr("Messages") : @tr("Phone");
     background: Theme.background;
     default-font-size: 16px;
     preferred-width: 360px;
@@ -41,13 +42,19 @@ export component AppWindow inherits Window {
         back => { root.view = View.recents; }
         open(view) => { root.view = view; }
     }
+    if root.view == View.backup: BackupView {
+        width: 100%;
+        height: 100%;
+        back => { Backend.notice = Notice.none; root.view = View.messages; }
+    }
     if root.view == View.replies: RepliesView {
         width: 100%;
         height: 100%;
         back => { Backend.notice = Notice.none; root.view = View.call-settings; }
     }
     if root.view != View.call && root.view != View.sims && root.view != View.blocked
-        && root.view != View.call-settings && root.view != View.replies && !root.messaging: DialerView {
+        && root.view != View.call-settings && root.view != View.replies && root.view != View.backup
+        && !root.messaging: DialerView {
         width: 100%;
         height: 100%;
         view <=> root.view;
