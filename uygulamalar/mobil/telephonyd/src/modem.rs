@@ -13,6 +13,8 @@ pub const MESSAGING: &str = "org.freedesktop.ModemManager1.Modem.Messaging";
 pub const CALL: &str = "org.freedesktop.ModemManager1.Call";
 pub const SMS: &str = "org.freedesktop.ModemManager1.Sms";
 const USSD: &str = "org.freedesktop.ModemManager1.Modem.Modem3gpp.Ussd";
+/// MMModem3gppUssdSessionState: the operator waits for the user
+const USSD_WAITS: u32 = 3;
 const SIM: &str = "org.freedesktop.ModemManager1.Sim";
 const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
 const OBJECTS: &str = "org.freedesktop.DBus.ObjectManager";
@@ -436,9 +438,34 @@ pub async fn send_message(
     sent
 }
 
-pub async fn ussd(bus: &Connection, modem: &OwnedObjectPath, code: &str) -> Result<String> {
-    call(bus, modem, USSD, "Initiate", &(code,))
-        .await?
-        .body()
-        .deserialize()
+/// The operator's text, and whether it waits for an answer.
+async fn ussd_reply(
+    bus: &Connection,
+    modem: &OwnedObjectPath,
+    method: &str,
+    text: &str,
+) -> Result<(String, bool)> {
+    let reply = call(bus, modem, USSD, method, &(text,)).await?;
+    let state = unsigned(&properties(bus, modem, USSD).await?, "State");
+    Ok((reply.body().deserialize()?, state == USSD_WAITS))
+}
+
+pub async fn ussd(bus: &Connection, modem: &OwnedObjectPath, code: &str) -> Result<(String, bool)> {
+    // A menu that nobody closed would refuse the new code
+    if unsigned(&properties(bus, modem, USSD).await?, "State") == USSD_WAITS {
+        cancel_ussd(bus, modem).await?;
+    }
+    ussd_reply(bus, modem, "Initiate", code).await
+}
+
+pub async fn answer_ussd(
+    bus: &Connection,
+    modem: &OwnedObjectPath,
+    text: &str,
+) -> Result<(String, bool)> {
+    ussd_reply(bus, modem, "Respond", text).await
+}
+
+pub async fn cancel_ussd(bus: &Connection, modem: &OwnedObjectPath) -> Result<()> {
+    call(bus, modem, USSD, "Cancel", &()).await.map(drop)
 }

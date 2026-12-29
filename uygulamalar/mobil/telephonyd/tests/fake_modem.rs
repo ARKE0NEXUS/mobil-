@@ -142,12 +142,36 @@ impl FakeRadio {
     }
 }
 
-struct FakeUssd(u32);
+/// The last field is the session state
+struct FakeUssd(Log, u32, u32);
 
 #[zbus::interface(name = "org.freedesktop.ModemManager1.Modem.Modem3gpp.Ussd")]
 impl FakeUssd {
-    fn initiate(&self, command: &str) -> String {
-        format!("reply to {command} from {}", self.0)
+    fn initiate(&mut self, command: &str) -> fdo::Result<String> {
+        if self.2 == 3 {
+            return Err(fdo::Error::Failed("a session is already active".into()));
+        }
+        if command == "*100#" {
+            self.2 = 3;
+            return Ok("1 Kalan\n2 Paketler".into());
+        }
+        Ok(format!("reply to {command} from {}", self.1))
+    }
+    fn respond(&mut self, response: &str) -> fdo::Result<String> {
+        if self.2 != 3 {
+            return Err(fdo::Error::Failed("nothing was asked".into()));
+        }
+        // "2" opens another menu
+        self.2 = if response == "2" { 3 } else { 1 };
+        Ok(format!("reply to {response}"))
+    }
+    fn cancel(&mut self) {
+        note(&self.0, "cancel code");
+        self.2 = 1;
+    }
+    #[zbus(property)]
+    fn state(&self) -> u32 {
+        self.2
     }
 }
 
@@ -539,7 +563,7 @@ impl Phone {
             };
             server.at(MODEM, messaging).await?;
             server.at(MODEM, FakeRadio).await?;
-            server.at(MODEM, FakeUssd(1)).await?;
+            server.at(MODEM, FakeUssd(log.clone(), 1, 1)).await?;
             server.at(MODEM, FakeVoice(log.clone(), 1, true)).await?;
             let sim = |iccid| FakeSim {
                 log: log.clone(),
@@ -571,7 +595,7 @@ impl Phone {
             };
             server.at(MODEM_2, messaging).await?;
             server.at(MODEM_2, FakeRadio).await?;
-            server.at(MODEM_2, FakeUssd(2)).await?;
+            server.at(MODEM_2, FakeUssd(log.clone(), 2, 1)).await?;
             server.at(MODEM_2, FakeVoice(log.clone(), 2, false)).await?;
             let modem = FakeModem {
                 log: log.clone(),
@@ -973,8 +997,8 @@ fn network_facts_codes_and_sim_pin() {
     assert_eq!(phone.sims(), [expected]);
 
     let reply = phone.call("RunCode", &("*123#", "")).unwrap();
-    let answer: String = reply.body().deserialize().unwrap();
-    assert_eq!(answer, "reply to *123# from 1");
+    let (answer, waits): (String, bool) = reply.body().deserialize().unwrap();
+    assert_eq!((answer.as_str(), waits), ("reply to *123# from 1", false));
     assert_eq!(
         phone.call("RunCode", &("112", "")).unwrap_err(),
         "InvalidNumber"
@@ -1058,7 +1082,7 @@ fn two_modems_use_the_card_that_was_chosen() {
     assert_eq!(sent.sim, "8990B");
 
     let reply = phone.call("RunCode", &("*123#", "8990B")).unwrap();
-    let answer: String = reply.body().deserialize().unwrap();
+    let (answer, _): (String, bool) = reply.body().deserialize().unwrap();
     assert_eq!(answer, "reply to *123# from 2");
     phone.call("UnlockSim", &("1234", "8990B")).unwrap();
     assert!(phone.logged("sim pin 1234 8990B"));
@@ -1298,6 +1322,32 @@ fn a_blocked_message_is_kept_but_stays_silent() {
     phone.message_arrives("BANKA", "kod");
     phone.wait_logged("notify BANKA: kod");
     assert!(!phone.logged_start("notify REKLAM"));
+}
+
+#[test]
+fn an_operator_menu_can_be_answered() {
+    let phone = Phone::start("menu", &Setup::default());
+    let ask = |method: &str, text: &str| -> Result<(String, bool), String> {
+        let reply = phone.call(method, &(text, ""))?;
+        Ok(reply.body().deserialize().unwrap())
+    };
+    assert_eq!(ask("AnswerCode", "1").unwrap_err(), "Failed");
+    assert!(ask("RunCode", "*100#").unwrap().1);
+    assert_eq!(ask("AnswerCode", "").unwrap_err(), "Failed");
+    assert_eq!(ask("AnswerCode", "2").unwrap(), ("reply to 2".into(), true));
+    assert_eq!(
+        ask("AnswerCode", "1").unwrap(),
+        ("reply to 1".into(), false)
+    );
+    assert!(!phone.logged("cancel code"));
+
+    // A menu that was left open does not block the next code
+    assert!(ask("RunCode", "*100#").unwrap().1);
+    assert!(!ask("RunCode", "*123#").unwrap().1);
+    assert!(phone.logged("cancel code"));
+    assert!(ask("RunCode", "*100#").unwrap().1);
+    phone.call("CancelCode", &("",)).unwrap();
+    assert_eq!(ask("AnswerCode", "1").unwrap_err(), "Failed");
 }
 
 #[test]

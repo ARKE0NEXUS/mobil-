@@ -25,6 +25,8 @@ const NOTIFICATIONS_PATH: &str = "/org/freedesktop/Notifications";
 const FEEDBACK: &str = "org.sigxcpu.Feedback";
 const FEEDBACK_PATH: &str = "/org/sigxcpu/Feedback";
 /// GSM limit for a long message; also bounds what one call can write to disk
+/// Characters that fit into one answer to an operator's menu
+const MAX_ANSWER: usize = 182;
 const MAX_TEXT: usize = 10 * 153;
 /// Some modems announce a call before they know its number
 const NUMBER_DELAY: Duration = Duration::from_millis(1500);
@@ -1192,13 +1194,34 @@ impl Interface {
         replies.save(dir).map_err(failed)
     }
 
-    /// Runs a network code such as `*123#` and returns the operator's answer.
-    async fn run_code(&self, code: String, sim: String) -> Result<String> {
+    /// Runs a network code such as `*123#`. Returns the operator's text and whether it is a
+    /// menu that waits for `AnswerCode` or `CancelCode`.
+    #[zbus(out_args("text", "waits"))]
+    async fn run_code(&self, code: String, sim: String) -> Result<(String, bool)> {
         let Some(Dial::Ussd(code)) = phone::dial_target(&code) else {
             return Err(Error::InvalidNumber("not a network code".into()));
         };
         let sim = self.0.choose_sim(&sim, Purpose::Calls)?;
         modem::ussd(&self.0.system, &sim.modem, &code)
+            .await
+            .map_err(failed)
+    }
+
+    #[zbus(out_args("text", "waits"))]
+    async fn answer_code(&self, text: String, sim: String) -> Result<(String, bool)> {
+        let length = text.chars().count();
+        if !(1..=MAX_ANSWER).contains(&length) || text.contains(char::is_control) {
+            return Err(Error::Failed("not an answer".into()));
+        }
+        let sim = self.0.choose_sim(&sim, Purpose::Calls)?;
+        modem::answer_ussd(&self.0.system, &sim.modem, &text)
+            .await
+            .map_err(failed)
+    }
+
+    async fn cancel_code(&self, sim: String) -> Result<()> {
+        let sim = self.0.choose_sim(&sim, Purpose::Calls)?;
+        modem::cancel_ussd(&self.0.system, &sim.modem)
             .await
             .map_err(failed)
     }
