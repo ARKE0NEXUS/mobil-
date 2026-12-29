@@ -42,24 +42,24 @@ private:
     NotificationManager *manager_;
 };
 
-// Internal drawer control D-Bus adapter (tr.org.pardus.mobil.Bildirim)
+// Internal drawer control D-Bus adapter (io.github.arke0nexus.mobil.Notifications)
 class DrawerController : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "tr.org.pardus.mobil.Bildirim")
+    Q_CLASSINFO("D-Bus Interface", "io.github.arke0nexus.mobil.Notifications")
 
 public:
     explicit DrawerController(NotificationManager *manager, QObject *parent = nullptr);
 
 public Q_SLOTS:
-    Q_SCRIPTABLE void CekmeceAc();
-    Q_SCRIPTABLE void CekmeceKapat();
-    Q_SCRIPTABLE void CekmeceDegistir();
-    Q_SCRIPTABLE int BildirimSayisi() const;
-    Q_SCRIPTABLE bool RahatsizEtme() const;
+    Q_SCRIPTABLE void OpenDrawer();
+    Q_SCRIPTABLE void CloseDrawer();
+    Q_SCRIPTABLE void ToggleDrawer();
+    Q_SCRIPTABLE int NotificationCount() const;
+    Q_SCRIPTABLE bool DoNotDisturb() const;
 
 Q_SIGNALS:
-    Q_SCRIPTABLE void DurumDegisti(int count, bool dnd);
+    Q_SCRIPTABLE void StateChanged(int count, bool dnd);
 
 private:
     NotificationManager *manager_;

@@ -6,17 +6,17 @@
 //
 //   Process (mode) | Session D-Bus Service            | Key Methods / Signals
 //   ---------------|----------------------------------|--------------------------------------
-//   home (default) | tr.org.pardus.mobil.Kabuk        | AnaEkranaDon(), UygulamayaDon()
-//   --lock         | tr.org.pardus.mobil.Kilit        | KilitliMi(), KilitDegisti(bool)
+//   home (default) | io.github.arke0nexus.mobil.Shell        | GoHome(), ReturnToApp()
+//   --lock         | io.github.arke0nexus.mobil.Lock        | IsLocked(), LockChanged(bool)
 //   --notifications| org.freedesktop.Notifications    | Notify(), CloseNotification()
-//                  | tr.org.pardus.mobil.Bildirim     | CekmeceAc/Kapat/Degistir(), DurumDegisti
-//   --recents      | tr.org.pardus.mobil.Son          | Ac(), Kapat(), Degistir(), AcikSayisi()
+//                  | io.github.arke0nexus.mobil.Notifications     | OpenDrawer/Close/Toggle(), StateChanged
+//   --recents      | io.github.arke0nexus.mobil.Recents          | Open(), Close(), Toggle(), OpenCount()
 //   --panel        | (client)                         | Bildirim + NetworkManager + UPower + BlueZ
 //   --nav          | (client)                         | Kabuk + Son + wlr-foreign-toplevel
 //
 // System D-Bus services: org.freedesktop.login1, org.freedesktop.NetworkManager,
 // org.freedesktop.UPower, org.bluez (Adapter1/Device1/Battery1 + Agent1 exported by
-// --notifications at /tr/org/pardus/mobil/BluetoothAgent).
+// --notifications at /io/github/arke0nexus/mobil/BluetoothAgent).
 #pragma once
 
 #include <QDBusConnection>
@@ -27,17 +27,17 @@
 namespace shell::dbus {
 
 // --- Session D-Bus interfaces ---
-inline const QString SHELL_SERVICE = QStringLiteral("tr.org.pardus.mobil.Kabuk");
-inline const QString SHELL_PATH = QStringLiteral("/tr/org/pardus/mobil/Kabuk");
+inline const QString SHELL_SERVICE = QStringLiteral("io.github.arke0nexus.mobil.Shell");
+inline const QString SHELL_PATH = QStringLiteral("/io/github/arke0nexus/mobil/Shell");
 
-inline const QString LOCK_SERVICE = QStringLiteral("tr.org.pardus.mobil.Kilit");
-inline const QString LOCK_PATH = QStringLiteral("/tr/org/pardus/mobil/Kilit");
+inline const QString LOCK_SERVICE = QStringLiteral("io.github.arke0nexus.mobil.Lock");
+inline const QString LOCK_PATH = QStringLiteral("/io/github/arke0nexus/mobil/Lock");
 
-inline const QString NOTIFY_SERVICE = QStringLiteral("tr.org.pardus.mobil.Bildirim");
-inline const QString NOTIFY_PATH = QStringLiteral("/tr/org/pardus/mobil/Bildirim");
+inline const QString NOTIFY_SERVICE = QStringLiteral("io.github.arke0nexus.mobil.Notifications");
+inline const QString NOTIFY_PATH = QStringLiteral("/io/github/arke0nexus/mobil/Notifications");
 
-inline const QString RECENTS_SERVICE = QStringLiteral("tr.org.pardus.mobil.Son");
-inline const QString RECENTS_PATH = QStringLiteral("/tr/org/pardus/mobil/Son");
+inline const QString RECENTS_SERVICE = QStringLiteral("io.github.arke0nexus.mobil.Recents");
+inline const QString RECENTS_PATH = QStringLiteral("/io/github/arke0nexus/mobil/Recents");
 
 inline const QString FDO_NOTIFY_SERVICE = QStringLiteral("org.freedesktop.Notifications");
 inline const QString FDO_NOTIFY_PATH = QStringLiteral("/org/freedesktop/Notifications");

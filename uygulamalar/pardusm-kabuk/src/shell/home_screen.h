@@ -52,7 +52,7 @@ private:
 class HomeScreen : public QWidget
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "tr.org.pardus.mobil.Kabuk")
+    Q_CLASSINFO("D-Bus Interface", "io.github.arke0nexus.mobil.Shell")
 
 public:
     explicit HomeScreen(ToplevelTracker *tracker, QWidget *parent = nullptr);
@@ -60,8 +60,8 @@ public:
 
 public Q_SLOTS:
     // D-Bus slots preserved under external compatibility names for navigation bar / scripts.
-    Q_SCRIPTABLE void AnaEkranaDon();
-    Q_SCRIPTABLE void UygulamayaDon();
+    Q_SCRIPTABLE void GoHome();
+    Q_SCRIPTABLE void ReturnToApp();
     void set_screen_locked(bool locked);
 
 protected:

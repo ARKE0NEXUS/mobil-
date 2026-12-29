@@ -26,7 +26,7 @@ LockPenaltyState record_failed_attempt(const LockPenaltyState &previous, std::in
 std::string encode(const LockPenaltyState &state);
 LockPenaltyState decode(const std::string &content);
 
-// Resolves $XDG_STATE_HOME/pardusm/lock-penalty.txt or $HOME/.local/state/pardusm/lock-penalty.txt.
+// Resolves $XDG_STATE_HOME/pardusm/lock-penalty.txt or $HOME/.local/state/mobil/lock-penalty.txt.
 std::string default_state_path();
 
 LockPenaltyState read_from_file(const std::string &path);
@@ -34,7 +34,7 @@ bool write_to_file(const std::string &path, const LockPenaltyState &state);
 void clear_file(const std::string &path);
 
 // Returns true only when alphanumeric/letter unlock mode is explicitly configured
-// in $XDG_CONFIG_HOME/pardusm/lock.conf, ~/.config/pardusm/lock.conf, or /etc/pardusm/lock.conf.
+// in $XDG_CONFIG_HOME/pardusm/lock.conf, ~/.config/mobil/lock.conf, or /etc/mobil/lock.conf.
 bool is_alpha_password_enabled();
 
 }  // namespace shell::lock

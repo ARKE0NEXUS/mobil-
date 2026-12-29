@@ -276,7 +276,7 @@ SHELL_TEST(layout_pinned_apps_first_then_alphabetical)
 
 SHELL_TEST(layout_color_palette_and_hash_bounds)
 {
-    CHECK_EQ(std::string(shell::layout::ICON_COLORS[shell::layout::color_index("tr.org.pardus.mobil.Merkez.desktop")]),
+    CHECK_EQ(std::string(shell::layout::ICON_COLORS[shell::layout::color_index("io.github.arke0nexus.mobil.Center.desktop")]),
              std::string("#0284C7"));
     CHECK_EQ(std::string(shell::layout::ICON_COLORS[shell::layout::color_index("org.gnome.Calls.desktop")]),
              std::string("#22C55E"));
@@ -657,7 +657,7 @@ SHELL_TEST(recents_ordering_and_pinning)
     list.update(1, "org.gnome.Calls", "Calls", false, false);
     list.update(2, "org.gnome.Epiphany", "Web", true, false);
     list.update(2, "org.gnome.Epiphany", "Web", false, false);
-    list.update(3, "tr.org.pardus.mobil.Merkez", "Center", true, false);
+    list.update(3, "io.github.arke0nexus.mobil.Center", "Center", true, false);
 
     shell::recents::RecentsModel model;
     model.set_pinned(2, true);

@@ -57,7 +57,7 @@ void EmergencyPanel::refresh()
         info_label_->setText(
             tr("No medical info configured.\n"
                "After unlocking, you can add blood type, allergies, medications, and emergency contacts in "
-               "~/.config/pardusm/emergency-info.conf."));
+               "~/.config/mobil/emergency.conf."));
         return;
     }
 

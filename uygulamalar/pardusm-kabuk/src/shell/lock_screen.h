@@ -53,7 +53,7 @@ private:
 class LockScreen : public QWidget
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "tr.org.pardus.mobil.Kilit")
+    Q_CLASSINFO("D-Bus Interface", "io.github.arke0nexus.mobil.Lock")
 
 public:
     explicit LockScreen(QWidget *parent = nullptr);
@@ -68,12 +68,12 @@ public:
 
 public Q_SLOTS:
     // Preserved D-Bus slot/signal signatures for logind & IPC compatibility.
-    Q_SCRIPTABLE void kilitle();
-    Q_SCRIPTABLE void disaridan_ac();
-    Q_SCRIPTABLE bool KilitliMi() const { return locked_; }
+    Q_SCRIPTABLE void lock_now();
+    Q_SCRIPTABLE void unlock_from_session();
+    Q_SCRIPTABLE bool IsLocked() const { return locked_; }
 
 Q_SIGNALS:
-    Q_SCRIPTABLE void KilitDegisti(bool locked);
+    Q_SCRIPTABLE void LockChanged(bool locked);
 
 protected:
     bool event(QEvent *ev) override;

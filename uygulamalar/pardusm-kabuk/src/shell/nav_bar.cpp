@@ -96,9 +96,9 @@ void NavBar::reset_pill()
 
 void NavBar::go_home()
 {
-    shell::dbus::notify_recents(QStringLiteral("Kapat"));
+    shell::dbus::notify_recents(QStringLiteral("Close"));
     const int minimized = tracker_ ? tracker_->minimize_all() : 0;
-    shell::dbus::notify_shell(QStringLiteral("AnaEkranaDon"));
+    shell::dbus::notify_shell(QStringLiteral("GoHome"));
     shell::log_line(QStringLiteral("PARDUSM-NAV home: %1 windows minimized").arg(minimized));
 }
 
@@ -221,12 +221,12 @@ void NavBar::evaluate_release()
         go_home();
         break;
     case Intent::Recents:
-        shell::dbus::notify_recents(QStringLiteral("Ac"));
+        shell::dbus::notify_recents(QStringLiteral("Open"));
         shell::log_line(QStringLiteral("PARDUSM-NAV recents requested"));
         break;
     case Intent::SwitchApp:
         if (const auto neighbor = win_list.neighbor_id(chosen_dir)) {
-            shell::dbus::notify_shell(QStringLiteral("UygulamayaDon"));
+            shell::dbus::notify_shell(QStringLiteral("ReturnToApp"));
             tracker_->activate_window(*neighbor);
             shell::log_line(QStringLiteral("PARDUSM-NAV switched app (dir %1)").arg(chosen_dir));
         }

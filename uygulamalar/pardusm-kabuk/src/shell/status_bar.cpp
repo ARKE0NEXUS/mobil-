@@ -46,11 +46,11 @@ void StatusBar::bind_notifications()
     if (!bus.isConnected())
         return;
     bus.connect(shell::dbus::NOTIFY_SERVICE, shell::dbus::NOTIFY_PATH, shell::dbus::NOTIFY_SERVICE,
-                QStringLiteral("DurumDegisti"), this, SLOT(set_notification_state(int, bool)));
+                QStringLiteral("StateChanged"), this, SLOT(set_notification_state(int, bool)));
 
     QDBusMessage count_msg = QDBusMessage::createMethodCall(
         shell::dbus::NOTIFY_SERVICE, shell::dbus::NOTIFY_PATH, shell::dbus::NOTIFY_SERVICE,
-        QStringLiteral("BildirimSayisi"));
+        QStringLiteral("NotificationCount"));
     auto *w_count = new QDBusPendingCallWatcher(bus.asyncCall(count_msg, 2000), this);
     pending_calls_.push_back(w_count);
     connect(w_count, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
@@ -65,7 +65,7 @@ void StatusBar::bind_notifications()
 
     QDBusMessage dnd_msg = QDBusMessage::createMethodCall(
         shell::dbus::NOTIFY_SERVICE, shell::dbus::NOTIFY_PATH, shell::dbus::NOTIFY_SERVICE,
-        QStringLiteral("RahatsizEtme"));
+        QStringLiteral("DoNotDisturb"));
     auto *w_dnd = new QDBusPendingCallWatcher(bus.asyncCall(dnd_msg, 2000), this);
     pending_calls_.push_back(w_dnd);
     connect(w_dnd, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
@@ -92,7 +92,7 @@ void StatusBar::bind_lock_state()
     if (!bus.isConnected())
         return;
     bus.connect(shell::dbus::LOCK_SERVICE, shell::dbus::LOCK_PATH, shell::dbus::LOCK_SERVICE,
-                QStringLiteral("KilitDegisti"), this, SLOT(set_screen_locked(bool)));
+                QStringLiteral("LockChanged"), this, SLOT(set_screen_locked(bool)));
     auto *watcher = new QDBusServiceWatcher(
         shell::dbus::LOCK_SERVICE, bus, QDBusServiceWatcher::WatchForRegistration, this);
     connect(watcher, &QDBusServiceWatcher::serviceRegistered, this, &StatusBar::query_lock_state);
@@ -107,7 +107,7 @@ void StatusBar::query_lock_state()
         return;
     QDBusMessage msg = QDBusMessage::createMethodCall(
         shell::dbus::LOCK_SERVICE, shell::dbus::LOCK_PATH, shell::dbus::LOCK_SERVICE,
-        QStringLiteral("KilitliMi"));
+        QStringLiteral("IsLocked"));
     auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(msg, 2000), this);
     pending_calls_.push_back(watcher);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
@@ -162,7 +162,7 @@ void StatusBar::request_repaint(bool force)
 
 void StatusBar::toggle_drawer()
 {
-    shell::dbus::notify_drawer(QStringLiteral("CekmeceDegistir"));
+    shell::dbus::notify_drawer(QStringLiteral("ToggleDrawer"));
 }
 
 void StatusBar::fetch_dbus_property(const QString &service, const QString &path, const QString &iface,

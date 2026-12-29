@@ -29,17 +29,6 @@ std::string sanitize(const std::string &s, std::size_t max_len = 160)
     return out;
 }
 
-std::string legacy_config_path()
-{
-    const char *xdg_cfg = std::getenv("XDG_CONFIG_HOME");
-    if (xdg_cfg && xdg_cfg[0] == '/')
-        return std::string(xdg_cfg) + "/pardusm/acil-bilgi.conf";
-    const char *home = std::getenv("HOME");
-    if (home && home[0] == '/')
-        return std::string(home) + "/.config/pardusm/acil-bilgi.conf";
-    return {};
-}
-
 }  // namespace
 
 bool EmergencyInfo::is_empty() const
@@ -133,22 +122,16 @@ std::string default_config_path()
 {
     const char *xdg_cfg = std::getenv("XDG_CONFIG_HOME");
     if (xdg_cfg && xdg_cfg[0] == '/')
-        return std::string(xdg_cfg) + "/pardusm/emergency-info.conf";
+        return std::string(xdg_cfg) + "/mobil/emergency.conf";
     const char *home = std::getenv("HOME");
     if (home && home[0] == '/')
-        return std::string(home) + "/.config/pardusm/emergency-info.conf";
+        return std::string(home) + "/.config/mobil/emergency.conf";
     return {};
 }
 
 EmergencyInfo read_from_file(const std::string &path)
 {
     std::ifstream stream(path);
-    if (!stream && path == default_config_path()) {
-        const std::string legacy = legacy_config_path();
-        if (!legacy.empty()) {
-            stream.open(legacy);
-        }
-    }
     if (!stream)
         return {};
     std::ostringstream buf;

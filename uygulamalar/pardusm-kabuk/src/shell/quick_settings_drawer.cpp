@@ -1184,15 +1184,15 @@ QWidget *QuickSettingsDrawer::build_settings_page(QWidget *parent)
     auto *sec_btn = add_link_row(info_card, info_box, shell::layout::SHIELD_GLYPH, QColor(0x16, 0xA3, 0x4A),
                                  tr("Security & lock"), tr("Open security settings"), QString(), nullptr, true);
     connect(about_btn, &QPushButton::clicked, this, [this] {
-        controls_->open_app(QStringLiteral("/usr/bin/pardusm-merkez"));
+        controls_->open_app(QStringLiteral("/usr/bin/mobil-center"));
         Q_EMIT close_requested();
     });
     connect(updater_btn, &QPushButton::clicked, this, [this] {
-        controls_->open_app(QStringLiteral("/usr/bin/pardusm-merkez"));
+        controls_->open_app(QStringLiteral("/usr/bin/mobil-center"));
         Q_EMIT close_requested();
     });
     connect(sec_btn, &QPushButton::clicked, this, [this] {
-        controls_->open_app(QStringLiteral("/usr/bin/pardusm-merkez"));
+        controls_->open_app(QStringLiteral("/usr/bin/mobil-center"));
         Q_EMIT close_requested();
     });
     col->addWidget(info_card);
@@ -1312,7 +1312,7 @@ QWidget *QuickSettingsDrawer::build_settings_page(QWidget *parent)
 
     connect(cam_btn, &QPushButton::clicked, this, &QuickSettingsDrawer::show_camera_page);
     connect(center_btn, &QPushButton::clicked, this, [this] {
-        controls_->open_app(QStringLiteral("/usr/bin/pardusm-merkez"));
+        controls_->open_app(QStringLiteral("/usr/bin/mobil-center"));
         Q_EMIT close_requested();
     });
     connect(gnome_btn, &QPushButton::clicked, this, [this] {

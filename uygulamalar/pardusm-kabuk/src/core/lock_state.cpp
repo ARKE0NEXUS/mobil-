@@ -92,10 +92,10 @@ std::string default_state_path()
 {
     const char *xdg_state = std::getenv("XDG_STATE_HOME");
     if (xdg_state && xdg_state[0] == '/')
-        return std::string(xdg_state) + "/pardusm/lock-penalty.txt";
+        return std::string(xdg_state) + "/mobil/lock-penalty.txt";
     const char *home = std::getenv("HOME");
     if (home && home[0] == '/')
-        return std::string(home) + "/.local/state/pardusm/lock-penalty.txt";
+        return std::string(home) + "/.local/state/mobil/lock-penalty.txt";
     return {};
 }
 
@@ -154,10 +154,10 @@ bool is_alpha_password_enabled()
 {
     std::vector<std::string> candidates;
     if (const char *xdg = std::getenv("XDG_CONFIG_HOME"); xdg && xdg[0] == '/')
-        candidates.emplace_back(std::string(xdg) + "/pardusm/lock.conf");
+        candidates.emplace_back(std::string(xdg) + "/mobil/lock.conf");
     if (const char *home = std::getenv("HOME"); home && home[0] == '/')
-        candidates.emplace_back(std::string(home) + "/.config/pardusm/lock.conf");
-    candidates.emplace_back("/etc/pardusm/lock.conf");
+        candidates.emplace_back(std::string(home) + "/.config/mobil/lock.conf");
+    candidates.emplace_back("/etc/mobil/lock.conf");
 
     for (const auto &cfg : candidates) {
         std::ifstream f(cfg);

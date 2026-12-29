@@ -82,27 +82,27 @@ DrawerController::DrawerController(NotificationManager *manager, QObject *parent
 {
 }
 
-void DrawerController::CekmeceAc()
+void DrawerController::OpenDrawer()
 {
     manager_->open_drawer();
 }
 
-void DrawerController::CekmeceKapat()
+void DrawerController::CloseDrawer()
 {
     manager_->close_drawer();
 }
 
-void DrawerController::CekmeceDegistir()
+void DrawerController::ToggleDrawer()
 {
     manager_->toggle_drawer();
 }
 
-int DrawerController::BildirimSayisi() const
+int DrawerController::NotificationCount() const
 {
     return static_cast<int>(manager_->box().count());
 }
 
-bool DrawerController::RahatsizEtme() const
+bool DrawerController::DoNotDisturb() const
 {
     return manager_->box().do_not_disturb();
 }
@@ -156,10 +156,10 @@ NotificationManager::NotificationManager(bool register_dbus, QObject *parent)
             dbus_ready_ = fdo_ok && drawer_ok;
 
             bus.connect(shell::dbus::LOCK_SERVICE, shell::dbus::LOCK_PATH, shell::dbus::LOCK_SERVICE,
-                        QStringLiteral("KilitDegisti"), this, SLOT(set_locked(bool)));
+                        QStringLiteral("LockChanged"), this, SLOT(set_locked(bool)));
             QDBusMessage query = QDBusMessage::createMethodCall(
                 shell::dbus::LOCK_SERVICE, shell::dbus::LOCK_PATH, shell::dbus::LOCK_SERVICE,
-                QStringLiteral("KilitliMi"));
+                QStringLiteral("IsLocked"));
             auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(query, 2000), this);
             pending_calls_.push_back(watcher);
             connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
@@ -267,5 +267,5 @@ void NotificationManager::set_do_not_disturb(bool enabled)
 
 void NotificationManager::emit_status()
 {
-    Q_EMIT drawer_ctrl_->DurumDegisti(static_cast<int>(box_.count()), box_.do_not_disturb());
+    Q_EMIT drawer_ctrl_->StateChanged(static_cast<int>(box_.count()), box_.do_not_disturb());
 }

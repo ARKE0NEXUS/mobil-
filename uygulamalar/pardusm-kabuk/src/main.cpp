@@ -48,7 +48,7 @@ int main(int argc, char **argv)
                                             "pardusm-lock",  "pardusm-notifications", "pardusm-recents"};
     QApplication::setApplicationName(QString::fromLatin1(APP_NAMES[static_cast<int>(mode)]));
     QApplication::setApplicationVersion(QStringLiteral(SHELL_VERSION));
-    QApplication::setDesktopFileName(QStringLiteral("tr.org.pardus.mobil.Kabuk"));
+    QApplication::setDesktopFileName(QStringLiteral("io.github.arke0nexus.mobil.Shell"));
     QApplication::setQuitOnLastWindowClosed(false);
 
     shell::i18n::install_translator(app);
@@ -71,7 +71,7 @@ int main(int argc, char **argv)
             shell::log_line(QStringLiteral("PARDUSM-LOCK ERROR: compositor does not support wlr-layer-shell"));
             return 1;
         }
-        lock.kilitle();
+        lock.lock_now();
         return QApplication::exec();
     }
 

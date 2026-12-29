@@ -26,7 +26,7 @@ bool is_emergency_number(const std::string &number);
 std::string encode(const EmergencyInfo &info);
 EmergencyInfo decode(const std::string &content);
 
-// Resolves ~/.config/pardusm/emergency-info.conf (with legacy fallback on read).
+// Resolves ~/.config/mobil/emergency.conf.
 std::string default_config_path();
 EmergencyInfo read_from_file(const std::string &path);
 

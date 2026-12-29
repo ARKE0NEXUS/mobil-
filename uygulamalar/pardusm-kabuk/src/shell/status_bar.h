@@ -29,7 +29,7 @@ public:
                                 bool charging);
 
 public Q_SLOTS:
-    // Slot connected to D-Bus signal tr.org.pardus.mobil.Bildirim::DurumDegisti
+    // Slot connected to D-Bus signal io.github.arke0nexus.mobil.Notifications::StateChanged
     void set_notification_state(int count, bool dnd);
     // Pause background D-Bus polling and Wayland commits while the lock screen covers the display.
     void set_screen_locked(bool locked);

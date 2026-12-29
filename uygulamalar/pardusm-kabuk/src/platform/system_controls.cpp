@@ -248,6 +248,6 @@ void SystemControls::request_lock()
     if (!bus.isConnected())
         return;
     QDBusMessage msg = QDBusMessage::createMethodCall(
-        shell::dbus::LOCK_SERVICE, shell::dbus::LOCK_PATH, shell::dbus::LOCK_SERVICE, QStringLiteral("kilitle"));
+        shell::dbus::LOCK_SERVICE, shell::dbus::LOCK_PATH, shell::dbus::LOCK_SERVICE, QStringLiteral("lock_now"));
     bus.asyncCall(msg);
 }

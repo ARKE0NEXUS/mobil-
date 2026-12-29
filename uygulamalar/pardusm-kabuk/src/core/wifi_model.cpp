@@ -401,10 +401,10 @@ std::string default_passphrase_path()
 {
     const char *state = std::getenv("XDG_STATE_HOME");
     if (state && state[0] == '/')
-        return std::string(state) + "/pardusm/hotspot-pass";
+        return std::string(state) + "/mobil/hotspot-pass";
     const char *home = std::getenv("HOME");
     if (home && home[0] == '/')
-        return std::string(home) + "/.local/state/pardusm/hotspot-pass";
+        return std::string(home) + "/.local/state/mobil/hotspot-pass";
     return {};
 }
 

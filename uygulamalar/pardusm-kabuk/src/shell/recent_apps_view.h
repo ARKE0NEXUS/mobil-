@@ -45,11 +45,11 @@ private:
     QElapsedTimer drag_timer_;
 };
 
-// Layer surface + session D-Bus adapter (tr.org.pardus.mobil.Son)
+// Layer surface + session D-Bus adapter (io.github.arke0nexus.mobil.Recents)
 class RecentAppsView : public QWidget
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "tr.org.pardus.mobil.Son")
+    Q_CLASSINFO("D-Bus Interface", "io.github.arke0nexus.mobil.Recents")
 
 public:
     explicit RecentAppsView(ToplevelTracker *tracker, bool register_dbus = true, QWidget *parent = nullptr);
@@ -64,10 +64,10 @@ public:
     int card_count() const { return card_count_; }
 
 public Q_SLOTS:
-    Q_SCRIPTABLE void Ac();
-    Q_SCRIPTABLE void Kapat();
-    Q_SCRIPTABLE void Degistir();
-    Q_SCRIPTABLE int AcikSayisi() const;
+    Q_SCRIPTABLE void Open();
+    Q_SCRIPTABLE void Close();
+    Q_SCRIPTABLE void Toggle();
+    Q_SCRIPTABLE int OpenCount() const;
 
 protected:
     void paintEvent(QPaintEvent *) override;

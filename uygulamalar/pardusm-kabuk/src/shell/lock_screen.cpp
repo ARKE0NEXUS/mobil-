@@ -419,7 +419,7 @@ LockScreen::LockScreen(QWidget *parent)
             msg << !locked_;
             QDBusConnection::systemBus().asyncCall(msg);
         } else {
-            kilitle();
+            lock_now();
         }
     });
 
@@ -496,9 +496,9 @@ void LockScreen::connect_logind_session()
             logind_session_path_ = reply.value().path();
             QDBusConnection bus = QDBusConnection::systemBus();
             bus.connect(shell::dbus::LOGIN_SERVICE, logind_session_path_, shell::dbus::LOGIN_SESSION,
-                        QStringLiteral("Lock"), this, SLOT(kilitle()));
+                        QStringLiteral("Lock"), this, SLOT(lock_now()));
             bus.connect(shell::dbus::LOGIN_SERVICE, logind_session_path_, shell::dbus::LOGIN_SESSION,
-                        QStringLiteral("Unlock"), this, SLOT(disaridan_ac()));
+                        QStringLiteral("Unlock"), this, SLOT(unlock_from_session()));
             update_locked_hint(locked_);
         } else {
             shell::log_line(
@@ -559,7 +559,7 @@ void LockScreen::tick_idle()
     }
 }
 
-void LockScreen::kilitle()
+void LockScreen::lock_now()
 {
     if (locked_)
         return;
@@ -582,11 +582,11 @@ void LockScreen::kilitle()
     if (system_controls_)
         system_controls_->set_osk_visible(false);
     update_locked_hint(true);
-    Q_EMIT KilitDegisti(true);
+    Q_EMIT LockChanged(true);
     shell::log_line(QStringLiteral("PARDUSM-LOCK locked"));
 }
 
-void LockScreen::disaridan_ac()
+void LockScreen::unlock_from_session()
 {
     if (locked_) {
         shell::log_line(QStringLiteral("PARDUSM-LOCK unlocked externally (logind)"));
@@ -610,7 +610,7 @@ void LockScreen::unlock()
     static_cast<PinDotsIndicator *>(pin_dots_)->set_state(0, 0.0);
     hide();
     update_locked_hint(false);
-    Q_EMIT KilitDegisti(false);
+    Q_EMIT LockChanged(false);
 }
 
 void LockScreen::append_digit(QChar digit)

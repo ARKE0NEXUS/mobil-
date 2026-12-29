@@ -15,7 +15,7 @@ class EmergencyPanel : public QFrame
 public:
     explicit EmergencyPanel(QWidget *parent = nullptr);
 
-    // Reloads ~/.config/pardusm/emergency-info.conf (with legacy fallback) and resets dial confirm.
+    // Reloads ~/.config/mobil/emergency.conf and resets dial confirm.
     void refresh();
 
 Q_SIGNALS:

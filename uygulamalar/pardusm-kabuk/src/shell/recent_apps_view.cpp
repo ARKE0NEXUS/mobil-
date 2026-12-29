@@ -274,7 +274,7 @@ RecentAppsView::RecentAppsView(ToplevelTracker *tracker, bool register_dbus, QWi
         "QPushButton { color: #13222B; background: rgba(255,255,255,215); border: 1px solid rgba(19,34,43,22);"
         " border-radius: 15px; padding: 3px 12px; font-size: 12px; font-weight: 600; }"
         "QPushButton:pressed { background: rgba(224,242,244,230); }"));
-    connect(close_view_btn, &QPushButton::clicked, this, &RecentAppsView::Kapat);
+    connect(close_view_btn, &QPushButton::clicked, this, &RecentAppsView::Close);
 
     header_row->addWidget(title_label_, 1);
     header_row->addWidget(close_view_btn);
@@ -408,10 +408,10 @@ void RecentAppsView::close_unpinned(const shell::core::WindowList &windows)
 
 void RecentAppsView::activate_card(std::uint32_t id)
 {
-    shell::dbus::notify_shell(QStringLiteral("UygulamayaDon"));
+    shell::dbus::notify_shell(QStringLiteral("ReturnToApp"));
     if (tracker_)
         tracker_->activate_window(id);
-    Kapat();
+    Close();
 }
 
 void RecentAppsView::close_card(std::uint32_t id)
@@ -431,11 +431,11 @@ void RecentAppsView::return_home()
 {
     if (tracker_)
         tracker_->minimize_all();
-    shell::dbus::notify_shell(QStringLiteral("AnaEkranaDon"));
-    Kapat();
+    shell::dbus::notify_shell(QStringLiteral("GoHome"));
+    Close();
 }
 
-void RecentAppsView::Ac()
+void RecentAppsView::Open()
 {
     sync_from_tracker();
     show();
@@ -444,7 +444,7 @@ void RecentAppsView::Ac()
     shell::log_line(QStringLiteral("PARDUSM-RECENTS screen: open (cards=%1)").arg(card_count_));
 }
 
-void RecentAppsView::Kapat()
+void RecentAppsView::Close()
 {
     if (!isVisible())
         return;
@@ -452,15 +452,15 @@ void RecentAppsView::Kapat()
     shell::log_line(QStringLiteral("PARDUSM-RECENTS screen: closed"));
 }
 
-void RecentAppsView::Degistir()
+void RecentAppsView::Toggle()
 {
     if (isVisible())
-        Kapat();
+        Close();
     else
-        Ac();
+        Open();
 }
 
-int RecentAppsView::AcikSayisi() const
+int RecentAppsView::OpenCount() const
 {
     return card_count_;
 }
@@ -475,7 +475,7 @@ void RecentAppsView::paintEvent(QPaintEvent *)
 void RecentAppsView::keyPressEvent(QKeyEvent *ev)
 {
     if (ev->key() == Qt::Key_Escape) {
-        Kapat();
+        Close();
         return;
     }
     QWidget::keyPressEvent(ev);

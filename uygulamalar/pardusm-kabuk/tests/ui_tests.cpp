@@ -152,7 +152,7 @@ void test_recent_apps_view()
 
     shell::core::WindowList list;
     list.update(10, "org.gnome.Calls", "Calls", false, false);
-    list.update(20, "tr.org.pardus.mobil.Merkez", "Center", true, false);
+    list.update(20, "io.github.arke0nexus.mobil.Center", "Center", true, false);
     recents.model().set_pinned(10, true);
     recents.refresh_from_list(list);
     CHECK(recents.card_count() == 2);
@@ -163,16 +163,16 @@ void test_recent_apps_view()
     for (const QPushButton *btn : buttons)
         CHECK(!btn->accessibleName().isEmpty());
 
-    recents.Ac();
+    recents.Open();
     CHECK(recents.isVisible());
-    recents.Kapat();
+    recents.Close();
     CHECK(!recents.isVisible());
 }
 
 void test_lock_screen_emergency_panel()
 {
     LockScreen lock;
-    lock.kilitle();
+    lock.lock_now();
     CHECK(lock.is_locked());
     CHECK(!lock.is_emergency_active());
     CHECK(!lock.grab().isNull());

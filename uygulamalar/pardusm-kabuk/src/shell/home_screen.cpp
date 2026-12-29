@@ -636,7 +636,7 @@ void HomeScreen::launch_app(AppIconButton *btn)
 
     if (tracker_ && tracker_->is_ready()) {
         if (const auto win_id = tracker_->windows().find_by_desktop(app.id, app.wm_class)) {
-            UygulamayaDon();
+            ReturnToApp();
             launch_overlay_->start(origin, btn->accent_color(), btn->render_face(devicePixelRatioF()));
             tracker_->activate_window(*win_id);
             shell::log_line(QStringLiteral("PARDUSM-SHELL raising: %1").arg(QString::fromStdString(app.id)));
@@ -665,7 +665,7 @@ void HomeScreen::launch_app(AppIconButton *btn)
     const bool launched = QProcess::startDetached(QString::fromStdString(cmd[0]), args, work_dir, &pid);
     if (launched) {
         shell::oom::set_score(pid, shell::oom::APP_SCORE);
-        UygulamayaDon();
+        ReturnToApp();
         launch_overlay_->start(origin, btn->accent_color(), btn->render_face(devicePixelRatioF()));
         shell::log_line(
             QStringLiteral("PARDUSM-SHELL launching: %1 (pid %2)").arg(QString::fromStdString(app.id)).arg(pid));
@@ -875,7 +875,7 @@ void HomeScreen::adapt_layout()
     relayout_grid();
 }
 
-void HomeScreen::AnaEkranaDon()
+void HomeScreen::GoHome()
 {
     search_input_->clear();
     search_input_->clearFocus();
@@ -887,7 +887,7 @@ void HomeScreen::AnaEkranaDon()
     shell::log_line(QStringLiteral("PARDUSM-SHELL layer: top"));
 }
 
-void HomeScreen::UygulamayaDon()
+void HomeScreen::ReturnToApp()
 {
     if (!layer_shell_ || !raised_above_)
         return;
@@ -911,7 +911,7 @@ void HomeScreen::bind_lock_state()
     if (!bus.isConnected())
         return;
     bus.connect(shell::dbus::LOCK_SERVICE, shell::dbus::LOCK_PATH, shell::dbus::LOCK_SERVICE,
-                QStringLiteral("KilitDegisti"), this, SLOT(set_screen_locked(bool)));
+                QStringLiteral("LockChanged"), this, SLOT(set_screen_locked(bool)));
     auto *watcher = new QDBusServiceWatcher(
         shell::dbus::LOCK_SERVICE, bus, QDBusServiceWatcher::WatchForRegistration, this);
     connect(watcher, &QDBusServiceWatcher::serviceRegistered, this, &HomeScreen::query_lock_state);
@@ -926,7 +926,7 @@ void HomeScreen::query_lock_state()
         return;
     QDBusMessage msg = QDBusMessage::createMethodCall(
         shell::dbus::LOCK_SERVICE, shell::dbus::LOCK_PATH, shell::dbus::LOCK_SERVICE,
-        QStringLiteral("KilitliMi"));
+        QStringLiteral("IsLocked"));
     auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(msg, 2000), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
         const QDBusPendingReply<bool> reply = *w;
@@ -969,9 +969,9 @@ void HomeScreen::sync_layer_from_windows()
     known_windows_ = std::move(current_ids);
 
     if (win_list.all().empty() || newly_shown) {
-        UygulamayaDon();
+        ReturnToApp();
     } else if (win_list.visible_ids().empty()) {
-        AnaEkranaDon();
+        GoHome();
     }
     sync_clock_timer();
 }

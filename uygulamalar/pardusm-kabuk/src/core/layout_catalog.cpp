@@ -22,7 +22,7 @@ const std::vector<PinnedApp> &pinned_apps()
         {{"org.gnome.calls"}, 0, "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"},
         {{"chatty"}, 1, "M4 5h16v11H9l-5 4z"},
         {{"epiphany"}, 2, "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"},
-        {{"tr.org.pardus.mobil.merkez"}, 3, "M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4"},
+        {{"io.github.arke0nexus.mobil.center"}, 3, "M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4"},
         {{"org.gnome.clocks"}, 4, "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2"},
         {{"portfolio", "org.gnome.nautilus"}, 5, "M3 6h6l2 2h10v11H3z"},
         {{"megapixels", "org.gnome.snapshot"}, 6, "M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z"},

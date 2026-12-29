@@ -535,16 +535,16 @@ try:
                     )
                     recv_line = wait_shell_log("PARDUSM-NOTIFY received:", 15)
                     rc_o, _ = in_session(
-                        "busctl --user call tr.org.pardus.mobil.Bildirim /tr/org/pardus/mobil/Bildirim "
-                        "tr.org.pardus.mobil.Bildirim CekmeceAc"
+                        "busctl --user call io.github.arke0nexus.mobil.Notifications /io/github/arke0nexus/mobil/Notifications "
+                        "io.github.arke0nexus.mobil.Notifications OpenDrawer"
                     )
                     open_line = wait_shell_log("PARDUSM-NOTIFY drawer: open", 15)
                     if open_line:
                         time.sleep(1.2)
                         save_shot(qmp.screenshot(), "10_shell_quick_settings")
                     rc_c, _ = in_session(
-                        "busctl --user call tr.org.pardus.mobil.Bildirim /tr/org/pardus/mobil/Bildirim "
-                        "tr.org.pardus.mobil.Bildirim CekmeceKapat"
+                        "busctl --user call io.github.arke0nexus.mobil.Notifications /io/github/arke0nexus/mobil/Notifications "
+                        "io.github.arke0nexus.mobil.Notifications CloseDrawer"
                     )
                     closed_line = wait_shell_log("PARDUSM-NOTIFY drawer: closed", 15)
                     print(
@@ -592,16 +592,16 @@ try:
                     print("  " + (rec_ready or "ERROR: recents ready line missing"), flush=True)
                     if "layer-shell=yes" in rec_ready and "dbus=yes" in rec_ready:
                         rc_ro, _ = in_session(
-                            "busctl --user call tr.org.pardus.mobil.Son /tr/org/pardus/mobil/Son "
-                            "tr.org.pardus.mobil.Son Ac"
+                            "busctl --user call io.github.arke0nexus.mobil.Recents /io/github/arke0nexus/mobil/Recents "
+                            "io.github.arke0nexus.mobil.Recents Open"
                         )
                         rec_open = wait_shell_log("PARDUSM-RECENTS screen: open", 15)
                         if rec_open:
                             time.sleep(1.2)
                             save_shot(qmp.screenshot(), "11_shell_recent_apps")
                         rc_rc, _ = in_session(
-                            "busctl --user call tr.org.pardus.mobil.Son /tr/org/pardus/mobil/Son "
-                            "tr.org.pardus.mobil.Son Kapat"
+                            "busctl --user call io.github.arke0nexus.mobil.Recents /io/github/arke0nexus/mobil/Recents "
+                            "io.github.arke0nexus.mobil.Recents Close"
                         )
                         rec_closed = wait_shell_log("PARDUSM-RECENTS screen: closed", 15)
                         print(f"  recents test: open={rc_ro}/{bool(rec_open)}, close={rc_rc}/{bool(rec_closed)}",

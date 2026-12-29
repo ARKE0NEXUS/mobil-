@@ -73,7 +73,7 @@ std::string build_hotspot_qr_payload(const std::string &ssid, const std::string 
 // Random 12-character WPA passphrase without look-alike characters (about 59 bits).
 std::string random_passphrase();
 
-// Resolves $XDG_STATE_HOME/pardusm/hotspot-pass or $HOME/.local/state/pardusm/hotspot-pass.
+// Resolves $XDG_STATE_HOME/pardusm/hotspot-pass or $HOME/.local/state/mobil/hotspot-pass.
 std::string default_passphrase_path();
 
 // Returns the stored passphrase, creating a random one (mode 0600) on first use.

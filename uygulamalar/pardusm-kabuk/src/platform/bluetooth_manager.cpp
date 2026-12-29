@@ -26,7 +26,7 @@ const QString DEVICE_IFACE = QStringLiteral("org.bluez.Device1");
 const QString BATTERY_IFACE = QStringLiteral("org.bluez.Battery1");
 const QString AGENT_MANAGER_IFACE = QStringLiteral("org.bluez.AgentManager1");
 const QString OBJECT_MANAGER_IFACE = QStringLiteral("org.freedesktop.DBus.ObjectManager");
-const QString AGENT_PATH = QStringLiteral("/tr/org/pardus/mobil/BluetoothAgent");
+const QString AGENT_PATH = QStringLiteral("/io/github/arke0nexus/mobil/BluetoothAgent");
 const QString REJECTED = QStringLiteral("org.bluez.Error.Rejected");
 
 template <typename T>
