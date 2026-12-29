@@ -63,7 +63,7 @@ BluetoothPanel::BluetoothPanel(BluetoothManager *manager, QWidget *parent) : QWi
     back_btn->setAccessibleName(tr("Back to quick settings"));
     back_btn->setCursor(Qt::PointingHandCursor);
     back_btn->setStyleSheet(QStringLiteral(
-        "QPushButton { color: #007AFF; background: transparent; border: none;"
+        "QPushButton { color: #0369A1; background: transparent; border: none;"
         " padding: 4px 2px; font-size: 14px; font-weight: 600; }"));
     connect(back_btn, &QPushButton::clicked, this, &BluetoothPanel::back_requested);
     nav->addWidget(back_btn);
@@ -97,7 +97,7 @@ BluetoothPanel::BluetoothPanel(BluetoothManager *manager, QWidget *parent) : QWi
     prompt_ = new QFrame(this);
     prompt_->setObjectName(QStringLiteral("btPrompt"));
     prompt_->setStyleSheet(QStringLiteral(
-        "QFrame#btPrompt { background: #FFFFFF; border: 1.5px solid #007AFF; border-radius: 20px; }"));
+        "QFrame#btPrompt { background: #FFFFFF; border: 1.5px solid #0369A1; border-radius: 20px; }"));
     auto *prompt_layout = new QVBoxLayout(prompt_);
     prompt_layout->setContentsMargins(16, 12, 16, 12);
     prompt_layout->setSpacing(8);
@@ -107,7 +107,7 @@ BluetoothPanel::BluetoothPanel(BluetoothManager *manager, QWidget *parent) : QWi
     prompt_code_ = new QLabel(prompt_);
     prompt_code_->setAlignment(Qt::AlignHCenter);
     prompt_code_->setStyleSheet(QStringLiteral(
-        "color: #007AFF; font-size: 30px; font-weight: 700; letter-spacing: 4px; border: none;"));
+        "color: #0369A1; font-size: 30px; font-weight: 700; letter-spacing: 4px; border: none;"));
 
     prompt_pin_edit_ = new QLineEdit(prompt_);
     prompt_pin_edit_->setAccessibleName(tr("Bluetooth PIN or passkey"));

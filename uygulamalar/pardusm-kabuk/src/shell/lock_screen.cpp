@@ -163,11 +163,9 @@ void KeypadButton::paintEvent(QPaintEvent *)
     }
 
     if (is_confirm) {
-        QLinearGradient fill(bounds.topLeft(), bounds.bottomRight());
-        fill.setColorAt(0.0, isDown() ? QColor(0x03, 0x69, 0xA1) : QColor(0x0E, 0xA5, 0xE9));
-        fill.setColorAt(1.0, isDown() ? QColor(0x07, 0x59, 0x85) : QColor(0x02, 0x84, 0xC7));
+        const QColor fill = isDown() ? shell::theme::ACCENT.darker(120) : shell::theme::ACCENT;
         painter.setPen(QPen(QColor(255, 255, 255, 130), 1.0));
-        painter.setBrush(isEnabled() ? QBrush(fill) : QBrush(QColor(0x02, 0x84, 0xC7, 90)));
+        painter.setBrush(isEnabled() ? QBrush(fill) : QBrush(QColor(0x03, 0x69, 0xA1, 90)));
     } else if (is_delete) {
         painter.setPen(QPen(QColor(15, 23, 42, 20), 1.0));
         painter.setBrush(QColor(255, 255, 255, isDown() ? 235 : 185));
@@ -240,7 +238,7 @@ LockScreen::LockScreen(QWidget *parent)
     date_font.setLetterSpacing(QFont::AbsoluteSpacing, 0.3);
     date_label_->setFont(date_font);
     QPalette date_pal = date_label_->palette();
-    date_pal.setColor(QPalette::WindowText, QColor(0x02, 0x84, 0xC7));
+    date_pal.setColor(QPalette::WindowText, QColor(0x03, 0x69, 0xA1));
     date_label_->setPalette(date_pal);
 
     clock_label_ = new QLabel(this);
@@ -387,7 +385,7 @@ LockScreen::LockScreen(QWidget *parent)
     bottom_row->setSpacing(10);
     const bool show_alpha_toggle = shell::lock::is_alpha_password_enabled();
     mode_toggle_label_ = new QLabel(
-        QStringLiteral("<a href='#' style='color:#007AFF; font-weight:600; text-decoration:none'>%1</a>")
+        QStringLiteral("<a href='#' style='color:#0369A1; font-weight:600; text-decoration:none'>%1</a>")
             .arg(tr("Use password")),
         this);
     mode_toggle_label_->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
@@ -836,7 +834,7 @@ void LockScreen::set_password_mode(bool active)
         system_controls_->set_osk_visible(active);
     if (mode_toggle_label_) {
         mode_toggle_label_->setText(
-            QStringLiteral("<a href='#' style='color:#007AFF; font-weight:600; text-decoration:none'>%1</a>")
+            QStringLiteral("<a href='#' style='color:#0369A1; font-weight:600; text-decoration:none'>%1</a>")
                 .arg(active ? tr("Use PIN pad") : tr("Use password")));
     }
     if (active && penalty_sec_ == 0 && !checking_auth_)

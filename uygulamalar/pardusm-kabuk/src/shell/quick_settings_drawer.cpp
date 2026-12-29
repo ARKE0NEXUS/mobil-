@@ -32,6 +32,7 @@
 #include <QSlider>
 #include <QStackedWidget>
 #include <QStandardPaths>
+#include <QSysInfo>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -327,7 +328,7 @@ void draw_quick_art(QPainter &p, QuickArt art, const QRectF &box, const QColor &
     p.restore();
 }
 
-// Architectural 2-line Command Card (original Pardus Bento card, zero iOS/Xiaomi ovals).
+// Quick setting with its name and its state; filled with the accent colour while it is on.
 class ArchitecturalToggleCard : public QPushButton
 {
 public:
@@ -355,31 +356,24 @@ protected:
     {
         QPainter p(this);
         p.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
-        const QRectF card = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -1.5);
-
-        p.setPen(Qt::NoPen);
-        p.setBrush(QColor(15, 23, 42, active_ ? 22 : 12));
-        p.drawRoundedRect(card.translated(0.0, 1.5), 14.0, 14.0);
+        const QRectF card = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
 
         if (active_) {
-            QLinearGradient g(card.topLeft(), card.bottomRight());
-            g.setColorAt(0.0, active_color_.lighter(115));
-            g.setColorAt(1.0, active_color_);
-            p.setPen(QPen(QColor(255, 255, 255, 110), 1.0));
-            p.setBrush(isDown() ? QBrush(active_color_.darker(110)) : QBrush(g));
+            p.setPen(Qt::NoPen);
+            p.setBrush(isDown() ? active_color_.darker(115) : active_color_);
         } else {
-            p.setPen(QPen(QColor(15, 23, 42, isEnabled() ? 18 : 10), 1.0));
-            p.setBrush(QColor(255, 255, 255, isEnabled() ? (isDown() ? 248 : 232) : 165));
+            p.setPen(QPen(QColor(15, 23, 42, isEnabled() ? 20 : 10), 1.0));
+            p.setBrush(isDown() ? shell::theme::ACCENT_LIGHT : QColor(255, 255, 255, isEnabled() ? 255 : 150));
         }
-        p.drawRoundedRect(card, 14.0, 14.0);
+        p.drawRoundedRect(card, 18.0, 18.0);
 
-        const double emblem_sz = card.height() - 16.0;
-        const QRectF badge(card.left() + 8.0, card.center().y() - emblem_sz / 2.0, emblem_sz, emblem_sz);
+        const double emblem_sz = card.height() - 18.0;
+        const QRectF badge(card.left() + 9.0, card.center().y() - emblem_sz / 2.0, emblem_sz, emblem_sz);
         p.setPen(Qt::NoPen);
         p.setBrush(active_ ? QColor(255, 255, 255, 52)
                            : QColor(active_color_.red(), active_color_.green(), active_color_.blue(),
                                     isEnabled() ? 26 : 12));
-        p.drawRoundedRect(badge, 9.0, 9.0);
+        p.drawRoundedRect(badge, 11.0, 11.0);
 
         const QColor glyph_col = !isEnabled()
                                      ? QColor(0x64, 0x74, 0x8B, 145)
@@ -388,29 +382,24 @@ protected:
         draw_quick_art(p, art_, QRectF(badge.center().x() - gsz / 2.0, badge.center().y() - gsz / 2.0, gsz, gsz),
                        glyph_col, active_);
 
-        const double tx = badge.right() + 9.0;
-        const double tw = card.width() - tx - 14.0;
+        const double tx = badge.right() + 10.0;
+        const double tw = card.right() - tx - 10.0;
         QFont tf = font();
-        tf.setPixelSize(13);
-        tf.setWeight(QFont::Bold);
+        tf.setPixelSize(14);
+        tf.setWeight(QFont::DemiBold);
         p.setFont(tf);
         p.setPen(active_ ? Qt::white : (isEnabled() ? QColor(0x0F, 0x17, 0x2A) : QColor(0x64, 0x74, 0x8B)));
-        p.drawText(QRectF(tx, card.top() + 6.0, tw, card.height() * 0.44), Qt::AlignLeft | Qt::AlignVCenter,
+        p.drawText(QRectF(tx, card.center().y() - 18.0, tw, 18.0), Qt::AlignLeft | Qt::AlignVCenter,
                    p.fontMetrics().elidedText(title_, Qt::ElideRight, qRound(tw)));
 
         QFont sf = font();
-        sf.setPixelSize(11);
+        sf.setPixelSize(12);
         sf.setWeight(QFont::Medium);
         p.setFont(sf);
-        p.setPen(active_ ? QColor(255, 255, 255, 224) : QColor(0x64, 0x74, 0x8B));
-        p.drawText(QRectF(tx, card.top() + card.height() * 0.46, tw, card.height() * 0.42),
+        p.setPen(active_ ? Qt::white : shell::theme::TEXT_SECONDARY);
+        p.drawText(QRectF(tx, card.center().y() + 1.0, tw, 16.0),
                    Qt::AlignLeft | Qt::AlignVCenter,
                    p.fontMetrics().elidedText(subtitle_, Qt::ElideRight, qRound(tw)));
-
-        // Architectural active status indicator bar on right edge
-        p.setPen(Qt::NoPen);
-        p.setBrush(active_ ? QColor(255, 255, 255, 215) : QColor(15, 23, 42, 24));
-        p.drawRoundedRect(QRectF(card.right() - 7.0, card.center().y() - 7.0, 3.0, 14.0), 1.5, 1.5);
     }
 
 private:
@@ -443,13 +432,10 @@ protected:
     {
         QPainter p(this);
         p.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
-        const QRectF r = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -1.5);
-        p.setPen(Qt::NoPen);
-        p.setBrush(QColor(15, 23, 42, 12));
-        p.drawRoundedRect(r.translated(0.0, 1.2), 11.0, 11.0);
-        p.setPen(QPen(QColor(15, 23, 42, isEnabled() ? 18 : 10), 1.0));
-        p.setBrush(QColor(255, 255, 255, isEnabled() ? (isDown() ? 245 : 228) : 165));
-        p.drawRoundedRect(r, 11.0, 11.0);
+        const QRectF r = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
+        p.setPen(QPen(QColor(15, 23, 42, isEnabled() ? 20 : 10), 1.0));
+        p.setBrush(isDown() ? shell::theme::ACCENT_LIGHT : QColor(255, 255, 255, isEnabled() ? 255 : 150));
+        p.drawRoundedRect(r, 14.0, 14.0);
 
         const QColor fg = isEnabled() ? tint_ : QColor(0x64, 0x74, 0x8B, 145);
         if (label_text_.isEmpty()) {
@@ -559,7 +545,7 @@ public:
     PrecisionHSlider(QuickArt art, const QString &label, const QColor &fill_color, QWidget *parent)
         : QSlider(Qt::Horizontal, parent), art_(art), label_(label), fill_color_(fill_color)
     {
-        setFixedHeight(34);
+        setFixedHeight(44);
         setCursor(Qt::PointingHandCursor);
     }
 
@@ -568,54 +554,54 @@ protected:
     {
         QPainter p(this);
         p.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
-        const QRectF bounds = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -1.5);
+        const QRectF bounds = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
         QPainterPath clip;
-        clip.addRoundedRect(bounds, 11.0, 11.0);
-
-        p.setPen(Qt::NoPen);
-        p.setBrush(QColor(15, 23, 42, 12));
-        p.drawRoundedRect(bounds.translated(0.0, 1.2), 11.0, 11.0);
+        clip.addRoundedRect(bounds, 16.0, 16.0);
 
         p.save();
         p.setClipPath(clip);
         p.setPen(Qt::NoPen);
-        p.setBrush(QColor(255, 255, 255, 224));
+        p.setBrush(QColor(255, 255, 255, isEnabled() ? 255 : 150));
         p.drawRect(bounds);
 
         const int span = std::max(1, maximum() - minimum());
         const double frac = std::clamp(static_cast<double>(value() - minimum()) / static_cast<double>(span), 0.0, 1.0);
         const double fill_w = bounds.width() * frac;
-        if (fill_w > 1.0) {
-            QLinearGradient g(bounds.left(), 0.0, bounds.left() + fill_w, 0.0);
-            g.setColorAt(0.0, fill_color_.lighter(115));
-            g.setColorAt(1.0, fill_color_);
-            p.setBrush(isEnabled() ? QBrush(g) : QBrush(QColor(fill_color_.red(), fill_color_.green(), fill_color_.blue(), 135)));
+        // A level nobody has told us is not drawn: a control that is off shows no number either.
+        if (isEnabled() && fill_w > 1.0) {
+            p.setBrush(fill_color_);
             p.drawRect(QRectF(bounds.left(), bounds.top(), fill_w, bounds.height()));
         }
         p.restore();
 
-        p.setPen(QPen(QColor(15, 23, 42, 18), 1.0));
+        p.setPen(QPen(QColor(15, 23, 42, isEnabled() ? 20 : 10), 1.0));
         p.setBrush(Qt::NoBrush);
-        p.drawRoundedRect(bounds, 11.0, 11.0);
+        p.drawRoundedRect(bounds, 16.0, 16.0);
 
-        const QColor fg_left = (frac >= 0.14) ? Qt::white : fill_color_;
-        draw_quick_art(p, art_, QRectF(bounds.left() + 10.0, bounds.center().y() - 8.5, 17.0, 17.0), fg_left, true);
+        // The same words twice, each clipped to its own side of the level, so they stay readable
+        // wherever the edge falls.
+        const QRectF filled(bounds.left(), bounds.top(), isEnabled() ? fill_w : 0.0, bounds.height());
+        paint_words(p, bounds, filled, Qt::white, Qt::white);
+        paint_words(p, bounds, bounds.adjusted(filled.width(), 0.0, 0.0, 0.0),
+                    isEnabled() ? fill_color_ : shell::theme::TEXT_MUTED,
+                    isEnabled() ? shell::theme::TEXT_PRIMARY : shell::theme::TEXT_SECONDARY);
+    }
 
-        QFont lf = font();
-        lf.setPixelSize(12);
-        lf.setWeight(QFont::DemiBold);
-        p.setFont(lf);
-        p.setPen((frac >= 0.28) ? Qt::white : QColor(0x0F, 0x17, 0x2A));
-        p.drawText(QRectF(bounds.left() + 33.0, bounds.top(), 110.0, bounds.height()),
-                   Qt::AlignLeft | Qt::AlignVCenter, label_);
-
-        QFont pf = font();
-        pf.setPixelSize(12);
-        pf.setWeight(QFont::Bold);
-        p.setFont(pf);
-        p.setPen((frac >= 0.88) ? Qt::white : QColor(0x47, 0x55, 0x69));
-        p.drawText(QRectF(bounds.right() - 52.0, bounds.top(), 42.0, bounds.height()),
-                   Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("%1%").arg(value()));
+    void paint_words(QPainter &p, const QRectF &bounds, const QRectF &side, const QColor &art, const QColor &words)
+    {
+        p.save();
+        p.setClipRect(side);
+        draw_quick_art(p, art_, QRectF(bounds.left() + 15.0, bounds.center().y() - 9.0, 18.0, 18.0), art, true);
+        QFont f = font();
+        f.setPixelSize(14);
+        f.setWeight(QFont::DemiBold);
+        p.setFont(f);
+        p.setPen(words);
+        p.drawText(bounds.adjusted(44.0, 0.0, -60.0, 0.0), Qt::AlignLeft | Qt::AlignVCenter, label_);
+        if (isEnabled())
+            p.drawText(bounds.adjusted(0.0, 0.0, -14.0, 0.0), Qt::AlignRight | Qt::AlignVCenter,
+                       QStringLiteral("%1%").arg(value()));
+        p.restore();
     }
 
     void mousePressEvent(QMouseEvent *ev) override
@@ -667,24 +653,24 @@ private:
 class CompactMediaStrip : public QFrame
 {
 public:
-    CompactMediaStrip(SystemControls *controls, const QString &title, const QString &subtitle, QWidget *parent)
+    CompactMediaStrip(SystemControls *controls, const QString &title, QWidget *parent)
         : QFrame(parent)
     {
         setObjectName(QStringLiteral("mediaCard"));
-        setFixedHeight(40);
+        setFixedHeight(48);
         setStyleSheet(QStringLiteral(
-            "QFrame#mediaCard { background: rgba(255,255,255,230); border: 1px solid rgba(15,23,42,16);"
-            " border-radius: 12px; }"));
+            "QFrame#mediaCard { background: #FFFFFF; border: 1px solid rgba(15,23,42,20);"
+            " border-radius: 16px; }"));
         auto *row = new QHBoxLayout(this);
-        row->setContentsMargins(12, 4, 8, 4);
+        row->setContentsMargins(14, 4, 8, 4);
         row->setSpacing(6);
 
-        auto *info = new QLabel(QStringLiteral("%1 · %2").arg(title, subtitle), this);
-        info->setStyleSheet(QStringLiteral("color: #0F172A; font-size: 12px; font-weight: 600; border: none; background: transparent;"));
+        auto *info = new QLabel(title, this);
+        info->setStyleSheet(QStringLiteral("color: #0F172A; font-size: 14px; font-weight: 600; border: none; background: transparent;"));
         row->addWidget(info, 1);
 
         const auto add_media_btn = [&](QuickArt art, const QString &acc, const QString &cmd) {
-            auto *btn = new ChamferActionButton(acc, art, QString(), QColor(0x0F, 0x17, 0x2A), 28.0, 28.0, this);
+            auto *btn = new ChamferActionButton(acc, art, QString(), QColor(0x0F, 0x17, 0x2A), 40.0, 40.0, this);
             QObject::connect(btn, &QPushButton::clicked, btn, [controls, cmd] { controls->media_control(cmd); });
             return btn;
         };
@@ -704,7 +690,7 @@ public:
     {
         setAccessibleName(acc);
         setCursor(Qt::PointingHandCursor);
-        setFixedHeight(36);
+        setFixedHeight(44);
     }
 
     void set_banner_text(const QString &title, const QString &badge)
@@ -721,32 +707,29 @@ protected:
     {
         QPainter p(this);
         p.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
-        const QRectF card = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -1.5);
-        p.setPen(Qt::NoPen);
-        p.setBrush(QColor(15, 23, 42, 12));
-        p.drawRoundedRect(card.translated(0.0, 1.2), 11.0, 11.0);
-        p.setPen(QPen(QColor(15, 23, 42, isEnabled() ? 18 : 10), 1.0));
-        p.setBrush(QColor(255, 255, 255, isEnabled() ? (isDown() ? 245 : 228) : 165));
-        p.drawRoundedRect(card, 11.0, 11.0);
+        const QRectF card = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
+        p.setPen(QPen(QColor(15, 23, 42, isEnabled() ? 20 : 10), 1.0));
+        p.setBrush(isDown() ? shell::theme::ACCENT_LIGHT : QColor(255, 255, 255, isEnabled() ? 255 : 150));
+        p.drawRoundedRect(card, 16.0, 16.0);
 
-        draw_quick_art(p, art_, QRectF(card.left() + 10.0, card.center().y() - 8.5, 17.0, 17.0),
-                       isEnabled() ? QColor(0x02, 0x84, 0xC7) : QColor(0x64, 0x74, 0x8B), true);
+        draw_quick_art(p, art_, QRectF(card.left() + 15.0, card.center().y() - 9.0, 18.0, 18.0),
+                       isEnabled() ? QColor(0x03, 0x69, 0xA1) : QColor(0x64, 0x74, 0x8B), true);
 
         QFont tf = font();
-        tf.setPixelSize(12);
+        tf.setPixelSize(14);
         tf.setWeight(QFont::DemiBold);
         p.setFont(tf);
         p.setPen(isEnabled() ? QColor(0x0F, 0x17, 0x2A) : QColor(0x64, 0x74, 0x8B));
         const QString combined = badge_.isEmpty() ? title_ : QStringLiteral("%1 · %2").arg(title_, badge_);
-        p.drawText(QRectF(32.0, card.top(), card.width() - 50.0, card.height()), Qt::AlignLeft | Qt::AlignVCenter,
-                   p.fontMetrics().elidedText(combined, Qt::ElideRight, qRound(card.width() - 52.0)));
+        p.drawText(QRectF(44.0, card.top(), card.width() - 70.0, card.height()), Qt::AlignLeft | Qt::AlignVCenter,
+                   p.fontMetrics().elidedText(combined, Qt::ElideRight, qRound(card.width() - 72.0)));
 
         QFont cf = font();
         cf.setPixelSize(15);
         cf.setWeight(QFont::Medium);
         p.setFont(cf);
         p.setPen(QColor(0x64, 0x74, 0x8B));
-        p.drawText(QRectF(card.right() - 20.0, card.top(), 12.0, card.height()), Qt::AlignCenter,
+        p.drawText(QRectF(card.right() - 26.0, card.top(), 12.0, card.height()), Qt::AlignCenter,
                    QStringLiteral("›"));
     }
 
@@ -759,10 +742,10 @@ private:
 QFrame *make_settings_card(QWidget *parent)
 {
     auto *card = new QFrame(parent);
-    card->setObjectName(QStringLiteral("pardusSettingsCard"));
+    card->setObjectName(QStringLiteral("settingsCard"));
     card->setStyleSheet(QStringLiteral(
-        "QFrame#pardusSettingsCard { background: #FFFFFF; border: 1px solid rgba(15,23,42,16);"
-        " border-radius: 14px; }"));
+        "QFrame#settingsCard { background: #FFFFFF; border: 1px solid rgba(15,23,42,16);"
+        " border-radius: 18px; }"));
     return card;
 }
 
@@ -788,7 +771,7 @@ QuickSettingsDrawer::QuickSettingsDrawer(QWidget *parent)
     resize(390, 780);
 
     auto *outer = new QHBoxLayout(this);
-    outer->setContentsMargins(14, 12, 14, 10);
+    outer->setContentsMargins(16, 12, 16, 10);
     outer->addStretch(1);
 
     stack_ = new QStackedWidget(this);
@@ -799,7 +782,7 @@ QuickSettingsDrawer::QuickSettingsDrawer(QWidget *parent)
     main_page_ = column;
     auto *root = new QVBoxLayout(column);
     root->setContentsMargins(0, 0, 0, 0);
-    root->setSpacing(7);
+    root->setSpacing(9);
     stack_->addWidget(column);
 
     bt_panel_ = new BluetoothPanel(bt_, stack_);
@@ -818,20 +801,20 @@ QuickSettingsDrawer::QuickSettingsDrawer(QWidget *parent)
     outer->addWidget(stack_, 10);
     outer->addStretch(1);
 
-    // Top Header: Editorial date left + chamfered square Preferences & Close keys right
+    // Date on the left, settings and close on the right
     auto *top_row = new QHBoxLayout;
     top_row->setSpacing(7);
     const QDate today = QDate::currentDate();
     const QLocale loc = shell::i18n::is_turkish_locale() ? QLocale(QLocale::Turkish) : QLocale::c();
     date_label_ = new QLabel(loc.toString(today, QStringLiteral("d MMMM · ddd")), column);
-    date_label_->setStyleSheet(QStringLiteral("color: #0F172A; font-size: 16.5px; font-weight: 700;"));
+    date_label_->setStyleSheet(QStringLiteral("color: #0F172A; font-size: 20px; font-weight: 700;"));
 
     top_settings_btn_ = new ChamferActionButton(tr("Open all settings"), QuickArt::Cog, QString(),
-                                              QColor(0x02, 0x84, 0xC7), 32.0, 32.0, column);
+                                              QColor(0x03, 0x69, 0xA1), 40.0, 40.0, column);
     connect(top_settings_btn_, &QPushButton::clicked, this, &QuickSettingsDrawer::show_settings_page);
 
     auto *close_btn = new ChamferActionButton(tr("Close drawer"), QuickArt::Clear, QString(),
-                                            QColor(0x0F, 0x17, 0x2A), 32.0, 32.0, column);
+                                            QColor(0x0F, 0x17, 0x2A), 40.0, 40.0, column);
     connect(close_btn, &QPushButton::clicked, this, &QuickSettingsDrawer::close_requested);
 
     top_row->addWidget(date_label_, 1);
@@ -839,35 +822,32 @@ QuickSettingsDrawer::QuickSettingsDrawer(QWidget *parent)
     top_row->addWidget(close_btn);
     root->addLayout(top_row);
 
-    // Row 1: Primary Network Command Pair (Wi-Fi Cobalt + Mobile Turquoise)
     auto *hero_row = new QHBoxLayout;
-    hero_row->setSpacing(7);
+    hero_row->setSpacing(9);
     wifi_btn_ = new ArchitecturalToggleCard(tr("Wi-Fi"), tr("Toggle Wi-Fi"), QuickArt::Wifi,
-                                            QColor(0x02, 0x84, 0xC7), 50.0, column);
+                                            shell::theme::ACCENT, 54.0, column);
     wwan_btn_ = new ArchitecturalToggleCard(tr("Mobile data"), tr("Toggle mobile data"), QuickArt::Mobile,
-                                            QColor(0x0D, 0x94, 0x88), 50.0, column);
+                                            shell::theme::ACCENT, 54.0, column);
     hero_row->addWidget(wifi_btn_, 1);
     hero_row->addWidget(wwan_btn_, 1);
     root->addLayout(hero_row);
 
-    // Row 2: Original 2x3 Architectural Quick Toggle Matrix (crisp status subtitle + vector badge)
     auto *tile_grid = new QGridLayout;
     tile_grid->setContentsMargins(0, 0, 0, 0);
-    tile_grid->setHorizontalSpacing(7);
-    tile_grid->setVerticalSpacing(6);
+    tile_grid->setSpacing(9);
 
     bt_btn_ = new ArchitecturalToggleCard(tr("Bluetooth"), tr("Toggle Bluetooth"), QuickArt::Bluetooth,
-                                          QColor(0x02, 0x84, 0xC7), 44.0, column);
+                                          shell::theme::ACCENT, 54.0, column);
     airplane_btn_ = new ArchitecturalToggleCard(tr("Airplane"), tr("Toggle airplane mode"), QuickArt::Airplane,
-                                                QColor(0xF5, 0x9E, 0x0B), 44.0, column);
+                                                shell::theme::ACCENT, 54.0, column);
     dnd_btn_ = new ArchitecturalToggleCard(tr("Silent"), tr("Toggle do not disturb mode"), QuickArt::Dnd,
-                                           QColor(0x63, 0x66, 0xF1), 44.0, column);
+                                           shell::theme::ACCENT, 54.0, column);
     torch_btn_ = new ArchitecturalToggleCard(tr("Torch"), tr("Toggle flashlight"), QuickArt::Torch,
-                                             QColor(0xF5, 0x9E, 0x0B), 44.0, column);
+                                             shell::theme::ACCENT, 54.0, column);
     theme_btn_ = new ArchitecturalToggleCard(tr("Dark"), tr("Toggle dark theme"), QuickArt::Theme,
-                                             QColor(0x0F, 0x17, 0x2A), 44.0, column);
+                                             shell::theme::ACCENT, 54.0, column);
     hotspot_btn_ = new ArchitecturalToggleCard(tr("Hotspot"), tr("Open hotspot settings"), QuickArt::Hotspot,
-                                               QColor(0x02, 0x84, 0xC7), 44.0, column);
+                                               shell::theme::ACCENT, 54.0, column);
 
     tile_grid->addWidget(bt_btn_, 0, 0);
     tile_grid->addWidget(airplane_btn_, 0, 1);
@@ -877,24 +857,23 @@ QuickSettingsDrawer::QuickSettingsDrawer(QWidget *parent)
     tile_grid->addWidget(hotspot_btn_, 2, 1);
     root->addLayout(tile_grid);
 
-    // Row 3: Full-width Bluetooth Devices Banner + Compact Camera/QR & Lock Icon Keys (zero truncation)
+    // Bluetooth devices, camera and lock
     auto *util_row = new QHBoxLayout;
-    util_row->setSpacing(6);
+    util_row->setSpacing(9);
     bt_more_btn_ = new BannerChevronButton(tr("Bluetooth devices"), tr("Open Bluetooth devices"),
                                            QuickArt::Bluetooth, column);
     connect(bt_more_btn_, &QPushButton::clicked, this, &QuickSettingsDrawer::show_bluetooth_page);
     camera_btn_ = new ChamferActionButton(tr("Open camera and QR scanner"), QuickArt::CameraQr, QString(),
-                                          QColor(0x02, 0x84, 0xC7), 36.0, 42.0, column);
+                                          QColor(0x03, 0x69, 0xA1), 44.0, 48.0, column);
     lock_orb_btn_ = new ChamferActionButton(tr("Lock device screen"), QuickArt::Lock, QString(),
-                                            QColor(0xEF, 0x44, 0x44), 36.0, 42.0, column);
+                                            QColor(0xEF, 0x44, 0x44), 44.0, 48.0, column);
     util_row->addWidget(bt_more_btn_, 1);
     util_row->addWidget(camera_btn_);
     util_row->addWidget(lock_orb_btn_);
     root->addLayout(util_row);
 
-    // Row 4: Full-Width Horizontal Precision Level Sliders (no Xiaomi vertical boxes)
     brightness_slider_ = new PrecisionHSlider(QuickArt::Brightness, tr("Brightness"),
-                                              QColor(0xF5, 0x9E, 0x0B), column);
+                                              shell::theme::ACCENT, column);
     brightness_slider_->setRange(5, 100);
     brightness_slider_->setAccessibleName(tr("Screen brightness"));
     if (controls_->has_brightness()) {
@@ -907,15 +886,13 @@ QuickSettingsDrawer::QuickSettingsDrawer(QWidget *parent)
             }
         });
     } else {
-        brightness_slider_->setValue(74);
-        brightness_slider_->setEnabled(false);
-        brightness_slider_->setToolTip(tr("Hardware brightness unavailable on this device"));
+        brightness_slider_->hide();
     }
     root->addWidget(brightness_slider_);
 
-    volume_slider_ = new PrecisionHSlider(QuickArt::Volume, tr("Volume"), QColor(0x02, 0x84, 0xC7), column);
+    volume_slider_ = new PrecisionHSlider(QuickArt::Volume, tr("Volume"), shell::theme::ACCENT, column);
     volume_slider_->setRange(0, 100);
-    volume_slider_->setValue(70);
+    volume_slider_->setEnabled(false);  // until the sound service has told us the level
     volume_slider_->setAccessibleName(tr("Audio volume"));
     connect(volume_slider_, &QSlider::sliderReleased, this, [this] { controls_->set_volume(volume_slider_->value()); });
     connect(volume_slider_, &QSlider::valueChanged, this, [this](int v) {
@@ -926,9 +903,10 @@ QuickSettingsDrawer::QuickSettingsDrawer(QWidget *parent)
     });
     root->addWidget(volume_slider_);
 
-    // Row 5: Compact Single-Row Media Transport Bar
-    auto *media_card = new CompactMediaStrip(controls_, tr("Media"), tr("Not playing"), column);
-    root->addWidget(media_card);
+    // Only there while a player is running (refresh_system_states)
+    media_card_ = new CompactMediaStrip(controls_, tr("Media"), column);
+    media_card_->hide();
+    root->addWidget(media_card_);
 
     connect(bt_panel_, &BluetoothPanel::back_requested, this, &QuickSettingsDrawer::show_main_page);
     connect(bt_panel_, &BluetoothPanel::attention_requested, this, [this] {
@@ -984,6 +962,9 @@ QuickSettingsDrawer::QuickSettingsDrawer(QWidget *parent)
         sync_settings_page();
     });
     connect(controls_, &SystemControls::volume_state_changed, this, [this](int percent, bool /*muted*/) {
+        volume_slider_->setEnabled(true);
+        if (s_volume_slider_)
+            s_volume_slider_->setEnabled(true);
         if (!volume_slider_->isSliderDown()) {
             const QSignalBlocker blocker(volume_slider_);
             volume_slider_->setValue(percent);
@@ -999,11 +980,11 @@ QuickSettingsDrawer::QuickSettingsDrawer(QWidget *parent)
     notifications_header_->setStyleSheet(QStringLiteral("color: #0F172A; font-size: 15px; font-weight: 700;"));
     clear_all_btn_ = new QPushButton(tr("Clear all"), column);
     clear_all_btn_->setAccessibleName(tr("Clear all notifications"));
-    clear_all_btn_->setMinimumHeight(28);
+    clear_all_btn_->setMinimumHeight(36);
     clear_all_btn_->setStyleSheet(QStringLiteral(
-        "QPushButton { color: #0F172A; background: rgba(255,255,255,230);"
-        " border: 1px solid rgba(15,23,42,16); border-radius: 14px;"
-        " padding: 3px 12px; font-size: 12px; font-weight: 600; }"
+        "QPushButton { color: #0F172A; background: #FFFFFF;"
+        " border: 1px solid rgba(15,23,42,20); border-radius: 14px;"
+        " padding: 3px 14px; font-size: 13px; font-weight: 600; }"
         "QPushButton:pressed { background: #E2E8F0; }"));
     connect(clear_all_btn_, &QPushButton::clicked, this, &QuickSettingsDrawer::clear_all_requested);
     notif_row->addWidget(notifications_header_, 1);
@@ -1056,7 +1037,7 @@ QWidget *QuickSettingsDrawer::build_settings_page(QWidget *parent)
     back_btn->setCursor(Qt::PointingHandCursor);
     back_btn->setMinimumHeight(32);
     back_btn->setStyleSheet(QStringLiteral(
-        "QPushButton { color: #0284C7; background: #FFFFFF; border: 1px solid rgba(15,23,42,16);"
+        "QPushButton { color: #0369A1; background: #FFFFFF; border: 1px solid rgba(15,23,42,16);"
         " border-radius: 10px; padding: 4px 12px; font-size: 13.5px; font-weight: 600; }"
         "QPushButton:pressed { background: #E0F2FE; }"));
     connect(back_btn, &QPushButton::clicked, this, &QuickSettingsDrawer::show_main_page);
@@ -1155,7 +1136,7 @@ QWidget *QuickSettingsDrawer::build_settings_page(QWidget *parent)
         btn->setStyleSheet(QStringLiteral(
             "QPushButton { text-align: left; border: none; background: transparent;"
             " color: #0F172A; font-size: 14.5px; font-weight: 500; padding: 4px 0; }"
-            "QPushButton:pressed { color: #0284C7; }"));
+            "QPushButton:pressed { color: #0369A1; }"));
         row->addWidget(btn, 1);
         auto *val_lbl = new QLabel(initial_val, wrap);
         val_lbl->setStyleSheet(QStringLiteral("color: #64748B; font-size: 13px; font-weight: 400;"));
@@ -1177,10 +1158,10 @@ QWidget *QuickSettingsDrawer::build_settings_page(QWidget *parent)
     info_box->setContentsMargins(0, 2, 0, 2);
     info_box->setSpacing(0);
     auto *about_btn = add_link_row(info_card, info_box, shell::layout::PHONE_INFO_GLYPH, QColor(0x64, 0x74, 0x8B),
-                                   tr("About phone"), tr("Open system information"), tr("Mainline 6.12"),
+                                   tr("About phone"), tr("Open system information"), QSysInfo::productVersion(),
                                    nullptr, false);
     auto *updater_btn = add_link_row(info_card, info_box, shell::layout::UPDATE_ARROW_GLYPH, QColor(0x25, 0x63, 0xEB),
-                                     tr("System updates"), tr("Check system updates"), tr("Up to date"),
+                                     tr("System updates"), tr("Check system updates"), QString(),
                                      nullptr, true);
     auto *sec_btn = add_link_row(info_card, info_box, shell::layout::SHIELD_GLYPH, QColor(0x16, 0xA3, 0x4A),
                                  tr("Security & lock"), tr("Open security settings"), QString(), nullptr, true);
@@ -1204,17 +1185,17 @@ QWidget *QuickSettingsDrawer::build_settings_page(QWidget *parent)
     auto *net_box = new QVBoxLayout(net_card);
     net_box->setContentsMargins(0, 2, 0, 2);
     net_box->setSpacing(0);
-    s_wifi_btn_ = add_link_row(net_card, net_box, shell::layout::WIFI_GLYPH, QColor(0x02, 0x84, 0xC7),
-                               tr("Wi-Fi"), tr("Wi-Fi network settings"), tr("On"), &s_wifi_val_, false);
-    s_bt_status_btn_ = add_link_row(net_card, net_box, shell::layout::BLUETOOTH_GLYPH, QColor(0x02, 0x84, 0xC7),
+    s_wifi_btn_ = add_link_row(net_card, net_box, shell::layout::WIFI_GLYPH, QColor(0x03, 0x69, 0xA1),
+                               tr("Wi-Fi"), tr("Wi-Fi network settings"), QString(), &s_wifi_val_, false);
+    s_bt_status_btn_ = add_link_row(net_card, net_box, shell::layout::BLUETOOTH_GLYPH, QColor(0x03, 0x69, 0xA1),
                                     tr("Bluetooth"), tr("Bluetooth devices settings"), tr("Off"), &s_bt_val_, true);
     s_wwan_btn_ = add_switch_row(net_card, net_box, shell::layout::CELLULAR_GLYPH, QColor(0x0D, 0x94, 0x88),
-                                 tr("Mobile data"), tr("Mobile data switch"), QColor(0x0D, 0x94, 0x88), true);
-    s_hotspot_btn_ = add_link_row(net_card, net_box, shell::layout::HOTSPOT_GLYPH, QColor(0x02, 0x84, 0xC7),
+                                 tr("Mobile data"), tr("Mobile data switch"), shell::theme::ACCENT, true);
+    s_hotspot_btn_ = add_link_row(net_card, net_box, shell::layout::HOTSPOT_GLYPH, QColor(0x03, 0x69, 0xA1),
                                   tr("Personal hotspot"), tr("Open hotspot settings"), tr("Off"), &s_hotspot_val_,
                                   true);
     s_airplane_btn_ = add_switch_row(net_card, net_box, shell::layout::AIRPLANE_GLYPH, QColor(0xF5, 0x9E, 0x0B),
-                                     tr("Airplane mode"), tr("Airplane mode switch"), QColor(0xF5, 0x9E, 0x0B), true);
+                                     tr("Airplane mode"), tr("Airplane mode switch"), shell::theme::ACCENT, true);
     connect(s_wifi_btn_, &QPushButton::clicked, this, [this] { show_wifi_page(false); });
     connect(s_bt_status_btn_, &QPushButton::clicked, this, &QuickSettingsDrawer::show_bluetooth_page);
     connect(s_wwan_btn_, &QPushButton::clicked, this, &QuickSettingsDrawer::toggle_wwan);
@@ -1231,7 +1212,8 @@ QWidget *QuickSettingsDrawer::build_settings_page(QWidget *parent)
 
     const auto add_slider_row = [this, disp_card, disp_box](const char *glyph, const QColor &tint,
                                                             const QString &label, const QString &acc, int min_v,
-                                                            int init_v, bool enabled, bool divider) {
+                                                            int init_v, bool enabled, bool hidden,
+                                                            bool divider) {
         QFrame *div = nullptr;
         if (divider) {
             div = make_divider(disp_card);
@@ -1243,7 +1225,7 @@ QWidget *QuickSettingsDrawer::build_settings_page(QWidget *parent)
         row->setSpacing(12);
         row->addWidget(new ChamferBadgeIcon(glyph, tint, wrap));
         auto *lbl = new QLabel(label, wrap);
-        lbl->setFixedWidth(74);
+        lbl->setFixedWidth(82);
         lbl->setStyleSheet(QStringLiteral("color: #0F172A; font-size: 13.5px; font-weight: 500;"));
         auto *slider = new QSlider(Qt::Horizontal, wrap);
         slider->setRange(min_v, 100);
@@ -1254,14 +1236,17 @@ QWidget *QuickSettingsDrawer::build_settings_page(QWidget *parent)
         row->addWidget(lbl);
         row->addWidget(slider, 1);
         disp_box->addWidget(wrap);
+        wrap->setVisible(!hidden);
+        if (hidden)
+            return slider;
         searchable_settings_.push_back({wrap, disp_card, div, label.toLower()});
         return slider;
     };
 
     s_brightness_slider_ = add_slider_row(shell::layout::SUN_GLYPH, QColor(0xE8, 0x8B, 0x16), tr("Brightness"),
                                           tr("Settings screen brightness"), 5,
-                                          controls_->has_brightness() ? controls_->current_brightness_percent() : 74,
-                                          controls_->has_brightness(), false);
+                                          controls_->current_brightness_percent(), true, !controls_->has_brightness(),
+                                          false);
     if (controls_->has_brightness()) {
         connect(s_brightness_slider_, &QSlider::valueChanged, this, [this](int v) {
             controls_->set_brightness(v);
@@ -1271,7 +1256,8 @@ QWidget *QuickSettingsDrawer::build_settings_page(QWidget *parent)
     }
 
     s_volume_slider_ = add_slider_row(shell::layout::SPEAKER_GLYPH, QColor(0xEF, 0x44, 0x44), tr("Volume"),
-                                      tr("Settings audio volume"), 0, 70, true, true);
+                                      tr("Settings audio volume"), 0, 0, false, false,
+                                      controls_->has_brightness());
     connect(s_volume_slider_, &QSlider::sliderReleased, this, [this] {
         controls_->set_volume(s_volume_slider_->value());
     });
@@ -1281,11 +1267,11 @@ QWidget *QuickSettingsDrawer::build_settings_page(QWidget *parent)
     });
 
     s_theme_btn_ = add_switch_row(disp_card, disp_box, shell::layout::THEME_GLYPH, QColor(0x1E, 0x29, 0x3B),
-                                  tr("Dark theme"), tr("Dark theme switch"), QColor(0x02, 0x84, 0xC7), true);
+                                  tr("Dark theme"), tr("Dark theme switch"), shell::theme::ACCENT, true);
     s_dnd_btn_ = add_switch_row(disp_card, disp_box, shell::layout::MOON_GLYPH, QColor(0x5E, 0x5C, 0xE6),
-                                tr("Do not disturb"), tr("Do not disturb switch"), QColor(0x5E, 0x5C, 0xE6), true);
+                                tr("Do not disturb"), tr("Do not disturb switch"), shell::theme::ACCENT, true);
     s_torch_btn_ = add_switch_row(disp_card, disp_box, shell::layout::TORCH_GLYPH, QColor(0xF5, 0x9E, 0x0B),
-                                  tr("Flashlight"), tr("Flashlight switch"), QColor(0xF5, 0x9E, 0x0B), true);
+                                  tr("Flashlight"), tr("Flashlight switch"), shell::theme::ACCENT, true);
     if (!controls_->has_flashlight())
         s_torch_btn_->setEnabled(false);
 
@@ -1303,7 +1289,7 @@ QWidget *QuickSettingsDrawer::build_settings_page(QWidget *parent)
 
     auto *cam_btn = add_link_row(sys_card, sys_box, shell::layout::QR_SCAN_GLYPH, QColor(0x5E, 0x5C, 0xE6),
                                  tr("Camera & QR scanner"), tr("Open camera and QR scanner"), QString(), nullptr, false);
-    auto *center_btn = add_link_row(sys_card, sys_box, shell::layout::SETTINGS_GLYPH, QColor(0x02, 0x84, 0xC7),
+    auto *center_btn = add_link_row(sys_card, sys_box, shell::layout::SETTINGS_GLYPH, QColor(0x03, 0x69, 0xA1),
                                     tr("System Center"), tr("Open System Center"), QString(), nullptr,
                                     true);
     auto *gnome_btn = add_link_row(sys_card, sys_box, shell::layout::WIRED_GLYPH, QColor(0x47, 0x55, 0x69),
@@ -1350,12 +1336,19 @@ void QuickSettingsDrawer::filter_settings(const QString &query)
     }
 }
 
+QString QuickSettingsDrawer::wifi_text() const
+{
+    if (!wifi_mgr_->has_hardware())
+        return tr("Not available");
+    if (!wifi_on_)
+        return tr("Off");
+    return wifi_mgr_->active_ssid().isEmpty() ? tr("Not connected") : wifi_mgr_->active_ssid();
+}
+
 void QuickSettingsDrawer::style_tile(QPushButton *btn, bool active)
 {
     if (btn == wifi_btn_) {
-        const QString sub = !active ? tr("Off")
-                                    : (!wifi_mgr_->active_ssid().isEmpty() ? wifi_mgr_->active_ssid() : tr("Connected"));
-        static_cast<ArchitecturalToggleCard *>(btn)->set_state(active, sub);
+        static_cast<ArchitecturalToggleCard *>(btn)->set_state(active && wifi_mgr_->has_hardware(), wifi_text());
         return;
     }
     if (btn == wwan_btn_) {
@@ -1365,6 +1358,11 @@ void QuickSettingsDrawer::style_tile(QPushButton *btn, bool active)
     if (btn == hotspot_btn_) {
         const QString sub = wifi_mgr_->hotspot_active() ? wifi_mgr_->hotspot_ssid() : (active ? tr("On") : tr("Off"));
         static_cast<ArchitecturalToggleCard *>(btn)->set_state(active, sub);
+        return;
+    }
+    const bool missing = (btn == torch_btn_ && !controls_->has_flashlight()) || (btn == bt_btn_ && !bt_->has_adapter());
+    if (missing) {
+        static_cast<ArchitecturalToggleCard *>(btn)->set_state(false, tr("Not available"));
         return;
     }
     if (auto *card = dynamic_cast<ArchitecturalToggleCard *>(btn)) {
@@ -1504,9 +1502,7 @@ void QuickSettingsDrawer::sync_settings_page()
     if (s_wifi_btn_)
         s_wifi_btn_->setEnabled(unlocked);
     if (s_wifi_val_) {
-        const QString w_txt = !wifi_on_ ? tr("Off")
-                                       : (!wifi_mgr_->active_ssid().isEmpty() ? wifi_mgr_->active_ssid() : tr("On"));
-        s_wifi_val_->setText(w_txt);
+        s_wifi_val_->setText(wifi_text());
     }
     if (s_hotspot_val_) {
         s_hotspot_val_->setText(wifi_mgr_->hotspot_active() ? wifi_mgr_->hotspot_ssid() : tr("Off"));
@@ -1522,7 +1518,7 @@ void QuickSettingsDrawer::sync_settings_page()
     if (s_bt_status_btn_)
         s_bt_status_btn_->setEnabled(unlocked);
     if (s_bt_val_)
-        s_bt_val_->setText(bt_->powered() ? tr("On") : tr("Off"));
+        s_bt_val_->setText(!bt_->has_adapter() ? tr("Not available") : bt_->powered() ? tr("On") : tr("Off"));
     if (s_hotspot_btn_)
         s_hotspot_btn_->setEnabled(unlocked);
     if (s_dnd_btn_)
@@ -1538,6 +1534,7 @@ void QuickSettingsDrawer::sync_settings_page()
 void QuickSettingsDrawer::refresh_system_states()
 {
     controls_->refresh_states();
+    media_card_->setVisible(SystemControls::has_media_player());
     if (brightness_slider_ && controls_->has_brightness() && !brightness_slider_->isSliderDown()) {
         const int pct = controls_->current_brightness_percent();
         const QSignalBlocker blocker(brightness_slider_);
@@ -1653,10 +1650,10 @@ void QuickSettingsDrawer::update_notifications(const std::vector<shell::notify::
 
         auto *top = new QHBoxLayout;
         auto *app_lbl = new QLabel(QString::fromStdString(item.app_name), card);
-        app_lbl->setStyleSheet(QStringLiteral("color: #007AFF; font-size: 12px; font-weight: 700; border: none;"));
+        app_lbl->setStyleSheet(QStringLiteral("color: #0369A1; font-size: 13px; font-weight: 600; border: none;"));
         auto *del_btn = new QPushButton(QStringLiteral("×"), card);
         del_btn->setAccessibleName(tr("Remove notification"));
-        del_btn->setFixedSize(28, 28);
+        del_btn->setFixedSize(32, 32);
         del_btn->setStyleSheet(shell::theme::round_close_style(14));
         const std::uint32_t id = item.id;
         connect(del_btn, &QPushButton::clicked, this, [this, id] { Q_EMIT dismiss_notification(id); });

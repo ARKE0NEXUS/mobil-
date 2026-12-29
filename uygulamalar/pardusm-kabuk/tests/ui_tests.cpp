@@ -353,8 +353,16 @@ void test_recent_apps_view()
     for (const QPushButton *btn : buttons)
         CHECK(!btn->accessibleName().isEmpty());
 
+    recents.resize(360, 720);
     recents.Open();
     CHECK(recents.isVisible());
+    // Two cards side by side have to fit the narrowest phone.
+    const auto cards = recents.findChildren<RecentCard *>();
+    CHECK(cards.size() >= 2);
+    for (const RecentCard *card : cards) {
+        const int left = card->mapTo(&recents, QPoint(0, 0)).x();
+        CHECK(left >= 0 && left + card->width() <= recents.width());
+    }
     recents.Close();
     CHECK(!recents.isVisible());
 }

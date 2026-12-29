@@ -73,6 +73,7 @@ private:
     };
 
     QWidget *build_settings_page(QWidget *parent);
+    QString wifi_text() const;
     void style_tile(QPushButton *btn, bool active);
     void filter_settings(const QString &query);
     void toggle_wifi();
@@ -136,6 +137,7 @@ private:
     QVBoxLayout *list_layout_ = nullptr;
     QScrollArea *scroll_area_ = nullptr;
 
+    QWidget *media_card_ = nullptr;
     bool wifi_on_ = true;
     bool wwan_on_ = true;
     bool airplane_on_ = false;

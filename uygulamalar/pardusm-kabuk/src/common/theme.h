@@ -27,10 +27,10 @@ inline const QColor TEXT_SECONDARY{0x47, 0x55, 0x69};
 inline const QColor TEXT_MUTED{0x7C, 0x87, 0x98};
 inline const QColor TEXT_ON_ACCENT{0xFF, 0xFF, 0xFF};
 
-inline const QColor ACCENT{0x02, 0x84, 0xC7};
+inline const QColor ACCENT{0x03, 0x69, 0xA1};  // the same as in the apps (mobil/kit/theme.slint)
 inline const QColor ACCENT_ALT{0x0D, 0x94, 0x88};
 inline const QColor ACCENT_LIGHT{0xE0, 0xF2, 0xFE};
-inline const QColor ACCENT_BORDER{0x02, 0x84, 0xC7, 145};
+inline const QColor ACCENT_BORDER{0x03, 0x69, 0xA1, 145};
 inline const QColor AMBER{0xF5, 0x9E, 0x0B};
 
 inline const QColor DANGER{0xEF, 0x44, 0x44};
@@ -52,10 +52,10 @@ inline QString quick_tile_style(bool active)
     if (active) {
         return QStringLiteral(
             "QPushButton { color: #FFFFFF;"
-            " background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #0EA5E9,stop:1 #0284C7);"
+            " background: #0369A1;"
             " border: none; border-radius: 12px;"
             " font-size: 13px; font-weight: 600; padding: 6px 14px; }"
-            "QPushButton:pressed { background: #0369A1; }");
+            "QPushButton:pressed { background: #075985; }");
     }
     return QStringLiteral(
         "QPushButton { color: #0F172A; background: #FFFFFF;"
@@ -72,10 +72,11 @@ inline QString slider_style()
         "QSlider::groove:horizontal { height: 10px; background: rgba(15,23,42,18);"
         " border: none; border-radius: 5px; }"
         "QSlider::sub-page:horizontal {"
-        " background: qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #14B8A6,stop:1 #0284C7);"
-        " border-radius: 5px; }"
-        "QSlider::handle:horizontal { width: 18px; height: 22px; margin: -6px 0; border-radius: 6px;"
-        " background: #FFFFFF; border: 1.5px solid #0284C7; }");
+        " background: #0369A1; border-radius: 5px; }"
+        "QSlider::sub-page:horizontal:disabled { background: transparent; }"
+        "QSlider::handle:horizontal { width: 18px; height: 22px; margin: -6px 0; border-radius: 9px;"
+        " background: #FFFFFF; border: 2px solid #0369A1; }"
+        "QSlider::handle:horizontal:disabled { border-color: #94A3B8; }");
 }
 
 inline QString round_close_style(int radius_px = 10)
@@ -101,28 +102,28 @@ inline QString primary_button_style(int font_px = 14)
 {
     return QStringLiteral(
                "QPushButton { color: #FFFFFF;"
-               " background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #0EA5E9,stop:1 #0284C7);"
-               " border: none; border-radius: 12px; padding: 8px 20px; font-size: %1px; font-weight: 600; }"
-               "QPushButton:pressed { background: #0369A1; }")
+               " background: #0369A1;"
+               " border: none; border-radius: 14px; padding: 8px 20px; font-size: %1px; font-weight: 600; }"
+               "QPushButton:pressed { background: #075985; }")
         .arg(font_px);
 }
 
 inline QString action_button_style(int font_px = 13)
 {
     return QStringLiteral(
-               "QPushButton { color: #0284C7; background: rgba(2,132,199,20);"
-               " border: 1px solid rgba(2,132,199,60); border-radius: 10px;"
+               "QPushButton { color: #0369A1; background: rgba(3,105,161,20);"
+               " border: none; border-radius: 12px;"
                " padding: 4px 12px; font-size: %1px; font-weight: 600; }"
-               "QPushButton:pressed { background: rgba(2,132,199,42); }")
+               "QPushButton:pressed { background: rgba(3,105,161,42); }")
         .arg(font_px);
 }
 
 inline QString danger_button_style()
 {
     return QStringLiteral(
-        "QPushButton { color: #FFFFFF; background: #EF4444;"
+        "QPushButton { color: #FFFFFF; background: #B91C1C;"
         " border: none; border-radius: 12px; padding: 10px 18px; font-size: 16px; font-weight: 600; }"
-        "QPushButton:pressed { background: #DC2626; }");
+        "QPushButton:pressed { background: #991B1B; }");
 }
 
 inline QString danger_pill_style()
@@ -168,7 +169,7 @@ inline QString keypad_orb_style()
     return QStringLiteral(
         "QPushButton { color: #0F172A; background: rgba(255,255,255,232);"
         " border: 1px solid rgba(15,23,42,16); border-radius: 14px; font-size: 25px; font-weight: 600; }"
-        "QPushButton:pressed { background: #E0F2FE; border-color: #0284C7; }");
+        "QPushButton:pressed { background: #E0F2FE; border-color: #0369A1; }");
 }
 
 inline QString password_field_style()
@@ -177,7 +178,7 @@ inline QString password_field_style()
         "QLineEdit { color: #0F172A; background: rgba(255,255,255,244);"
         " border: 1px solid rgba(15,23,42,26); border-radius: 12px;"
         " padding: 10px 16px; font-size: 18px; }"
-        "QLineEdit:focus { border: 2px solid #0284C7; }");
+        "QLineEdit:focus { border: 2px solid #0369A1; }");
 }
 
 inline QString search_field_style()
@@ -186,18 +187,18 @@ inline QString search_field_style()
         "QLineEdit { color: #0F172A; background: #FFFFFF;"
         " border: 1px solid rgba(15,23,42,20); border-radius: 12px;"
         " padding: 7px 14px; font-size: 14px; }"
-        "QLineEdit:focus { border: 1.5px solid #0284C7; background: #FFFFFF; }");
+        "QLineEdit:focus { border: 1.5px solid #0369A1; background: #FFFFFF; }");
 }
 
 inline QString notification_card_style(bool critical)
 {
     return critical ? QStringLiteral(
                           "QFrame#notifCard { background: #FFF5F5; border: 1px solid rgba(239,68,68,140);"
-                          " border-left: 4px solid #EF4444; border-radius: 14px; }"
+                          " border-radius: 18px; }"
                           "QFrame#notifCard QLabel { background: transparent; border: none; }")
                     : QStringLiteral(
-                          "QFrame#notifCard { background: #FFFFFF; border: 1px solid rgba(15,23,42,16);"
-                          " border-left: 4px solid #0284C7; border-radius: 14px; }"
+                          "QFrame#notifCard { background: #FFFFFF; border: 1px solid rgba(15,23,42,20);"
+                          " border-radius: 18px; }"
                           "QFrame#notifCard QLabel { background: transparent; border: none; }");
 }
 

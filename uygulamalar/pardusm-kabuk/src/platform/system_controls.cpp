@@ -5,6 +5,7 @@
 
 #include <QCoreApplication>
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QDBusObjectPath>
 #include <QDBusPendingCallWatcher>
@@ -62,6 +63,7 @@ SystemControls::SystemControls(QObject *parent) : QObject(parent)
 SystemControls::~SystemControls()
 {
     if (volume_probe_ && volume_probe_->state() != QProcess::NotRunning) {
+        volume_probe_->disconnect();
         volume_probe_->kill();
         volume_probe_->waitForFinished(100);
     }
@@ -230,6 +232,17 @@ void SystemControls::set_osk_visible(bool visible)
         QStringLiteral("sm.puri.OSK0"), QStringLiteral("SetVisible"));
     msg << visible;
     bus.asyncCall(msg);
+}
+
+bool SystemControls::has_media_player()
+{
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected())
+        return false;
+    const QStringList names = bus.interface()->registeredServiceNames();
+    return std::any_of(names.begin(), names.end(), [](const QString &name) {
+        return name.startsWith(QStringLiteral("org.mpris.MediaPlayer2."));
+    });
 }
 
 void SystemControls::media_control(const QString &action)

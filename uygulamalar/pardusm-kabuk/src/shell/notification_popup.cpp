@@ -24,10 +24,10 @@ NotificationPopup::NotificationPopup(QWidget *parent) : QWidget(parent)
 
     auto *top_row = new QHBoxLayout;
     app_label_ = new QLabel(this);
-    app_label_->setStyleSheet(QStringLiteral("color: #0E818B; font-size: 12px; font-weight: 700;"));
+    app_label_->setStyleSheet(QStringLiteral("color: #0369A1; font-size: 13px; font-weight: 600;"));
     auto *close_btn = new QPushButton(QStringLiteral("×"), this);
     close_btn->setAccessibleName(tr("Dismiss notification"));
-    close_btn->setFixedSize(28, 28);
+    close_btn->setFixedSize(36, 36);
     close_btn->setStyleSheet(shell::theme::round_close_style(14));
     connect(close_btn, &QPushButton::clicked, this, [this] {
         const std::uint32_t id = active_id_;

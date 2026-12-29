@@ -23,6 +23,8 @@ class RecentCard : public QWidget
     Q_OBJECT
 
 public:
+    static constexpr int HEIGHT = 184;
+
     explicit RecentCard(const shell::recents::RecentCard &card, QWidget *parent = nullptr);
     std::uint32_t window_id() const { return card_.id; }
 
@@ -39,6 +41,7 @@ protected:
 
 private:
     shell::recents::RecentCard card_;
+    QString title_;
     bool dragging_ = false;
     QPointF drag_origin_;
     double drag_dy_ = 0.0;

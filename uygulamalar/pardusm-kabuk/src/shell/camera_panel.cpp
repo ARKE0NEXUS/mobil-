@@ -96,7 +96,7 @@ CameraPanel::CameraPanel(bool locked_mode, QWidget *parent) : QWidget(parent), l
     back_btn->setAccessibleName(tr("Close camera"));
     back_btn->setCursor(Qt::PointingHandCursor);
     back_btn->setStyleSheet(QStringLiteral(
-        "QPushButton { color: #007AFF; background: transparent; border: none;"
+        "QPushButton { color: #0369A1; background: transparent; border: none;"
         " padding: 4px 2px; font-size: 14px; font-weight: 600; }"));
     connect(back_btn, &QPushButton::clicked, this, &CameraPanel::back_requested);
     nav->addWidget(back_btn);
@@ -185,7 +185,7 @@ CameraPanel::CameraPanel(bool locked_mode, QWidget *parent) : QWidget(parent), l
     qr_box->addWidget(qr_input_);
 
     qr_result_title_ = new QLabel(qr_card);
-    qr_result_title_->setStyleSheet(QStringLiteral("color: #007AFF; font-size: 14px; font-weight: 700; border: none;"));
+    qr_result_title_->setStyleSheet(QStringLiteral("color: #0369A1; font-size: 14px; font-weight: 700; border: none;"));
     qr_result_sub_ = new QLabel(qr_card);
     qr_result_sub_->setWordWrap(true);
     qr_result_sub_->setStyleSheet(QStringLiteral("color: #475569; font-size: 12px; border: none;"));

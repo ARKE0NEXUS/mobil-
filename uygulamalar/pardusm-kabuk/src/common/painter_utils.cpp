@@ -155,7 +155,7 @@ void paint_wallpaper_slice(QPainter &painter, const QSizeF &screen_size, const Q
     painter.setClipRect(QRectF(0.0, 0.0, slice.width(), slice.height()));
     painter.translate(-slice.topLeft());
 
-    // Luminous Pardus Horizon Prism & Glacier Pearl Wallpaper (distinct geometric elegance)
+    // Wallpaper of the system
     QLinearGradient sky(0.0, 0.0, w * 0.4, h);
     if (lock_mode) {
         sky.setColorAt(0.0, QColor(0xD8, 0xEC, 0xFC));

@@ -408,6 +408,14 @@ Kilidi açtıktan sonra Sistem Merkezi'ndeki acil durum kartını doldurun.</tra
 <context>
     <name>QuickSettingsDrawer</name>
     <message>
+        <source>Not available</source>
+        <translation>Kullanılamıyor</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Bağlı değil</translation>
+    </message>
+    <message>
         <source>Mobile OS quick settings and notifications</source>
         <translation>Mobil İşletim Sistemi hızlı ayarlar ve bildirimler</translation>
     </message>
@@ -570,10 +578,6 @@ kullanılamıyor</translation>
         <translation>Mobil veri (önce kilidi açın)</translation>
     </message>
     <message>
-        <source>Hardware brightness unavailable on this device</source>
-        <translation>Bu cihazda donanım parlaklık denetimi yok</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Ayarlar</translation>
     </message>
@@ -584,10 +588,6 @@ kullanılamıyor</translation>
     <message>
         <source>Media</source>
         <translation>Oynatıcı</translation>
-    </message>
-    <message>
-        <source>Not playing</source>
-        <translation>Çalınmıyor</translation>
     </message>
     <message>
         <source>Previous track</source>
@@ -634,20 +634,12 @@ kullanılamıyor</translation>
         <translation>Sistem bilgisini aç</translation>
     </message>
     <message>
-        <source>Mainline 6.12</source>
-        <translation>Mainline 6.12</translation>
-    </message>
-    <message>
         <source>System updates</source>
         <translation>Sistem güncelleyici</translation>
     </message>
     <message>
         <source>Check system updates</source>
         <translation>Sistem güncellemelerini denetle</translation>
-    </message>
-    <message>
-        <source>Up to date</source>
-        <translation>Güncel</translation>
     </message>
     <message>
         <source>Security &amp; lock</source>
@@ -804,6 +796,10 @@ kullanılamıyor</translation>
 </context>
 <context>
     <name>RecentCard</name>
+    <message>
+        <source>In use</source>
+        <translation>Kullanımda</translation>
+    </message>
     <message>
         <source>Application</source>
         <translation>Uygulama</translation>
@@ -1181,8 +1177,8 @@ kullanılamıyor</translation>
         <translation>Wi-Fi ağlarını tara</translation>
     </message>
     <message>
-        <source>Hidden network &amp; Enterprise (eduroam)</source>
-        <translation>Gizli ağ ve Kurumsal (eduroam)</translation>
+        <source>Hidden or enterprise network</source>
+        <translation>Gizli ya da kurumsal ağ</translation>
     </message>
     <message>
         <source>Network SSID (e.g. eduroam)</source>
@@ -1261,8 +1257,8 @@ kullanılamıyor</translation>
         <translation>Yapılandırılmış Wi-Fi ağına bağlan</translation>
     </message>
     <message>
-        <source>Personal hotspot &amp; QR join</source>
-        <translation>Sıcak nokta paylaşımı ve QR</translation>
+        <source>Personal hotspot</source>
+        <translation>Kişisel bağlantı noktası</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -1309,16 +1305,16 @@ kullanılamıyor</translation>
         <translation>Wi-Fi ağları taranıyor…</translation>
     </message>
     <message>
-        <source>Tap a network or configure enterprise login below.</source>
-        <translation>Bir ağa dokunun veya aşağıdan kurumsal/gizli ağ ekleyin.</translation>
+        <source>Tap a network to connect.</source>
+        <translation>Bağlanmak için bir ağa dokunun.</translation>
     </message>
     <message>
         <source>No nearby Wi-Fi networks detected yet.</source>
         <translation>Henüz yakında Wi-Fi ağı algılanmadı.</translation>
     </message>
     <message>
-        <source>No hardware Wi-Fi adapter present; Hotspot &amp; profiles remain ready.</source>
-        <translation>Donanım Wi-Fi bağdaştırıcısı yok; sıcak nokta ve kurumsal profiller hazır.</translation>
+        <source>This device has no working Wi-Fi adapter.</source>
+        <translation>Bu cihazda çalışan Wi-Fi donanımı yok.</translation>
     </message>
     <message>
         <source>✓ %1</source>

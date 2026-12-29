@@ -32,6 +32,7 @@ public:
     void set_brightness(int percent);
     void set_volume(int percent);
     void set_osk_visible(bool visible);
+    static bool has_media_player();
     void media_control(const QString &action);
     void open_app(const QString &program, const QStringList &args = {});
     void request_lock();

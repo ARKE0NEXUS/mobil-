@@ -115,38 +115,6 @@ protected:
     }
 };
 
-class CalendarSunEmblem : public QWidget
-{
-public:
-    explicit CalendarSunEmblem(QWidget *parent) : QWidget(parent) { setFixedSize(48, 48); }
-
-protected:
-    void paintEvent(QPaintEvent *) override
-    {
-        QPainter p(this);
-        p.setRenderHint(QPainter::Antialiasing);
-        QRadialGradient glow(QPointF(30, 18), 20);
-        glow.setColorAt(0.0, QColor(0xFE, 0xF0, 0x8A, 235));
-        glow.setColorAt(0.7, QColor(0xF5, 0x9E, 0x0B, 95));
-        glow.setColorAt(1.0, QColor(0xF5, 0x9E, 0x0B, 0));
-        p.setPen(Qt::NoPen);
-        p.setBrush(glow);
-        p.drawEllipse(QPointF(30, 18), 20, 20);
-        p.setBrush(QColor(0xFB, 0xBF, 0x24));
-        p.drawEllipse(QPointF(30, 18), 9.5, 9.5);
-
-        QPainterPath cloud;
-        cloud.setFillRule(Qt::WindingFill);
-        cloud.addEllipse(QPointF(21, 29), 10.5, 10.0);
-        cloud.addEllipse(QPointF(34, 31), 8.0, 7.5);
-        cloud.addRoundedRect(QRectF(10, 28, 32, 13), 6.5, 6.5);
-        p.setBrush(QColor(0x00, 0x7A, 0xFF, 45));
-        p.drawPath(cloud.translated(0, 2.0));
-        p.setBrush(Qt::white);
-        p.drawPath(cloud);
-    }
-};
-
 class PageDotsWidget : public QWidget
 {
 public:
@@ -295,7 +263,7 @@ HomeScreen::HomeScreen(ToplevelTracker *tracker, QWidget *parent) : QWidget(pare
     root_layout_->setContentsMargins(0, 8, 0, 8);
     root_layout_->setSpacing(0);
 
-    // Original Open "Pardus Bakış" Glance Horizon (no twin iOS rectangular cards)
+    // Date on the left, clock on the right
     widgets_strip_ = new QWidget(this);
     auto *strip_outer = new QHBoxLayout(widgets_strip_);
     strip_outer->setContentsMargins(16, 2, 16, 0);
@@ -322,11 +290,11 @@ HomeScreen::HomeScreen(ToplevelTracker *tracker, QWidget *parent) : QWidget(pare
 
     weekday_label_ = new QLabel(calendar_widget_);
     weekday_label_->setStyleSheet(QStringLiteral(
-        "color: #0284C7; font-size: 11px; font-weight: 700; letter-spacing: 0.9px; border: none; background: transparent;"));
+        "color: #0369A1; font-size: 13px; font-weight: 600; border: none; background: transparent;"));
 
     day_num_label_ = new QLabel(calendar_widget_);
     day_num_label_->setStyleSheet(QStringLiteral(
-        "color: #0F172A; font-size: 32px; font-weight: 800; border: none; background: transparent;"));
+        "color: #0F172A; font-size: 34px; font-weight: 700; border: none; background: transparent;"));
     month_label_ = new QLabel(calendar_widget_);
     month_label_->setStyleSheet(QStringLiteral(
         "color: #334155; font-size: 13px; font-weight: 600; border: none; background: transparent;"));
@@ -337,7 +305,6 @@ HomeScreen::HomeScreen(ToplevelTracker *tracker, QWidget *parent) : QWidget(pare
     cal_vbox->addStretch(1);
 
     cal_hbox->addLayout(cal_vbox, 1);
-    cal_hbox->addWidget(new CalendarSunEmblem(calendar_widget_), 0, Qt::AlignVCenter);
 
     watch_widget_ = new AnalogWatchWidget(widget_row);
 
@@ -346,7 +313,7 @@ HomeScreen::HomeScreen(ToplevelTracker *tracker, QWidget *parent) : QWidget(pare
 
     w_hbox->addWidget(calendar_widget_, 1);
     w_hbox->addWidget(watch_widget_, 0, Qt::AlignVCenter);
-    strip_outer->addWidget(widget_row, 14);
+    strip_outer->addWidget(widget_row, 100);
     strip_outer->addStretch(1);
 
     root_layout_->addWidget(widgets_strip_);
@@ -410,17 +377,17 @@ HomeScreen::HomeScreen(ToplevelTracker *tracker, QWidget *parent) : QWidget(pare
     search_input_->setFocusPolicy(Qt::ClickFocus);
     search_input_->setPlaceholderText(tr("Search"));
     search_input_->setAccessibleName(tr("Search applications"));
-    search_input_->setFixedSize(268, 36);
+    search_input_->setFixedSize(268, 44);
     search_input_->setStyleSheet(QStringLiteral(
         "QLineEdit { color: #0F172A; background: rgba(255,255,255,215);"
-        " border: 1px solid rgba(15,23,42,16); border-radius: 12px;"
-        " padding: 4px 12px; font-size: 13px; font-weight: 500; }"
-        "QLineEdit:focus { background: #FFFFFF; border: 1.5px solid #0284C7; }"));
+        " border: 1px solid rgba(15,23,42,16); border-radius: 16px;"
+        " padding: 4px 12px; font-size: 14px; font-weight: 500; }"
+        "QLineEdit:focus { background: #FFFFFF; border: 1.5px solid #0369A1; }"));
     QPalette search_pal = search_input_->palette();
     search_pal.setColor(QPalette::PlaceholderText, QColor(0x33, 0x41, 0x55));
     search_input_->setPalette(search_pal);
     search_input_->installEventFilter(this);
-    search_input_->addAction(shell::gfx::glyph_icon(shell::layout::SEARCH_GLYPH, 14, QColor(0x33, 0x41, 0x55)),
+    search_input_->addAction(shell::gfx::glyph_icon(shell::layout::SEARCH_GLYPH, 18, QColor(0x33, 0x41, 0x55)),
                              QLineEdit::LeadingPosition);
     clear_action_ = search_input_->addAction(
         shell::gfx::glyph_icon(shell::layout::CLEAR_GLYPH, 14, shell::theme::TEXT_SECONDARY), QLineEdit::TrailingPosition);
@@ -457,7 +424,7 @@ HomeScreen::HomeScreen(ToplevelTracker *tracker, QWidget *parent) : QWidget(pare
     dock_frame_->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
     dock_frame_->setStyleSheet(QStringLiteral(
         "QFrame#homeDock { background: rgba(255,255,255,168);"
-        " border: 1px solid rgba(255,255,255,240); border-radius: 20px; }"));
+        " border: 1px solid rgba(255,255,255,240); border-radius: 24px; }"));
     dock_layout_ = new QHBoxLayout(dock_frame_);
     dock_layout_->setContentsMargins(10, 4, 10, 4);
     dock_layout_->setSpacing(8);

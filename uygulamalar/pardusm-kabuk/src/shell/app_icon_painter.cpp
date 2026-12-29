@@ -207,7 +207,7 @@ void icon_web(QPainter &p)
     p.restore();
 }
 
-void icon_pardus_center(QPainter &p)
+void icon_system_center(QPainter &p)
 {
     // Royal Cobalt-Sapphire hub with frosted inner plate and precision anodized sliders
     fill_unit_tile(p, QColor(0x25, 0x63, 0xEB), QColor(0x1E, 0x3A, 0x8A));
@@ -241,7 +241,7 @@ void icon_pardus_center(QPainter &p)
     }
 }
 
-void icon_pardus_welcome(QPainter &p)
+void icon_welcome(QPainter &p)
 {
     fill_unit_tile(p, QColor(0x38, 0xBD, 0xF8), QColor(0x02, 0x63, 0xC8));
 
@@ -1068,8 +1068,8 @@ void draw_spec_unit(QPainter &p, SpecKind kind)
     case SpecKind::Calls: icon_calls(p); break;
     case SpecKind::Messages: icon_messages(p); break;
     case SpecKind::Web: icon_web(p); break;
-    case SpecKind::Center: icon_pardus_center(p); break;
-    case SpecKind::Welcome: icon_pardus_welcome(p); break;
+    case SpecKind::Center: icon_system_center(p); break;
+    case SpecKind::Welcome: icon_welcome(p); break;
     case SpecKind::Clocks: icon_clocks(p); break;
     case SpecKind::Files: icon_files(p); break;
     case SpecKind::Camera: icon_camera(p); break;

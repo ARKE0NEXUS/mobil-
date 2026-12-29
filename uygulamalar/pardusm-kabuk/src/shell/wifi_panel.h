@@ -35,6 +35,8 @@ private:
     QPushButton *power_btn_ = nullptr;
     QPushButton *rescan_btn_ = nullptr;
     QVBoxLayout *net_layout_ = nullptr;
+    QWidget *adv_card_ = nullptr;
+    QWidget *ap_card_ = nullptr;
 
     // Hidden & Enterprise (eduroam PEAP / EAP-TLS) form
     QLineEdit *ssid_edit_ = nullptr;

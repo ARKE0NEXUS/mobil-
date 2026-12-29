@@ -73,7 +73,7 @@ QFrame *make_card(QWidget *parent)
 const char *INPUT_STYLE =
     "QLineEdit { color: #0F172A; background: #F1F4F7; border: 1px solid rgba(19,34,43,16);"
     " border-radius: 12px; padding: 6px 10px; font-size: 13px; }"
-    "QLineEdit:focus { border: 1.5px solid #007AFF; background: #FFFFFF; }";
+    "QLineEdit:focus { border: 1.5px solid #0369A1; background: #FFFFFF; }";
 
 }  // namespace
 
@@ -89,7 +89,7 @@ WifiPanel::WifiPanel(WifiManager *manager, QWidget *parent) : QWidget(parent), m
     back_btn->setAccessibleName(tr("Back to quick settings"));
     back_btn->setCursor(Qt::PointingHandCursor);
     back_btn->setStyleSheet(QStringLiteral(
-        "QPushButton { color: #007AFF; background: transparent; border: none;"
+        "QPushButton { color: #0369A1; background: transparent; border: none;"
         " padding: 4px 2px; font-size: 14px; font-weight: 600; }"));
     connect(back_btn, &QPushButton::clicked, this, &WifiPanel::back_requested);
     nav->addWidget(back_btn);
@@ -100,7 +100,7 @@ WifiPanel::WifiPanel(WifiManager *manager, QWidget *parent) : QWidget(parent), m
     auto *title = new QLabel(tr("Wi-Fi"), this);
     title->setStyleSheet(QStringLiteral("color: #0F172A; font-size: 26px; font-weight: 700;"));
     power_btn_ = new QPushButton(this);
-    power_btn_->setMinimumHeight(34);
+    power_btn_->setMinimumHeight(40);
     power_btn_->setMinimumWidth(82);
     power_btn_->setAccessibleName(tr("Toggle Wi-Fi"));
     connect(power_btn_, &QPushButton::clicked, this, [this] { manager_->set_enabled(!manager_->enabled()); });
@@ -134,7 +134,7 @@ WifiPanel::WifiPanel(WifiManager *manager, QWidget *parent) : QWidget(parent), m
     status_lbl_->setStyleSheet(QStringLiteral("color: #475569; font-size: 13px; font-weight: 600; border: none;"));
     rescan_btn_ = new QPushButton(tr("Scan"), net_card);
     rescan_btn_->setAccessibleName(tr("Scan Wi-Fi networks"));
-    rescan_btn_->setMinimumHeight(30);
+    rescan_btn_->setMinimumHeight(36);
     rescan_btn_->setStyleSheet(shell::theme::action_button_style(12));
     connect(rescan_btn_, &QPushButton::clicked, this, [this] {
         error_msg_.clear();
@@ -150,13 +150,33 @@ WifiPanel::WifiPanel(WifiManager *manager, QWidget *parent) : QWidget(parent), m
     col->addWidget(net_card);
 
     // 2. Hidden SSID, WPA3-SAE & Enterprise (eduroam / MEB PEAP / EAP-TLS) Card
-    auto *adv_card = make_card(body);
+    adv_card_ = make_card(body);
+    auto *adv_outer = new QVBoxLayout(adv_card_);
+    adv_outer->setContentsMargins(14, 6, 14, 6);
+    adv_outer->setSpacing(4);
+    // Few people need this form, so it opens when its title is tapped.
+    auto *adv_toggle = new QPushButton(adv_card_);
+    adv_toggle->setAccessibleName(tr("Hidden or enterprise network"));
+    adv_toggle->setCheckable(true);
+    adv_toggle->setMinimumHeight(44);
+    adv_toggle->setCursor(Qt::PointingHandCursor);
+    adv_toggle->setStyleSheet(QStringLiteral(
+        "QPushButton { text-align: left; color: #0F172A; background: transparent; border: none;"
+        " font-size: 14.5px; font-weight: 600; }"
+        "QPushButton:pressed, QPushButton:checked { color: #0369A1; }"));
+    adv_outer->addWidget(adv_toggle);
+    auto *adv_card = new QWidget(adv_card_);
+    const auto show_form = [adv_toggle, adv_card](bool open) {
+        adv_card->setVisible(open);
+        adv_toggle->setText((open ? QStringLiteral("–  ") : QStringLiteral("+  "))
+                            + tr("Hidden or enterprise network"));
+    };
+    connect(adv_toggle, &QPushButton::toggled, this, show_form);
+    show_form(false);
+    adv_outer->addWidget(adv_card);
     auto *adv_box = new QVBoxLayout(adv_card);
-    adv_box->setContentsMargins(14, 12, 14, 12);
+    adv_box->setContentsMargins(0, 0, 0, 8);
     adv_box->setSpacing(8);
-    auto *adv_hdr = new QLabel(tr("Hidden network & Enterprise (eduroam)"), adv_card);
-    adv_hdr->setStyleSheet(QStringLiteral("color: #0F172A; font-size: 14.5px; font-weight: 600; border: none;"));
-    adv_box->addWidget(adv_hdr);
 
     ssid_edit_ = new QLineEdit(adv_card);
     ssid_edit_->setPlaceholderText(tr("Network SSID (e.g. eduroam)"));
@@ -167,7 +187,7 @@ WifiPanel::WifiPanel(WifiManager *manager, QWidget *parent) : QWidget(parent), m
     auto *sec_row = new QHBoxLayout;
     sec_combo_ = new QComboBox(adv_card);
     sec_combo_->setAccessibleName(tr("Wi-Fi security type"));
-    sec_combo_->setMinimumHeight(34);
+    sec_combo_->setMinimumHeight(40);
     sec_combo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     sec_combo_->setMinimumContentsLength(10);
     sec_combo_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -176,7 +196,7 @@ WifiPanel::WifiPanel(WifiManager *manager, QWidget *parent) : QWidget(parent), m
         " border-radius: 12px; padding: 4px 12px; font-size: 13px; font-weight: 500; }"
         "QComboBox::drop-down { border: none; width: 22px; }"
         "QComboBox QAbstractItemView { color: #0F172A; background: #FFFFFF; border: 1px solid rgba(15,23,42,20);"
-        " selection-background-color: #E5F1FF; selection-color: #007AFF; }"));
+        " selection-background-color: #E0F2FE; selection-color: #0369A1; }"));
     sec_combo_->addItem(QStringLiteral("WPA2-PSK"), static_cast<int>(shell::wifi::WifiSecurity::WpaPsk));
     sec_combo_->addItem(QStringLiteral("WPA3-SAE"), static_cast<int>(shell::wifi::WifiSecurity::Wpa3Sae));
     sec_combo_->addItem(tr("Enterprise · PEAP (eduroam)"), static_cast<int>(shell::wifi::WifiSecurity::EnterprisePeap));
@@ -188,7 +208,7 @@ WifiPanel::WifiPanel(WifiManager *manager, QWidget *parent) : QWidget(parent), m
         "QCheckBox { color: #0F172A; font-size: 13px; font-weight: 500; spacing: 6px; border: none; }"
         "QCheckBox::indicator { width: 18px; height: 18px; border-radius: 5px;"
         " border: 1.5px solid rgba(15,23,42,60); background: #FFFFFF; }"
-        "QCheckBox::indicator:checked { background: #007AFF; border-color: #007AFF; }"));
+        "QCheckBox::indicator:checked { background: #0369A1; border-color: #0369A1; }"));
     sec_row->addWidget(sec_combo_, 1);
     sec_row->addWidget(hidden_check_);
     adv_box->addLayout(sec_row);
@@ -237,24 +257,25 @@ WifiPanel::WifiPanel(WifiManager *manager, QWidget *parent) : QWidget(parent), m
 
     connect_custom_btn_ = new QPushButton(tr("Connect network"), adv_card);
     connect_custom_btn_->setAccessibleName(tr("Connect configured Wi-Fi network"));
-    connect_custom_btn_->setMinimumHeight(40);
-    connect_custom_btn_->setStyleSheet(shell::theme::primary_button_style(13));
+    connect_custom_btn_->setMinimumHeight(46);
+    connect_custom_btn_->setStyleSheet(shell::theme::primary_button_style(14));
     connect(connect_custom_btn_, &QPushButton::clicked, this, &WifiPanel::submit_custom_connection);
     adv_box->addWidget(connect_custom_btn_);
-    col->addWidget(adv_card);
+    col->addWidget(adv_card_);
 
     // 3. Personal Hotspot & Scannable QR Code Card
-    auto *ap_card = make_card(body);
+    ap_card_ = make_card(body);
+    auto *ap_card = ap_card_;
     auto *ap_box = new QVBoxLayout(ap_card);
     ap_box->setContentsMargins(14, 12, 14, 14);
     ap_box->setSpacing(8);
 
     auto *ap_hdr = new QHBoxLayout;
-    auto *ap_lbl = new QLabel(tr("Personal hotspot & QR join"), ap_card);
+    auto *ap_lbl = new QLabel(tr("Personal hotspot"), ap_card);
     ap_lbl->setStyleSheet(QStringLiteral("color: #0F172A; font-size: 14.5px; font-weight: 600; border: none;"));
     ap_toggle_btn_ = new QPushButton(tr("Turn on"), ap_card);
     ap_toggle_btn_->setAccessibleName(tr("Toggle personal hotspot"));
-    ap_toggle_btn_->setMinimumHeight(34);
+    ap_toggle_btn_->setMinimumHeight(40);
     ap_toggle_btn_->setStyleSheet(shell::theme::quick_tile_style(false));
     ap_hdr->addWidget(ap_lbl, 1);
     ap_hdr->addWidget(ap_toggle_btn_);
@@ -333,6 +354,15 @@ void WifiPanel::rebuild_networks()
 {
     const bool enabled = manager_->enabled();
     const bool locked = manager_->locked();
+    const bool hardware = manager_->has_hardware();
+    power_btn_->setVisible(hardware);
+    adv_card_->setVisible(hardware);
+    ap_card_->setVisible(hardware);
+    // A code for a hotspot that is off would lead nowhere.
+    qr_widget_->setVisible(manager_->hotspot_active());
+    qr_caption_->setVisible(manager_->hotspot_active());
+    rescan_btn_->setVisible(hardware);
+    status_lbl_->setVisible(hardware || !error_msg_.isEmpty());
     power_btn_->setEnabled(!locked);
     power_btn_->setText(enabled ? tr("On") : tr("Off"));
     power_btn_->setStyleSheet(shell::theme::quick_tile_style(enabled));
@@ -347,7 +377,7 @@ void WifiPanel::rebuild_networks()
                          : (!manager_->active_ssid().isEmpty()
                                 ? tr("Connected: %1").arg(manager_->active_ssid())
                                 : (manager_->scanning() ? tr("Scanning for Wi-Fi networks…")
-                                                        : tr("Tap a network or configure enterprise login below.")));
+                                                        : tr("Tap a network to connect.")));
     if (!error_msg_.isEmpty())
         status = error_msg_ + QStringLiteral("\n") + status;
     status_lbl_->setText(status);
@@ -357,10 +387,10 @@ void WifiPanel::rebuild_networks()
     if (!enabled || nets.empty()) {
         auto *empty = new QLabel(manager_->has_hardware()
                                      ? tr("No nearby Wi-Fi networks detected yet.")
-                                     : tr("No hardware Wi-Fi adapter present; Hotspot & profiles remain ready."),
+                                     : tr("This device has no working Wi-Fi adapter."),
                                  this);
         empty->setWordWrap(true);
-        empty->setStyleSheet(QStringLiteral("color: #64748B; font-size: 12.5px; border: none;"));
+        empty->setStyleSheet(QStringLiteral("color: #64748B; font-size: 14px; border: none;"));
         net_layout_->addWidget(empty);
         return;
     }
@@ -373,7 +403,7 @@ void WifiPanel::rebuild_networks()
         const QString qssid = QString::fromStdString(net.ssid);
         auto *name = new QLabel(net.active ? tr("✓ %1").arg(qssid) : qssid, this);
         name->setStyleSheet(net.active
-                                ? QStringLiteral("color: #007AFF; font-size: 14px; font-weight: 700; border: none;")
+                                ? QStringLiteral("color: #0369A1; font-size: 14px; font-weight: 700; border: none;")
                                 : QStringLiteral("color: #0F172A; font-size: 14px; font-weight: 500; border: none;"));
         const QString band = net.frequency_mhz >= 5000 ? QStringLiteral("5 GHz") : QStringLiteral("2.4 GHz");
         auto *sub = new QLabel(QStringLiteral("%1% · %2 · %3")
