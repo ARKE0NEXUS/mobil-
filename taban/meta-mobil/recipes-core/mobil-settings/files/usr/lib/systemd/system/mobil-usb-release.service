@@ -1,0 +1,19 @@
+# Started on demand by usb-lock; runs only while a device blocked at the lock screen waits
+[Unit]
+Description=Reauthorize USB devices blocked while the screen was locked (E5.07)
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/mobil/usb-lock release
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/run/mobil /sys/devices
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service

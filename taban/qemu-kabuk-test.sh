@@ -7,7 +7,7 @@ DEPLOY="${1:?usage: qemu-kabuk-test.sh <deploy-dir> [output-dir]}"
 OUT="${2:-$DEPLOY/kabuk}"
 MACHINE="${MACHINE:-qemux86-64}"
 ROOTFS="$DEPLOY/mobil-image-shell-$MACHINE.rootfs.erofs-lz4"
-PIN="$(sed -n 's/^PAROLA=//p' "$ROOT_DIR/config/pardusm.conf" | tr -d '"')"
+PIN="$(sed -n 's/^pub const FACTORY_PIN: &str = "\([0-9]*\)";/\1/p' "$ROOT_DIR/uygulamalar/mobil/core/src/pin.rs")"
 [ -s "$ROOTFS" ] || { echo "ERROR: missing $ROOTFS" >&2; exit 1; }
 
 mkdir -p "$OUT"

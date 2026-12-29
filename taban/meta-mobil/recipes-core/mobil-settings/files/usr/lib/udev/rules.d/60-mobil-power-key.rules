@@ -1,0 +1,6 @@
+# The active session user may read the power button, but never touch or key events:
+# the device user is not a member of the "input" group.
+ACTION=="add|change", SUBSYSTEM=="input", KERNEL=="event*", \
+  ENV{ID_INPUT_TOUCHSCREEN}!="1", ENV{ID_INPUT_TABLET}!="1", ENV{ID_INPUT_TOUCHPAD}!="1", ENV{ID_INPUT_KEYBOARD}!="1", \
+  ATTRS{name}=="*pwrkey*|*power*|*Power Button*|*qpnp_pon*|*pm8941*", \
+  TAG+="uaccess"

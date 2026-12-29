@@ -7,7 +7,7 @@ S = "${UNPACKDIR}"
 
 inherit useradd
 
-# Factory PIN 147147, the same as config/pardusm.conf; must be changed during setup.
+# Factory PIN 147147; must be changed during setup.
 # "input" is left out on purpose: apps must not read raw touch or key events.
 USERADD_PACKAGES = "${PN}"
 USERADD_PARAM:${PN} = "-u 1000 -U -M -d /home/mobil -s /bin/sh -G video,audio -p '\$6\$mobilkurulum\$ZeqGkTwcKXxgyTGlMHeflp972nGbjwgu0PvKaPvdtXxbR4sxaLe7.VPD6sE88tRlFcuur9qgJp7qQXxl1Z0tq1' mobil"

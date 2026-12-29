@@ -1,0 +1,78 @@
+#!/bin/sh
+# Turkish carrier APN/MMS lookup and 464XLAT (IPv6-only cellular) helper (MS1.03 / MS1.18).
+# Values match AOSP apns-full-conf.xml and GNOME mobile-broadband-provider-info (2026-12-29).
+set -eu
+
+DB="${MOBIL_APN_DB:-/etc/mobil/tr-apn.json}"
+
+lookup_mccmnc() {
+    target="$1"
+    [ -r "$DB" ] || { echo "Missing APN database: $DB" >&2; exit 1; }
+    awk -v target="$target" '
+        /"mccmnc":/ {
+            gsub(/[", ]/, "", $2); cur = $2; hit = (cur == target)
+        }
+        hit && /"name":/ { sub(/.*: *"/, ""); sub(/",?$/, ""); name = $0 }
+        hit && /"apn":/ { sub(/.*: *"/, ""); sub(/",?$/, ""); apn = $0 }
+        hit && /"ip_type":/ { sub(/.*: *"/, ""); sub(/",?$/, ""); ipt = $0 }
+        hit && /"mms_apn":/ { sub(/.*: *"/, ""); sub(/",?$/, ""); mms_apn = $0 }
+        hit && /"mmsc":/ { sub(/.*: *"/, ""); sub(/",?$/, ""); mmsc = $0 }
+        hit && /"mms_proxy":/ { sub(/.*: *"/, ""); sub(/",?$/, ""); mms_proxy = $0 }
+        hit && /"mms_user":/ { sub(/.*: *"/, ""); sub(/",?$/, ""); mms_user = $0 }
+        hit && /"mms_password":/ { sub(/.*: *"/, ""); sub(/",?$/, ""); mms_pass = $0 }
+        hit && /\}/ {
+            printf "mccmnc=%s\ncarrier=%s\napn=%s\nip_type=%s\nmms_apn=%s\nmmsc=%s\nmms_proxy=%s\nmms_user=%s\nmms_password=%s\n",
+                cur, name, apn, ipt, mms_apn, mmsc, mms_proxy, mms_user, mms_pass
+            found = 1; exit 0
+        }
+        END { if (!found) exit 1 }
+    ' "$DB"
+}
+
+list_carriers() {
+    [ -r "$DB" ] || { echo "Missing APN database: $DB" >&2; exit 1; }
+    awk '
+        /"mccmnc":/ { gsub(/[", ]/, "", $2); cur = $2 }
+        /"name":/ { sub(/.*: *"/, ""); sub(/",?$/, ""); name = $0 }
+        /"apn":/ { sub(/.*: *"/, ""); sub(/",?$/, ""); apn = $0 }
+        /"ip_type":/ { sub(/.*: *"/, ""); sub(/",?$/, ""); ipt = $0; printf "%s\t%s\tapn=%s\tip=%s\n", cur, name, apn, ipt }
+    ' "$DB"
+}
+
+cmd="${1:---list}"
+case "$cmd" in
+    --list)
+        list_carriers ;;
+    --lookup)
+        [ -n "${2:-}" ] || { echo "Usage: $0 --lookup <mccmnc>" >&2; exit 2; }
+        if ! lookup_mccmnc "$2"; then
+            echo "Unknown MCC/MNC: $2" >&2
+            exit 1
+        fi ;;
+    --check-clat)
+        has_clatd=no
+        command -v clatd >/dev/null 2>&1 && has_clatd=yes
+        v6_ready=no
+        [ -r /proc/net/if_inet6 ] && v6_ready=yes
+        printf 'ipv6_stack=%s\nclatd=%s\n' "$v6_ready" "$has_clatd" ;;
+    --apply)
+        [ -n "${2:-}" ] || { echo "Usage: $0 --apply <mccmnc>" >&2; exit 2; }
+        info=$(lookup_mccmnc "$2") || { echo "Unknown MCC/MNC: $2" >&2; exit 1; }
+        apn=$(printf '%s\n' "$info" | sed -n 's/^apn=//p')
+        carrier=$(printf '%s\n' "$info" | sed -n 's/^carrier=//p')
+        if command -v nmcli >/dev/null 2>&1; then
+            con="Mobile-$carrier"
+            # Reuse an existing profile: "connection add" would pile up duplicates
+            nmcli -g connection.id connection show "$con" >/dev/null 2>&1 \
+                || nmcli connection add type gsm ifname '*' con-name "$con" apn "$apn" >/dev/null
+            nmcli connection modify "$con" gsm.apn "$apn" ipv4.method auto ipv6.method auto
+            echo "Configured NetworkManager GSM connection: Mobile-$carrier ($apn)"
+        else
+            echo "nmcli unavailable; resolved $carrier apn=$apn"
+        fi ;;
+    -h|--help)
+        echo "Usage: $0 [--list | --lookup <mccmnc> | --apply <mccmnc> | --check-clat]" ;;
+    *)
+        echo "Unknown option: $cmd" >&2
+        exit 2 ;;
+esac

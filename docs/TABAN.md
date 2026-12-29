@@ -14,7 +14,7 @@ aracıdır: hangi yazılımın hangi sürümle ve nasıl derleneceğine `taban/`
 | T1 | Konsol tabanı: çekirdek, systemd, salt okunur kök, `/data`, güvenlik duvarı | derleme ve QEMU testi `Taban` iş akışında |
 | T2 | Grafik: Mesa, Qt 6 (QML yok), `phoc`, `pardusm-kabuk` | tarifler yazıldı, derlenmedi |
 | T3 | Ağ ve telefon: NetworkManager, ModemManager, BlueZ, PipeWire, ekran klavyesi | tarifler yazıldı, derlenmedi |
-| T4 | Uygulamalar: Merkez, Hoş Geldin (Rust/GTK4), telefon, mesajlar, Flatpak | başlamadı |
+| T4 | Uygulamalar: Sistem Merkezi ve Hoş Geldiniz (Rust + Slint) yazıldı; telefon, mesajlar, tarayıcı, Flatpak başlamadı | sürüyor |
 | T5 | A/B imaj güncelleme, `dm-verity`, imzalı açılış, şifreli `/data` | başlamadı |
 | T6 | Gerçek cihazlar: `amd64-uefi`, Snapdragon 845 | başlamadı |
 
@@ -29,9 +29,17 @@ yana durur; eski yol yeni taban aynı testleri geçince kaldırılır.
 - `taban/qemu-test.sh` — beş açılış: ilk açılış, kalıcılık, fabrika ayarına dönüş (iki açılış), veri
   bölümü yokken açılış. `IMAGE=mobil-image-shell` ile servisler de denetlenir.
 - `taban/qemu-kabuk-test.sh` — kilit ekranı, yanlış PIN, doğru PIN, ana ekran görüntüleri.
+- `uygulamalar/mobil/` — kendi uygulamalarımız: `core` (saf mantık), `settingsd` (PIN, güvenlik duvarı ve fabrika
+  ayarı için ayrıcalıklı servis), `center` (Slint arayüzü). Bağımlılık listesi `scripts/update-crates.sh` ile üretilir.
 
-Kabuk ve güvenlik duvarı kuralları kopyalanmaz; tarifler `uygulamalar/` ve `paketler/` altındaki
-asıl dosyaları kullanır.
+Yeni tabanın ayar, güç, operatör ve güvenlik duvarı dosyaları `mobil-*` adıyla kendi tariflerinin içindedir; `paketler/`
+altındaki eski paketlere bağlı değildir. Kabuğun kaynak dizini ve ikilisi şimdilik `pardusm-kabuk` adını taşır; eski
+taban kaldırılırken yeniden adlandırılacak.
+
+## Ayrıcalıklı işlemler
+
+Arayüzler kök yetkisi almaz. `mobil-settingsd` sistem veri yolunda dinler, her değişiklikte **mevcut PIN'i** ister,
+kullanıcıyı veri yolundan öğrenir ve beşinci yanlış denemeden sonra bekleme süresini ikiye katlar (30 saniye – 1 saat).
 
 ## Disk düzeni
 

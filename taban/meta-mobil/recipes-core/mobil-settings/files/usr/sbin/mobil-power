@@ -1,0 +1,125 @@
+#!/bin/sh
+# Configures mainline s2idle sleep mode, CPU energy preference (EPP), and reports wakeup/battery state (MC1.02 / S1.14).
+set -eu
+
+CONF="${MOBIL_POWER_CONF:-/etc/mobil/power.conf}"
+SYS_POWER="${MOBIL_POWER_DIR:-/sys/power}"
+CPUFREQ_DIR="${MOBIL_CPUFREQ_DIR:-/sys/devices/system/cpu/cpufreq}"
+SUPPLY_DIR="${MOBIL_POWER_SYSFS:-/sys/class/power_supply}"
+WAKEUP_DIR="${MOBIL_WAKEUP_DIR:-/sys/class/wakeup}"
+
+mode="balanced"
+prefer_s2idle=1
+low_warn=15
+crit_warn=5
+
+if [ -r "$CONF" ]; then
+    while IFS='=' read -r k v; do
+        case "$k" in
+            ''|'#'*) continue ;;
+            mode) mode="$v" ;;
+            prefer_s2idle) prefer_s2idle="$v" ;;
+            low_battery_warn_pct) low_warn="$v" ;;
+            critical_battery_pct) crit_warn="$v" ;;
+        esac
+    done < "$CONF"
+fi
+
+map_epp() {
+    case "$1" in
+        powersave) echo "power" ;;
+        balanced) echo "balance_power" ;;
+        performance) echo "balance_performance" ;;
+        *) return 1 ;;
+    esac
+}
+
+apply_settings() {
+    target_epp=$(map_epp "$mode") || {
+        echo "mobil-power: invalid mode '$mode'" >&2
+        exit 2
+    }
+
+    if [ "$prefer_s2idle" = "1" ] && [ -r "$SYS_POWER/mem_sleep" ]; then
+        if grep -qw 's2idle' "$SYS_POWER/mem_sleep" && [ -w "$SYS_POWER/mem_sleep" ]; then
+            printf 's2idle\n' > "$SYS_POWER/mem_sleep" 2>/dev/null || true
+        fi
+    fi
+
+    for pol in "$CPUFREQ_DIR"/policy*/energy_performance_preference; do
+        [ -w "$pol" ] || continue
+        avail="${pol%/*}/energy_performance_available_preferences"
+        if [ -r "$avail" ] && ! grep -qw "$target_epp" "$avail"; then
+            continue
+        fi
+        printf '%s\n' "$target_epp" > "$pol" 2>/dev/null || true
+    done
+
+    if command -v powerprofilesctl >/dev/null 2>&1; then
+        pp_target="$mode"
+        case "$mode" in
+            powersave) pp_target="power-saver" ;;
+        esac
+        powerprofilesctl set "$pp_target" >/dev/null 2>&1 || true
+    fi
+}
+
+print_status() {
+    sleep_mode="unsupported"
+    [ -r "$SYS_POWER/mem_sleep" ] && sleep_mode=$(cat "$SYS_POWER/mem_sleep" 2>/dev/null || echo "unknown")
+
+    epp_val="unsupported"
+    for pol in "$CPUFREQ_DIR"/policy*/energy_performance_preference; do
+        [ -r "$pol" ] || continue
+        epp_val=$(cat "$pol" 2>/dev/null || echo "unknown")
+        break
+    done
+
+    wake_cnt=0
+    if [ -d "$WAKEUP_DIR" ]; then
+        for w in "$WAKEUP_DIR"/*; do
+            [ -e "$w" ] || continue
+            wake_cnt=$((wake_cnt + 1))
+        done
+    fi
+
+    bat_state="none"
+    for cap in "$SUPPLY_DIR"/*/capacity; do
+        [ -r "$cap" ] || continue
+        pct=$(cat "$cap" 2>/dev/null || echo "?")
+        bat_state="${pct}%"
+        case "$pct" in
+            *[!0-9]*|'') ;;
+            *)
+                if [ "$pct" -le "$crit_warn" ] 2>/dev/null; then
+                    bat_state="${pct}% (CRITICAL)"
+                elif [ "$pct" -le "$low_warn" ] 2>/dev/null; then
+                    bat_state="${pct}% (LOW)"
+                else
+                    bat_state="${pct}% (OK)"
+                fi ;;
+        esac
+        break
+    done
+
+    printf 'mode=%s\nsleep=%s\nepp=%s\nwakeup_sources=%s\nbattery=%s\n' \
+        "$mode" "$sleep_mode" "$epp_val" "$wake_cnt" "$bat_state"
+}
+
+cmd="${1:---apply}"
+case "$cmd" in
+    --apply)
+        apply_settings ;;
+    --profile)
+        [ -n "${2:-}" ] || { echo "Usage: $0 --profile <powersave|balanced|performance>" >&2; exit 2; }
+        map_epp "$2" >/dev/null || { echo "Unknown profile: $2" >&2; exit 2; }
+        mode="$2"
+        apply_settings ;;
+    --status)
+        print_status ;;
+    -h|--help)
+        echo "Usage: $0 [--apply | --profile <powersave|balanced|performance> | --status]" ;;
+    *)
+        echo "Unknown option: $cmd" >&2
+        exit 2 ;;
+esac

@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "country": "TR",
+  "carriers": [
+    {
+      "mccmnc": "28601",
+      "name": "Turkcell",
+      "apn": "internet",
+      "ip_type": "ipv4v6",
+      "mms_apn": "mms",
+      "mmsc": "http://mms.turkcell.com.tr/servlets/mms",
+      "mms_proxy": "212.252.169.217:8080",
+      "mms_user": "mms",
+      "mms_password": "mms"
+    },
+    {
+      "mccmnc": "28602",
+      "name": "Vodafone TR",
+      "apn": "internet",
+      "ip_type": "ipv4v6",
+      "mms_apn": "mms",
+      "mmsc": "http://217.31.233.18:6001/MM1Servlet",
+      "mms_proxy": "217.31.233.18:9401",
+      "mms_user": "vodafone",
+      "mms_password": "vodafone"
+    },
+    {
+      "mccmnc": "28603",
+      "name": "Turk Telekom",
+      "apn": "internet",
+      "ip_type": "ipv4v6",
+      "mms_apn": "mms",
+      "mmsc": "http://mms.avea.com.tr/servlets/mms",
+      "mms_proxy": "213.161.151.201:8080",
+      "mms_user": "mms",
+      "mms_password": "mms"
+    },
+    {
+      "mccmnc": "28604",
+      "name": "Turk Telekom (Aycell)",
+      "apn": "internet",
+      "ip_type": "ipv4v6",
+      "mms_apn": "mms",
+      "mmsc": "http://mms.avea.com.tr/servlets/mms",
+      "mms_proxy": "213.161.151.201:8080",
+      "mms_user": "mms",
+      "mms_password": "mms"
+    }
+  ]
+}

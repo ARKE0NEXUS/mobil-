@@ -1,0 +1,14 @@
+[Unit]
+Description=Mobile OS mainline battery charge limit and thermal guard (MC1.03)
+ConditionPathExists=/etc/mobil/charge.conf
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/mobil-charge-guard --apply
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

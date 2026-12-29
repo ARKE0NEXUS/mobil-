@@ -1,0 +1,27 @@
+[Unit]
+Description=Mobile OS mainline power, s2idle, and CPU energy profile guard (MC1.02)
+ConditionPathExists=/etc/mobil/power.conf
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/mobil-power --apply
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=-/sys/power -/sys/devices/system/cpu
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectHostname=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

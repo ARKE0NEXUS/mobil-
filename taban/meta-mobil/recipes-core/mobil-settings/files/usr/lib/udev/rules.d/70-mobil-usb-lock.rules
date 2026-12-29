@@ -1,0 +1,2 @@
+# Deny newly attached non-hub USB data devices while the device screen is locked (charge-only; E5.07)
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{bDeviceClass}!="09", RUN+="/usr/lib/mobil/usb-lock enforce %S%p"

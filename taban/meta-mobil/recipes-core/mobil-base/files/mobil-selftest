@@ -35,7 +35,7 @@ check etc-writable "/etc" sh -c 'touch /etc/mobil-write-test && rm /etc/mobil-wr
 check var-writable "/var/lib" sh -c "echo $boots > /var/lib/mobil-boots"
 check machine-id "present" test -s /etc/machine-id
 check no-package-manager "-" no_package_manager
-check firewall "inet pardusm" nft list table inet pardusm
+check firewall "inet mobil" nft list table inet mobil
 check no-failed-units "${failed:-none}" test -z "$failed"
 # Services that only the shell image ships
 for unit in NetworkManager.service ModemManager.service polkit.service pardusm-kabuk.service; do
@@ -43,8 +43,8 @@ for unit in NetworkManager.service ModemManager.service polkit.service pardusm-k
     [ "$unit" = polkit.service ] && systemctl start polkit.service
     check "unit-${unit%.service}" "$(systemctl is-active "$unit")" systemctl is-active -q "$unit"
 done
-if command -v pardusm-apn >/dev/null; then
-    check carrier-data "28602" sh -c "pardusm-apn --lookup 28602 | grep -q ^mms_proxy="
+if command -v mobil-apn >/dev/null; then
+    check carrier-data "28602" sh -c "mobil-apn --lookup 28602 | grep -q ^mms_proxy="
 fi
 if grep -qw mobil.selftest=reset /proc/cmdline; then
     check factory-reset-request "-" mobil-factory-reset --yes --no-reboot

@@ -4,4 +4,4 @@ LICENSE = "GPL-3.0-or-later"
 require recipes-core/images/mobil-image-base.bb
 
 SYSTEMD_DEFAULT_TARGET = "graphical.target"
-IMAGE_INSTALL += "pardusm-kabuk mesa-megadriver packagegroup-mobil-connectivity squeekboard"
+IMAGE_INSTALL += "pardusm-kabuk mesa-megadriver packagegroup-mobil-connectivity squeekboard mobil-apps"
