@@ -84,6 +84,8 @@ jobs:
       - name: Öykünücüyü kur ve başlat
         run: |
           sudo chmod 666 /dev/kvm
+          # avdmanager and the emulator look in different places unless they are told
+          export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           image="system-images;android-35;google_apis;x86_64"
           yes | "$tools/sdkmanager" "$image" emulator platform-tools > /dev/null || true
