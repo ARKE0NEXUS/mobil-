@@ -74,7 +74,7 @@ if [ -x /usr/libexec/mobil-telephonyd ]; then
             busctl --address=\"\$DBUS_SESSION_BUS_ADDRESS\" call $0 $1 $0 $2; kill \$!"' \
             io.github.arke0nexus.mobil.Telephony /io/github/arke0nexus/mobil/Telephony "$1" 2>&1
     }
-    check telephony "no modem" test "$(telephony Network)" = 'isuuu -1 "" 0 0 0'
+    check telephony "no modem" test "$(telephony Sims)" = "a(ssusbiuuubb) 0"
     check phone-app "$(mobil-phone --version)" mobil-phone --version
 fi
 if grep -qw mobil.selftest=reset /proc/cmdline; then

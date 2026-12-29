@@ -55,6 +55,15 @@ export component CallView inherits Rectangle {
             horizontal-alignment: center;
             accessible-role: text;
         }
+        if Backend.call.sim != "": Text {
+            text: Backend.call.sim;
+            color: Theme.accent;
+            font-size: 15px;
+            font-weight: 600;
+            horizontal-alignment: center;
+            overflow: elide;
+            accessible-role: text;
+        }
         if root.show-keypad: Text {
             text: root.tones;
             color: Theme.text;

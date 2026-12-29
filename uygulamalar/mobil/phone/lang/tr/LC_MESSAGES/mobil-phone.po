@@ -59,6 +59,9 @@ msgstr "Gelen arama"
 msgid "Keypad"
 msgstr "Tuşlar"
 
+msgid "Locked"
+msgstr "Kilitli"
+
 msgid "Message"
 msgstr "Mesaj"
 
@@ -67,6 +70,9 @@ msgstr "Mesajlar"
 
 msgid "Name"
 msgstr "Ad"
+
+msgid "Name of SIM {}"
+msgstr "SIM {} adı"
 
 msgid "New contact"
 msgstr "Yeni kişi"
@@ -83,8 +89,14 @@ msgstr "Henüz kişi yok."
 msgid "No messages yet."
 msgstr "Henüz mesaj yok."
 
+msgid "No network"
+msgstr "Şebeke yok"
+
 msgid "Nobody found."
 msgstr "Kimse bulunamadı."
+
+msgid "Not in use"
+msgstr "Kullanılmıyor"
 
 msgid "On hold"
 msgstr "Beklemede"
@@ -104,6 +116,9 @@ msgstr "Çalıyor..."
 msgid "SIM PIN, {} attempts left"
 msgstr "SIM PIN'i, {} deneme kaldı"
 
+msgid "SIM cards"
+msgstr "SIM kartlar"
+
 msgid "Save"
 msgstr "Kaydet"
 
@@ -116,6 +131,9 @@ msgstr "İkinci numara"
 msgid "Send"
 msgstr "Gönder"
 
+msgid "Switch to this SIM"
+msgstr "Bu SIM karta geç"
+
 msgid "Tap again to delete"
 msgstr "Silmek için yeniden dokunun"
 
@@ -124,6 +142,9 @@ msgstr "Bu konuşmayı silmek için kırmızı düğmeye dokunun."
 
 msgid "The SIM PIN is wrong."
 msgstr "SIM PIN'i yanlış."
+
+msgid "The SIM card could not be switched."
+msgstr "SIM karta geçilemedi."
 
 msgid "The SIM card is locked. Contact your operator for the PUK code."
 msgstr "SIM kart kilitli. PUK kodu için operatörünüze başvurun."
@@ -140,11 +161,23 @@ msgstr "Operatör bu koda yanıt vermedi."
 msgid "The phone service is not running."
 msgstr "Telefon servisi çalışmıyor."
 
+msgid "This SIM card is not in use."
+msgstr "Bu SIM kart kullanımda değil."
+
 msgid "This is not a valid number."
 msgstr "Bu geçerli bir numara değil."
 
+msgid "This phone uses one SIM card at a time. After switching there is no network for a short while."
+msgstr "Bu telefon aynı anda tek SIM kart kullanır. Geçişten sonra kısa bir süre şebeke olmaz."
+
 msgid "Unlock SIM"
 msgstr "SIM kilidini aç"
+
+msgid "Use for calls"
+msgstr "Aramalarda kullan"
+
+msgid "Use for messages"
+msgstr "Mesajlarda kullan"
 
 msgid "Write a message"
 msgstr "Mesaj yaz"

@@ -46,9 +46,9 @@ pub struct CallFacts {
     pub number: String,
 }
 
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Network {
-    /// MMModemState; -1 also when there is no modem
+    /// MMModemState; -1 when the modem failed or the card is not in use
     pub state: i32,
     pub operator: String,
     /// Percent
@@ -57,6 +57,40 @@ pub struct Network {
     pub lock: u32,
     /// Attempts left for that lock
     pub retries: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Modem {
+    pub path: OwnedObjectPath,
+    /// MMModemState
+    pub state: i32,
+    pub voice: bool,
+}
+
+/// A card in the phone. Two modems use one card each at the same time; one modem
+/// with two slots uses only the card in its primary slot.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Sim {
+    pub modem: OwnedObjectPath,
+    /// Position in the phone, from 1, counted over all modems
+    pub slot: u32,
+    /// Position in its modem, from 1
+    pub modem_slot: u32,
+    /// Empty when the modem does not tell
+    pub iccid: String,
+    pub in_use: bool,
+    pub network: Network,
+}
+
+impl Sim {
+    /// Names the card on the service's bus interface
+    pub fn id(&self) -> String {
+        if self.iccid.is_empty() {
+            format!("slot-{}", self.slot)
+        } else {
+            self.iccid.clone()
+        }
+    }
 }
 
 fn text(properties: &Properties, name: &str) -> String {
@@ -105,30 +139,46 @@ async fn properties(
         .deserialize()
 }
 
-/// The first modem, preferring one that can make calls.
-pub async fn find(bus: &Connection) -> Option<OwnedObjectPath> {
+fn paths(properties: &Properties, name: &str) -> Vec<OwnedObjectPath> {
+    properties
+        .get(name)
+        .and_then(|value| value.try_clone().ok()?.try_into().ok())
+        .unwrap_or_default()
+}
+
+/// In an order that survives a restart of a modem: its path changes, its device does not.
+async fn objects(bus: &Connection) -> Vec<(OwnedObjectPath, HashMap<String, Properties>)> {
     let root = ObjectPath::from_static_str_unchecked(ROOT);
     let reply = call(bus, &root, OBJECTS, "GetManagedObjects", &()).await;
     let objects: Objects = match reply.and_then(|reply| reply.body().deserialize()) {
         Ok(objects) => objects,
         Err(error) => {
             eprintln!("modem list unavailable: {error}");
-            return None;
+            return Vec::new();
         }
     };
     let mut modems: Vec<_> = objects
         .into_iter()
         .filter(|(_, interfaces)| interfaces.contains_key(MODEM))
         .collect();
-    modems.sort_by_key(|(path, interfaces)| (!interfaces.contains_key(VOICE), path.to_string()));
-    modems.into_iter().next().map(|(path, _)| path)
+    modems.sort_by_key(|(path, interfaces)| (text(&interfaces[MODEM], "Device"), path.to_string()));
+    modems
 }
 
-pub async fn network(bus: &Connection, modem: &OwnedObjectPath) -> Result<Network> {
-    let facts = properties(bus, modem, MODEM).await?;
-    // Missing until the SIM is unlocked
-    let radio = properties(bus, modem, MODEM_3GPP).await.unwrap_or_default();
-    let lock = match unsigned(&facts, "UnlockRequired") {
+pub async fn list(bus: &Connection) -> Vec<Modem> {
+    objects(bus)
+        .await
+        .into_iter()
+        .map(|(path, interfaces)| Modem {
+            path,
+            state: signed(&interfaces[MODEM], "State"),
+            voice: interfaces.contains_key(VOICE),
+        })
+        .collect()
+}
+
+fn network(facts: &Properties, radio: Option<&Properties>) -> Network {
+    let lock = match unsigned(facts, "UnlockRequired") {
         LOCK_NONE => 0,
         other => other,
     };
@@ -140,13 +190,66 @@ pub async fn network(bus: &Connection, modem: &OwnedObjectPath) -> Result<Networ
         .get("SignalQuality")
         .and_then(|value| value.try_clone().ok()?.try_into().ok())
         .unwrap_or_default();
-    Ok(Network {
-        state: signed(&facts, "State"),
-        operator: text(&radio, "OperatorName"),
+    Network {
+        state: signed(facts, "State"),
+        // The radio is missing until the SIM is unlocked
+        operator: radio.map_or_else(String::new, |radio| text(radio, "OperatorName")),
         signal: signal.0,
         lock,
         retries: retries.get(&lock).copied().unwrap_or_default(),
-    })
+    }
+}
+
+/// Every card in the phone, by slot.
+pub async fn sims(bus: &Connection) -> Vec<Sim> {
+    let mut sims = Vec::new();
+    let mut slots_before = 0;
+    for (modem, interfaces) in objects(bus).await {
+        let facts = &interfaces[MODEM];
+        let mut cards = paths(facts, "SimSlots");
+        let mut primary = unsigned(facts, "PrimarySimSlot");
+        if cards.is_empty() || primary == 0 {
+            // The modem does not know about slots
+            primary = 1;
+            cards = facts
+                .get("Sim")
+                .and_then(|value| value.try_clone().ok()?.try_into().ok())
+                .into_iter()
+                .collect();
+        }
+        for (modem_slot, card) in (1..).zip(&cards) {
+            if card.as_str() == "/" {
+                continue;
+            }
+            let about = properties(bus, card, SIM).await.unwrap_or_default();
+            let in_use = modem_slot == primary;
+            sims.push(Sim {
+                modem: modem.clone(),
+                slot: slots_before + modem_slot,
+                modem_slot,
+                iccid: text(&about, "SimIdentifier"),
+                in_use,
+                network: if in_use {
+                    network(facts, interfaces.get(MODEM_3GPP))
+                } else {
+                    Network {
+                        state: -1,
+                        operator: text(&about, "OperatorName"),
+                        ..Default::default()
+                    }
+                },
+            });
+        }
+        slots_before += u32::try_from(cards.len()).unwrap_or(0).max(1);
+    }
+    sims
+}
+
+/// The modem restarts with the card in that slot and gets a new path.
+pub async fn use_slot(bus: &Connection, modem: &OwnedObjectPath, slot: u32) -> Result<()> {
+    call(bus, modem, MODEM, "SetPrimarySimSlot", &(slot,))
+        .await
+        .map(drop)
 }
 
 async fn enable(bus: &Connection, modem: &OwnedObjectPath) -> Result<()> {

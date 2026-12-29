@@ -19,6 +19,8 @@ use zbus::{block_on, fdo, Connection};
 const ROOT: &str = "/org/freedesktop/ModemManager1";
 const MODEM: &str = "/org/freedesktop/ModemManager1/Modem/0";
 const SIM: &str = "/org/freedesktop/ModemManager1/SIM/0";
+const SIM_2: &str = "/org/freedesktop/ModemManager1/SIM/1";
+const MODEM_2: &str = "/org/freedesktop/ModemManager1/Modem/1";
 const CALL: &str = "/org/freedesktop/ModemManager1/Call/7";
 const MESSAGE: &str = "/org/freedesktop/ModemManager1/SMS/3";
 
@@ -27,6 +29,10 @@ type Log = Arc<Mutex<Vec<String>>>;
 
 fn note(log: &Log, entry: impl Into<String>) {
     log.lock().unwrap().push(entry.into());
+}
+
+fn path(path: &str) -> OwnedObjectPath {
+    ObjectPath::try_from(path).unwrap().into()
 }
 
 fn text(properties: &HashMap<String, OwnedValue>, name: &str) -> String {
@@ -40,6 +46,10 @@ struct FakeModem {
     log: Log,
     state: i32,
     lock: u32,
+    sim: &'static str,
+    /// Empty when the modem does not know about slots
+    slots: Vec<&'static str>,
+    primary: u32,
 }
 
 #[zbus::interface(name = "org.freedesktop.ModemManager1.Modem")]
@@ -66,21 +76,50 @@ impl FakeModem {
     }
     #[zbus(property)]
     fn sim(&self) -> OwnedObjectPath {
-        ObjectPath::try_from(SIM).unwrap().into()
+        path(self.sim)
+    }
+    #[zbus(property)]
+    fn sim_slots(&self) -> Vec<OwnedObjectPath> {
+        self.slots.iter().map(|slot| path(slot)).collect()
+    }
+    #[zbus(property)]
+    fn primary_sim_slot(&self) -> u32 {
+        self.primary
+    }
+    async fn set_primary_sim_slot(
+        &mut self,
+        slot: u32,
+        #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
+    ) -> fdo::Result<()> {
+        note(&self.log, format!("slot {slot}"));
+        self.primary = slot;
+        self.sim = self.slots[slot as usize - 1];
+        Ok(self.sim_changed(&emitter).await?)
     }
 }
 
-struct FakeSim(Log);
+struct FakeSim {
+    log: Log,
+    iccid: &'static str,
+}
 
 #[zbus::interface(name = "org.freedesktop.ModemManager1.Sim")]
 impl FakeSim {
     fn send_pin(&self, pin: &str) -> fdo::Result<()> {
-        note(&self.0, format!("sim pin {pin}"));
+        note(&self.log, format!("sim pin {pin} {}", self.iccid));
         if pin == "1234" {
             Ok(())
         } else {
             Err(fdo::Error::Failed("incorrect password".into()))
         }
+    }
+    #[zbus(property)]
+    fn sim_identifier(&self) -> &str {
+        self.iccid
+    }
+    #[zbus(property)]
+    fn operator_name(&self) -> &str {
+        "Test"
     }
 }
 
@@ -94,17 +133,19 @@ impl FakeRadio {
     }
 }
 
-struct FakeUssd;
+struct FakeUssd(u32);
 
 #[zbus::interface(name = "org.freedesktop.ModemManager1.Modem.Modem3gpp.Ussd")]
 impl FakeUssd {
     fn initiate(&self, command: &str) -> String {
-        format!("reply to {command}")
+        format!("reply to {command} from {}", self.0)
     }
 }
 
 struct FakeCall {
     log: Log,
+    /// Which modem it is on, from 1
+    modem: u32,
     state: i32,
     direction: i32,
     number: String,
@@ -113,8 +154,11 @@ struct FakeCall {
 #[zbus::interface(name = "org.freedesktop.ModemManager1.Call")]
 impl FakeCall {
     fn start(&self) -> fdo::Result<()> {
-        note(&self.log, format!("start {}", self.number));
-        if self.number == "05559999999" {
+        note(
+            &self.log,
+            format!("start {} on {}", self.number, self.modem),
+        );
+        if self.number == "05559999999" || (self.number == "155" && self.modem == 1) {
             return Err(fdo::Error::Failed("no network".into()));
         }
         Ok(())
@@ -159,7 +203,7 @@ impl FakeCall {
     ) -> zbus::Result<()>;
 }
 
-struct FakeVoice(Log);
+struct FakeVoice(Log, u32);
 
 #[zbus::interface(name = "org.freedesktop.ModemManager1.Modem.Voice")]
 impl FakeVoice {
@@ -173,12 +217,13 @@ impl FakeVoice {
     ) -> OwnedObjectPath {
         let call = FakeCall {
             log: self.0.clone(),
+            modem: self.1,
             state: 0,
             direction: 2,
             number: text(&properties, "number"),
         };
         server.at(CALL, call).await.unwrap();
-        ObjectPath::try_from(CALL).unwrap().into()
+        path(CALL)
     }
     fn hangup_all(&self) {
         note(&self.0, "hangup all");
@@ -197,6 +242,7 @@ impl FakeVoice {
 
 struct FakeSms {
     log: Log,
+    modem: u32,
     state: u32,
     number: String,
     text: String,
@@ -205,7 +251,10 @@ struct FakeSms {
 #[zbus::interface(name = "org.freedesktop.ModemManager1.Sms")]
 impl FakeSms {
     fn send(&mut self) -> fdo::Result<()> {
-        note(&self.log, format!("send {} {}", self.number, self.text));
+        note(
+            &self.log,
+            format!("send {} {} on {}", self.number, self.text, self.modem),
+        );
         if self.text == "fail" {
             return Err(fdo::Error::Failed("rejected".into()));
         }
@@ -228,6 +277,7 @@ impl FakeSms {
 
 struct FakeMessaging {
     log: Log,
+    modem: u32,
     waiting: Vec<OwnedObjectPath>,
 }
 
@@ -243,12 +293,13 @@ impl FakeMessaging {
     ) -> OwnedObjectPath {
         let sms = FakeSms {
             log: self.log.clone(),
+            modem: self.modem,
             state: 0,
             number: text(&properties, "number"),
             text: text(&properties, "text"),
         };
         server.at(MESSAGE, sms).await.unwrap();
-        ObjectPath::try_from(MESSAGE).unwrap().into()
+        path(MESSAGE)
     }
     async fn delete(
         &mut self,
@@ -257,7 +308,7 @@ impl FakeMessaging {
     ) {
         server.remove::<FakeSms, _>(&path).await.unwrap();
         self.waiting.retain(|waiting| *waiting != path);
-        note(&self.log, "delete message");
+        note(&self.log, format!("delete message on {}", self.modem));
     }
     #[zbus(signal)]
     async fn added(
@@ -312,6 +363,22 @@ impl FakeFeedback {
     }
 }
 
+/// The answer of `Sims`, field by field
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, zbus::zvariant::Type)]
+struct Sim {
+    id: String,
+    name: String,
+    slot: u32,
+    operator: String,
+    in_use: bool,
+    state: i32,
+    signal: u32,
+    lock: u32,
+    retries: u32,
+    for_calls: bool,
+    for_messages: bool,
+}
+
 struct Phone {
     daemon: Child,
     dir: PathBuf,
@@ -327,6 +394,10 @@ struct Setup {
     without_modem: bool,
     disabled: bool,
     waiting_message: bool,
+    /// Both cards work at the same time
+    second_modem: bool,
+    /// The second card is in another slot of the only modem
+    second_slot: bool,
     contacts: &'static str,
 }
 
@@ -386,11 +457,7 @@ impl Phone {
             })
         });
         if !setup.without_modem {
-            wait_for("the modem", || {
-                let reply = phone.call("Network", &()).unwrap();
-                let network: (i32, String, u32, u32, u32) = reply.body().deserialize().unwrap();
-                network.0 >= 0
-            });
+            wait_for("the modem", || !phone.sims().is_empty());
         }
         phone
     }
@@ -403,28 +470,64 @@ impl Phone {
             if setup.waiting_message {
                 let sms = FakeSms {
                     log: log.clone(),
+                    modem: 1,
                     state: 3,
                     number: "+905550000000".into(),
                     text: "kapalıyken geldi".into(),
                 };
                 server.at(MESSAGE, sms).await?;
-                waiting.push(ObjectPath::try_from(MESSAGE).unwrap().into());
+                waiting.push(path(MESSAGE));
             }
             let messaging = FakeMessaging {
                 log: log.clone(),
+                modem: 1,
                 waiting,
             };
             server.at(MODEM, messaging).await?;
             server.at(MODEM, FakeRadio).await?;
-            server.at(MODEM, FakeUssd).await?;
-            server.at(MODEM, FakeVoice(log.clone())).await?;
-            server.at(SIM, FakeSim(log.clone())).await?;
+            server.at(MODEM, FakeUssd(1)).await?;
+            server.at(MODEM, FakeVoice(log.clone(), 1)).await?;
+            let sim = |iccid| FakeSim {
+                log: log.clone(),
+                iccid,
+            };
+            server.at(SIM, sim("8990A")).await?;
+            if setup.second_modem || setup.second_slot {
+                server.at(SIM_2, sim("8990B")).await?;
+            }
             let modem = FakeModem {
                 log: log.clone(),
                 state: if setup.disabled { 3 } else { 8 },
                 lock: 1,
+                sim: SIM,
+                slots: if setup.second_slot {
+                    vec![SIM, SIM_2]
+                } else {
+                    Vec::new()
+                },
+                primary: u32::from(setup.second_slot),
             };
             server.at(MODEM, modem).await?;
+        }
+        if setup.second_modem {
+            let messaging = FakeMessaging {
+                log: log.clone(),
+                modem: 2,
+                waiting: Vec::new(),
+            };
+            server.at(MODEM_2, messaging).await?;
+            server.at(MODEM_2, FakeRadio).await?;
+            server.at(MODEM_2, FakeUssd(2)).await?;
+            server.at(MODEM_2, FakeVoice(log.clone(), 2)).await?;
+            let modem = FakeModem {
+                log: log.clone(),
+                state: 8,
+                lock: 1,
+                sim: SIM_2,
+                slots: Vec::new(),
+                primary: 0,
+            };
+            server.at(MODEM_2, modem).await?;
         }
         let notifications = FakeNotifications(log.clone());
         server
@@ -457,7 +560,12 @@ impl Phone {
         })
     }
 
-    fn current(&self) -> (String, String, String, bool, u32) {
+    fn sims(&self) -> Vec<Sim> {
+        let reply = self.call("Sims", &()).unwrap();
+        reply.body().deserialize().unwrap()
+    }
+
+    fn current(&self) -> (String, String, String, bool, u32, String) {
         let reply = self.call("CurrentCall", &()).unwrap();
         reply.body().deserialize().unwrap()
     }
@@ -489,15 +597,20 @@ impl Phone {
     }
 
     fn ring(&self, number: &str) {
+        self.ring_on(MODEM, number);
+    }
+
+    fn ring_on(&self, modem: &str, number: &str) {
         let call = FakeCall {
             log: self.log.clone(),
+            modem: 1 + u32::from(modem == MODEM_2),
             state: 3,
             direction: 1,
             number: number.into(),
         };
         block_on(async {
             self.fake.object_server().at(CALL, call).await?;
-            let emitter = SignalEmitter::new(&self.fake, MODEM)?;
+            let emitter = SignalEmitter::new(&self.fake, modem)?;
             FakeVoice::call_added(&emitter, ObjectPath::try_from(CALL)?).await
         })
         .unwrap();
@@ -537,7 +650,7 @@ fn outgoing_call_from_dialling_to_the_log() {
     let phone = Phone::start("out", &Setup::default());
     assert_eq!(phone.current().0, "none");
     phone.call("Dial", &("0555 000 00 00",)).unwrap();
-    assert!(phone.logged("start 05550000000"));
+    assert!(phone.logged("start 05550000000 on 1"));
     assert_eq!(phone.current().0, "dialing");
     assert_eq!(phone.call("Dial", &("05550000001",)).unwrap_err(), "Busy");
 
@@ -627,7 +740,7 @@ fn emergency_call_switches_the_radio_on() {
     phone.call("Dial", &("112",)).unwrap();
     let log = phone.log.lock().unwrap().clone();
     let position = |entry: &str| log.iter().position(|line| line == entry);
-    assert!(position("enable true").unwrap() < position("start 112").unwrap());
+    assert!(position("enable true").unwrap() < position("start 112 on 1").unwrap());
     // A second emergency call goes through although one is in progress
     phone.call("Dial", &("112",)).unwrap();
     assert!(phone.logged("hangup all"));
@@ -642,13 +755,14 @@ fn messages_reach_the_disk_before_they_leave_the_modem() {
     };
     let phone = Phone::start("sms", &setup);
     phone.wait_logged("enable true");
-    phone.wait_logged("delete message");
+    phone.wait_logged("delete message on 1");
     phone.wait_logged("notify 0555 000 00 00: kapalıyken geldi");
     phone.wait_logged("feedback message-new-sms -1");
 
     // A long message: the parts arrive one by one
     let partial = FakeSms {
         log: phone.log.clone(),
+        modem: 1,
         state: 2,
         number: "BANKA".into(),
         text: String::new(),
@@ -698,15 +812,15 @@ fn messages_reach_the_disk_before_they_leave_the_modem() {
 fn sent_messages_are_kept_only_when_the_network_took_them() {
     let phone = Phone::start("send", &Setup::default());
     phone
-        .call("SendMessage", &("0555 000 00 00", "Merhaba ığş"))
+        .call("SendMessage", &("0555 000 00 00", "Merhaba ığş", ""))
         .unwrap();
-    assert!(phone.logged("send 05550000000 Merhaba ığş"));
-    phone.wait_logged("delete message");
+    assert!(phone.logged("send 05550000000 Merhaba ığş on 1"));
+    phone.wait_logged("delete message on 1");
     let sent = &history::conversations(&phone.dir).unwrap()[0].messages[0];
     assert!(sent.outgoing && sent.read);
-    let refused = phone.call("SendMessage", &("05550000000", "fail"));
+    let refused = phone.call("SendMessage", &("05550000000", "fail", ""));
     assert_eq!(refused.unwrap_err(), "Failed");
-    let to_name = phone.call("SendMessage", &("BANKA", "x"));
+    let to_name = phone.call("SendMessage", &("BANKA", "x", ""));
     assert_eq!(to_name.unwrap_err(), "InvalidNumber");
     assert_eq!(
         history::conversations(&phone.dir).unwrap()[0]
@@ -719,34 +833,47 @@ fn sent_messages_are_kept_only_when_the_network_took_them() {
 #[test]
 fn network_facts_codes_and_sim_pin() {
     let phone = Phone::start("network", &Setup::default());
-    let network = || -> (i32, String, u32, u32, u32) {
-        let reply = phone.call("Network", &()).unwrap();
-        reply.body().deserialize().unwrap()
+    let mut expected = Sim {
+        id: "8990A".into(),
+        name: "SIM 1".into(),
+        slot: 1,
+        operator: "Test".into(),
+        in_use: true,
+        state: 8,
+        signal: 72,
+        lock: 0,
+        retries: 0,
+        for_calls: true,
+        for_messages: true,
     };
-    assert_eq!(network(), (8, "Test".into(), 72, 0, 0));
+    assert_eq!(phone.sims(), [expected.clone()]);
     block_on(async {
         let server = phone.fake.object_server();
         let modem = server.interface::<_, FakeModem>(MODEM).await.unwrap();
         modem.get_mut().await.lock = 2;
     });
-    assert_eq!(network(), (8, "Test".into(), 72, 2, 3));
+    (expected.lock, expected.retries) = (2, 3);
+    assert_eq!(phone.sims(), [expected]);
 
-    let reply = phone.call("RunCode", &("*123#",)).unwrap();
+    let reply = phone.call("RunCode", &("*123#", "")).unwrap();
     let answer: String = reply.body().deserialize().unwrap();
-    assert_eq!(answer, "reply to *123#");
+    assert_eq!(answer, "reply to *123# from 1");
     assert_eq!(
-        phone.call("RunCode", &("112",)).unwrap_err(),
+        phone.call("RunCode", &("112", "")).unwrap_err(),
         "InvalidNumber"
     );
 
     // An impossible PIN must not cost one of the three attempts
     assert_eq!(
-        phone.call("UnlockSim", &("12",)).unwrap_err(),
+        phone.call("UnlockSim", &("12", "8990A")).unwrap_err(),
         "InvalidNumber"
     );
-    assert!(!phone.logged("sim pin 12"));
-    assert_eq!(phone.call("UnlockSim", &("0000",)).unwrap_err(), "Failed");
-    phone.call("UnlockSim", &("1234",)).unwrap();
+    assert!(!phone.logged("sim pin 12 8990A"));
+    assert_eq!(
+        phone.call("UnlockSim", &("0000", "8990A")).unwrap_err(),
+        "Failed"
+    );
+    phone.call("UnlockSim", &("1234", "8990A")).unwrap();
 }
 
 #[test]
@@ -756,7 +883,201 @@ fn phone_without_a_modem_says_so() {
         ..Default::default()
     };
     let phone = Phone::start("none", &setup);
+    assert!(phone.sims().is_empty());
     assert_eq!(phone.call("Dial", &("112",)).unwrap_err(), "NoModem");
-    let sent = phone.call("SendMessage", &("05550000000", "x"));
+    let sent = phone.call("SendMessage", &("05550000000", "x", ""));
     assert_eq!(sent.unwrap_err(), "NoModem");
+}
+
+#[test]
+fn two_modems_use_the_card_that_was_chosen() {
+    let setup = Setup {
+        second_modem: true,
+        ..Default::default()
+    };
+    let phone = Phone::start("dual", &setup);
+    let ids = |phone: &Phone| -> Vec<_> { phone.sims().into_iter().map(|s| s.id).collect() };
+    assert_eq!(ids(&phone), ["8990A", "8990B"]);
+
+    // Without a choice the first card is used
+    phone.call("Dial", &("05550000000",)).unwrap();
+    assert!(phone.logged("start 05550000000 on 1"));
+    assert_eq!(phone.current().5, "SIM 1");
+    phone.call("HangUp", &()).unwrap();
+    wait_for("the end", || phone.current().0 == "none");
+    phone.wait_logged("delete call");
+
+    phone.call("DialFrom", &("05550000001", "8990B")).unwrap();
+    assert!(phone.logged("start 05550000001 on 2"));
+    assert_eq!(phone.current().5, "SIM 2");
+    phone.call("HangUp", &()).unwrap();
+    wait_for("the log", || log_of(&phone.dir).len() == 2);
+    let used: Vec<_> = history::calls(&phone.dir)
+        .unwrap()
+        .into_iter()
+        .map(|call| call.sim)
+        .collect();
+    assert_eq!(used, ["8990B", "8990A"]);
+
+    let wrong = phone.call("DialFrom", &("05550000002", "8990C"));
+    assert_eq!(wrong.unwrap_err(), "NoSim");
+    let wrong = phone.call("SendMessage", &("05550000002", "x", "8990C"));
+    assert_eq!(wrong.unwrap_err(), "NoSim");
+    assert!(!phone.logged("start 05550000002 on 1"));
+
+    // Calls and messages have their own default, and a name replaces the number
+    phone.call("SetSimName", &("8990B", "İş")).unwrap();
+    phone.call("SetDefaultSim", &("messages", "8990B")).unwrap();
+    let sims = phone.sims();
+    assert_eq!((sims[0].for_calls, sims[0].for_messages), (true, false));
+    assert_eq!((sims[1].for_calls, sims[1].for_messages), (false, true));
+    assert_eq!(sims[1].name, "İş");
+    phone
+        .call("SendMessage", &("05550000000", "Selam", ""))
+        .unwrap();
+    assert!(phone.logged("send 05550000000 Selam on 2"));
+    phone.wait_logged("delete message on 2");
+    let sent = &history::conversations(&phone.dir).unwrap()[0].messages[0];
+    assert_eq!(sent.sim, "8990B");
+
+    let reply = phone.call("RunCode", &("*123#", "8990B")).unwrap();
+    let answer: String = reply.body().deserialize().unwrap();
+    assert_eq!(answer, "reply to *123# from 2");
+    phone.call("UnlockSim", &("1234", "8990B")).unwrap();
+    assert!(phone.logged("sim pin 1234 8990B"));
+}
+
+#[test]
+fn incoming_calls_and_messages_say_which_card_they_reached() {
+    let setup = Setup {
+        second_modem: true,
+        ..Default::default()
+    };
+    let phone = Phone::start("dual-in", &setup);
+    phone.ring_on(MODEM_2, "+905550000000");
+    assert_eq!(phone.current().5, "SIM 2");
+    phone.network_sets(7);
+    phone.wait_logged("notify Cevapsız arama: 0555 000 00 00 · SIM 2");
+    assert_eq!(history::calls(&phone.dir).unwrap()[0].sim, "8990B");
+
+    let sms = FakeSms {
+        log: phone.log.clone(),
+        modem: 2,
+        state: 3,
+        number: "BANKA".into(),
+        text: "kod".into(),
+    };
+    block_on(async {
+        phone.fake.object_server().at(MESSAGE, sms).await?;
+        let emitter = SignalEmitter::new(&phone.fake, MODEM_2)?;
+        FakeMessaging::added(&emitter, ObjectPath::try_from(MESSAGE)?, true).await
+    })
+    .unwrap();
+    phone.wait_logged("notify BANKA · SIM 2: kod");
+    // Deleted from the modem it is on, not from the first one
+    assert!(phone.logged("delete message on 2"));
+    let stored = &history::conversations(&phone.dir).unwrap()[0].messages[0];
+    assert_eq!(stored.sim, "8990B");
+}
+
+#[test]
+fn emergency_call_tries_the_other_modem() {
+    let setup = Setup {
+        second_modem: true,
+        ..Default::default()
+    };
+    let phone = Phone::start("dual-155", &setup);
+    // The first modem refuses this number
+    phone.call("Dial", &("155",)).unwrap();
+    assert!(phone.logged("start 155 on 1"));
+    assert!(phone.logged("start 155 on 2"));
+    assert_eq!(phone.current().0, "dialing");
+    phone.log.lock().unwrap().clear();
+    phone.call("HangUp", &()).unwrap();
+    phone.wait_logged("delete call");
+
+    // The modem with service goes first
+    block_on(async {
+        let server = phone.fake.object_server();
+        let modem = server.interface::<_, FakeModem>(MODEM).await.unwrap();
+        modem.get_mut().await.state = 3;
+    });
+    phone.call("Dial", &("112",)).unwrap();
+    assert!(phone.logged("start 112 on 2"));
+    assert!(!phone.logged("start 112 on 1"));
+}
+
+#[test]
+fn one_modem_with_two_slots_switches_between_the_cards() {
+    let setup = Setup {
+        second_slot: true,
+        ..Default::default()
+    };
+    let phone = Phone::start("slots", &setup);
+    let in_use = || -> Vec<_> { phone.sims().iter().map(|sim| sim.in_use).collect() };
+    assert_eq!(in_use(), [true, false]);
+    let refused = phone.call("DialFrom", &("05550000000", "8990B"));
+    assert_eq!(refused.unwrap_err(), "NoSim");
+
+    phone.call("Dial", &("05550000000",)).unwrap();
+    // Only one card works, so there is nothing to tell apart
+    assert_eq!(phone.current().5, "");
+    assert_eq!(phone.call("UseSim", &("8990B",)).unwrap_err(), "Busy");
+    phone.call("HangUp", &()).unwrap();
+    wait_for("the end", || phone.current().0 == "none");
+
+    phone.call("UseSim", &("8990B",)).unwrap();
+    assert!(phone.logged("slot 2"));
+    assert_eq!(in_use(), [false, true]);
+    phone
+        .call("SendMessage", &("05550000000", "x", ""))
+        .unwrap();
+    let sent = &history::conversations(&phone.dir).unwrap()[0].messages[0];
+    assert_eq!(sent.sim, "8990B");
+}
+
+/// What a modem does after its slot was switched, or after a crash
+#[test]
+fn a_restarted_modem_is_used_under_its_new_path() {
+    let phone = Phone::start("restart", &Setup::default());
+    phone.call("Dial", &("05550000000",)).unwrap();
+    block_on(async {
+        let server = phone.fake.object_server();
+        server.remove::<FakeMessaging, _>(MODEM).await?;
+        server.remove::<FakeRadio, _>(MODEM).await?;
+        server.remove::<FakeUssd, _>(MODEM).await?;
+        server.remove::<FakeVoice, _>(MODEM).await?;
+        server.remove::<FakeModem, _>(MODEM).await
+    })
+    .unwrap();
+    wait_for("the lost call", || phone.current().0 == "none");
+    wait_for("the log", || log_of(&phone.dir).len() == 1);
+    assert!(phone.sims().is_empty());
+    let refused = phone.call("SendMessage", &("05550000000", "x", ""));
+    assert_eq!(refused.unwrap_err(), "NoModem");
+
+    block_on(async {
+        let server = phone.fake.object_server();
+        let messaging = FakeMessaging {
+            log: phone.log.clone(),
+            modem: 2,
+            waiting: Vec::new(),
+        };
+        server.at(MODEM_2, messaging).await?;
+        let modem = FakeModem {
+            log: phone.log.clone(),
+            state: 3,
+            lock: 1,
+            sim: SIM,
+            slots: Vec::new(),
+            primary: 0,
+        };
+        server.at(MODEM_2, modem).await
+    })
+    .unwrap();
+    phone.wait_logged("enable true");
+    phone
+        .call("SendMessage", &("05550000000", "x", ""))
+        .unwrap();
+    assert!(phone.logged("send 05550000000 x on 2"));
 }

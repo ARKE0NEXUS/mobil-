@@ -21,6 +21,8 @@ pub struct Call {
     pub kind: CallKind,
     pub number: String,
     pub seconds: u32,
+    /// Card that was used, see `sims`; empty when unknown
+    pub sim: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,6 +32,7 @@ pub struct Message {
     pub read: bool,
     pub number: String,
     pub text: String,
+    pub sim: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,14 +43,14 @@ pub struct Conversation {
     pub unread: usize,
 }
 
-fn escape(text: &str) -> String {
+pub(crate) fn escape(text: &str) -> String {
     text.replace('\\', "\\\\")
         .replace('\t', "\\t")
         .replace('\n', "\\n")
         .replace('\r', "\\r")
 }
 
-fn unescape(text: &str) -> String {
+pub(crate) fn unescape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut chars = text.chars();
     while let Some(c) = chars.next() {
@@ -73,10 +76,11 @@ impl Call {
             CallKind::Missed => "missed",
         };
         format!(
-            "{}\t{kind}\t{}\t{}\n",
+            "{}\t{kind}\t{}\t{}\t{}\n",
             self.time,
             self.seconds,
-            escape(&self.number)
+            escape(&self.number),
+            escape(&self.sim)
         )
     }
 
@@ -92,6 +96,8 @@ impl Call {
             },
             seconds: fields.next()?.parse().ok()?,
             number: unescape(fields.next()?),
+            // Missing in records from before dual SIM
+            sim: unescape(fields.next().unwrap_or_default()),
         })
     }
 }
@@ -99,12 +105,13 @@ impl Call {
 impl Message {
     fn encode(&self) -> String {
         format!(
-            "{}\t{}\t{}\t{}\t{}\n",
+            "{}\t{}\t{}\t{}\t{}\t{}\n",
             self.time,
             if self.outgoing { "out" } else { "in" },
             if self.read { "read" } else { "new" },
             escape(&self.number),
-            escape(&self.text)
+            escape(&self.text),
+            escape(&self.sim)
         )
     }
 
@@ -116,6 +123,7 @@ impl Message {
             read: fields.next()? == "read",
             number: unescape(fields.next()?),
             text: unescape(fields.next()?),
+            sim: unescape(fields.next().unwrap_or_default()),
         })
     }
 }
@@ -222,6 +230,7 @@ mod tests {
             read: false,
             number: number.into(),
             text: text.into(),
+            sim: "8990A".into(),
         }
     }
 
@@ -230,7 +239,8 @@ mod tests {
         let dir = TempDir::new("text");
         let text = "Merhaba\tğüşiöç\n\\n değil 👋\r\nson";
         add_message(&dir.0, &incoming(1, "BANKA", text)).unwrap();
-        assert_eq!(conversations(&dir.0).unwrap()[0].messages[0].text, text);
+        let stored = conversations(&dir.0).unwrap().remove(0).messages.remove(0);
+        assert_eq!((stored.text.as_str(), stored.sim.as_str()), (text, "8990A"));
     }
 
     #[test]
@@ -268,6 +278,7 @@ mod tests {
             kind: CallKind::Missed,
             number: "112".into(),
             seconds: 0,
+            sim: String::new(),
         };
         add_call(&dir.0, &call).unwrap();
         files::append(&dir.0, CALLS, "17\tout\n\u{0}\u{0}garbage\n").unwrap();
@@ -276,9 +287,23 @@ mod tests {
             kind: CallKind::Outgoing,
             number: "+4420".into(),
             seconds: 61,
+            sim: "8990B".into(),
         };
         add_call(&dir.0, &later).unwrap();
         assert_eq!(calls(&dir.0).unwrap(), [later, call]);
+    }
+
+    #[test]
+    fn records_from_before_dual_sim_stay_readable() {
+        let dir = TempDir::new("old");
+        files::append(&dir.0, CALLS, "5\tmissed\t0\t112\n").unwrap();
+        files::append(&dir.0, MESSAGES, "5\tin\tnew\tBANKA\tkod\n").unwrap();
+        assert_eq!(calls(&dir.0).unwrap()[0].sim, "");
+        let list = conversations(&dir.0).unwrap();
+        assert_eq!(
+            (list[0].messages[0].text.as_str(), list[0].unread),
+            ("kod", 1)
+        );
     }
 
     #[test]

@@ -2,6 +2,7 @@ import { Theme } from "../../kit/theme.slint";
 import { Card, Field, IconButton, Page } from "../../kit/components.slint";
 import { Backend, Notice, SmsSize, View } from "backend.slint";
 import { Avatar, Empty, ListRow, StatusBar } from "parts.slint";
+import { SimPicker } from "sims.slint";
 
 component ListView inherits Page {
     title: @tr("Messages");
@@ -218,6 +219,7 @@ component ConversationView inherits Rectangle {
                     width: root.column;
                     padding: 10px;
                     spacing: 4px;
+                    if Backend.usable-sims.length > 1: SimPicker { selected <=> Backend.message-sim; }
                     HorizontalLayout {
                         spacing: 8px;
                         Rectangle {

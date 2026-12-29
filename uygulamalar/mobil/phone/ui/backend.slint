@@ -1,4 +1,4 @@
-export enum View { keypad, recents, contacts, contact, edit-contact, messages, conversation, call }
+export enum View { keypad, recents, contacts, contact, edit-contact, messages, conversation, call, sims }
 
 export enum CallKind { outgoing, incoming, missed }
 
@@ -40,6 +40,22 @@ export struct CurrentCall {
     phase: CallPhase,
     title: string,
     number: string,
+    /// Name of the SIM card, when several are in use
+    sim: string,
+}
+
+export struct SimEntry {
+    id: string,
+    name: string,
+    slot: int,
+    operator: string,
+    /// False for a card in a slot that its modem does not use now
+    in-use: bool,
+    /// 0: usable, 2: PIN needed, 4: PUK needed, others: other locks
+    lock: int,
+    retries: int,
+    for-calls: bool,
+    for-messages: bool,
 }
 
 export struct SmsSize {
@@ -57,6 +73,8 @@ export enum Notice {
     message-failed,
     code-failed,
     sim-pin-wrong,
+    no-sim,
+    sim-not-switched,
     save-failed,
     unavailable,
 }
@@ -80,9 +98,14 @@ export global Backend {
     /// The telephony service answered; the next values are meaningful
     in property <bool> service-ready;
     in property <bool> has-modem;
-    /// 0: usable, 2: PIN needed, 4: PUK needed, others: other locks
-    in property <int> sim-lock;
-    in property <int> sim-retries;
+    /// Every card in the phone, and the ones that work now
+    in property <[SimEntry]> sims;
+    in property <[SimEntry]> usable-sims;
+    /// Ids of the cards the next call and the next message use
+    in-out property <string> call-sim;
+    in-out property <string> message-sim;
+    /// The card that waits for its PIN or PUK; lock 0 when none does
+    in property <SimEntry> locked-sim;
 
     in property <bool> busy;
     in-out property <Notice> notice;
@@ -96,7 +119,11 @@ export global Backend {
     callback open-conversation(key: string);
     callback write-to(number: string);
     callback delete-conversation(key: string);
-    callback unlock-sim(pin: string);
+    callback unlock-sim(id: string, pin: string);
+    callback name-sim(id: string, name: string);
+    /// Purpose: "calls" or "messages"
+    callback default-sim(purpose: string, id: string);
+    callback use-sim(id: string);
     callback search-contacts(text: string);
     /// Index -1 adds a contact
     callback save-contact(index: int, name: string, first: string, second: string);

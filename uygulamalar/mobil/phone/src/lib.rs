@@ -17,15 +17,16 @@ use chrono::Local;
 use mobil_core::contacts::{self, Contact};
 use mobil_core::history::{self, CallKind as LoggedKind, Conversation};
 use mobil_core::phone::{self, Dial};
+use mobil_core::sims::{Purpose, Sims};
 use mobil_core::telephony::CallState;
 use mobil_core::{desktop, files, sms};
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 use ui::{
     AppWindow, Backend, CallEntry, CallKind, CallPhase, ContactEntry, ConversationEntry,
-    MessageEntry, Notice, SmsSize, Theme, View,
+    MessageEntry, Notice, SimEntry, SmsSize, Theme, View,
 };
 
-pub use bus::{Call, Event, Network, ServiceError};
+pub use bus::{Call, Event, ServiceError, Sim};
 
 pub const APP_ID: &str = "io.github.arke0nexus.mobil.Phone";
 const MAX_CALLS: usize = 200;
@@ -51,6 +52,13 @@ fn load_contacts() -> Vec<Contact> {
     })
 }
 
+/// Names of the cards for past calls and messages
+fn load_sims() -> Sims {
+    data_dir()
+        .and_then(|dir| Sims::load(&dir).ok())
+        .unwrap_or_default()
+}
+
 fn title(contacts: &[Contact], number: &str, turkish: bool) -> String {
     if number.is_empty() {
         return if turkish {
@@ -70,6 +78,7 @@ fn model<T: Clone + 'static>(entries: Vec<T>) -> ModelRc<T> {
 pub fn call_entries(
     calls: &[history::Call],
     contacts: &[Contact],
+    sims: &Sims,
     turkish: bool,
 ) -> Vec<CallEntry> {
     let now = Local::now();
@@ -80,6 +89,9 @@ pub fn call_entries(
             let mut detail = when::short(&when::local(call.time), &now, turkish);
             if call.seconds > 0 {
                 detail = format!("{detail} · {}", when::duration(call.seconds));
+            }
+            if let Some(sim) = sims.past_label(&call.sim) {
+                detail = format!("{detail} · {sim}");
             }
             CallEntry {
                 title: title(contacts, &call.number, turkish).into(),
@@ -116,7 +128,11 @@ pub fn conversation_entries(
         .collect()
 }
 
-pub fn message_entries(messages: &[history::Message], turkish: bool) -> Vec<MessageEntry> {
+pub fn message_entries(
+    messages: &[history::Message],
+    sims: &Sims,
+    turkish: bool,
+) -> Vec<MessageEntry> {
     let now = Local::now();
     let mut last_day = String::new();
     messages[messages.len().saturating_sub(MAX_MESSAGES)..]
@@ -128,7 +144,10 @@ pub fn message_entries(messages: &[history::Message], turkish: bool) -> Vec<Mess
             last_day = day;
             MessageEntry {
                 text: message.text.as_str().into(),
-                time: when::clock(&time).into(),
+                time: match sims.past_label(&message.sim) {
+                    Some(sim) => format!("{} · {sim}", when::clock(&time)).into(),
+                    None => when::clock(&time).into(),
+                },
                 outgoing: message.outgoing,
                 day: shown,
             }
@@ -193,18 +212,66 @@ pub fn show_call(app: &AppWindow, call: &Call) {
     if phase != CallPhase::None {
         shown.title = call.name.as_str().into();
         shown.number = phone::display(&call.number).into();
+        shown.sim = call.sim.as_str().into();
         backend.set_call_seconds(i32::try_from(call.seconds).unwrap_or(i32::MAX));
     }
     backend.set_call(shown);
 }
 
-pub fn show_network(app: &AppWindow, network: Option<&Network>) {
+fn sim_entry(sim: &Sim) -> SimEntry {
+    SimEntry {
+        id: sim.id.as_str().into(),
+        name: sim.name.as_str().into(),
+        slot: i32::try_from(sim.slot).unwrap_or_default(),
+        operator: sim.operator.as_str().into(),
+        in_use: sim.in_use,
+        lock: i32::try_from(sim.lock).unwrap_or_default(),
+        retries: i32::try_from(sim.retries).unwrap_or_default(),
+        for_calls: sim.for_calls,
+        for_messages: sim.for_messages,
+    }
+}
+
+/// `None`: the telephony service does not answer.
+pub fn show_sims(app: &AppWindow, sims: Option<&[Sim]>) {
     let backend = app.global::<Backend>();
-    backend.set_service_ready(network.is_some());
-    if let Some(network) = network {
-        backend.set_has_modem(network.has_modem);
-        backend.set_sim_lock(i32::try_from(network.sim_lock).unwrap_or_default());
-        backend.set_sim_retries(i32::try_from(network.sim_retries).unwrap_or_default());
+    backend.set_service_ready(sims.is_some());
+    let Some(sims) = sims else { return };
+    backend.set_has_modem(sims.iter().any(|sim| sim.in_use && sim.state >= 0));
+    let entries: Vec<SimEntry> = sims.iter().map(sim_entry).collect();
+    let usable: Vec<SimEntry> = entries.iter().filter(|s| s.in_use).cloned().collect();
+    // A card that waits for its PIN goes before one that only the operator can unlock
+    let locked = |pin: bool| usable.iter().find(|s| s.lock != 0 && (s.lock == 2) == pin);
+    let locked = locked(true).or_else(|| locked(false)).cloned();
+    backend.set_locked_sim(locked.unwrap_or_default());
+    // A new model would throw away a name that is being typed
+    if !backend.get_sims().iter().eq(entries.iter().cloned()) {
+        backend.set_sims(model(entries));
+        backend.set_usable_sims(model(usable));
+    }
+    select_sim(app, Purpose::Calls, &backend.get_call_sim());
+    // A conversation can be open before the cards are known
+    let message = match backend.get_message_sim() {
+        none if none.is_empty() => last_sim(&backend.get_conversation()),
+        sim => sim.into(),
+    };
+    select_sim(app, Purpose::Messages, &message);
+}
+
+/// Selects the card with this id, or the user's usual one when it does not work now.
+fn select_sim(app: &AppWindow, purpose: Purpose, id: &str) {
+    let backend = app.global::<Backend>();
+    let sims: Vec<SimEntry> = backend.get_usable_sims().iter().collect();
+    let usual = |sim: &&SimEntry| match purpose {
+        Purpose::Calls => sim.for_calls,
+        Purpose::Messages => sim.for_messages,
+    };
+    let sim = sims.iter().find(|sim| sim.id == id);
+    let sim = sim.or_else(|| sims.iter().find(usual));
+    let id = sim.map(|sim| sim.id.clone()).unwrap_or_default();
+    match purpose {
+        Purpose::Calls => backend.set_call_sim(id),
+        Purpose::Messages => backend.set_message_sim(id),
     }
 }
 
@@ -212,6 +279,7 @@ fn show_error(app: &AppWindow, error: &ServiceError, otherwise: Notice) {
     app.global::<Backend>().set_notice(match error {
         ServiceError::Unavailable => Notice::Unavailable,
         ServiceError::NoModem => Notice::NoNetwork,
+        ServiceError::NoSim => Notice::NoSim,
         ServiceError::InvalidNumber => Notice::InvalidNumber,
         ServiceError::Busy => Notice::Busy,
         ServiceError::NoCall => Notice::None,
@@ -226,10 +294,11 @@ fn show_error(app: &AppWindow, error: &ServiceError, otherwise: Notice) {
 fn show_history(app: &AppWindow, turkish: bool) {
     let Some(dir) = data_dir() else { return };
     let contacts = load_contacts();
+    let sims = load_sims();
     let calls = history::calls(&dir).unwrap_or_default();
     let conversations = history::conversations(&dir).unwrap_or_default();
     let backend = app.global::<Backend>();
-    backend.set_calls(model(call_entries(&calls, &contacts, turkish)));
+    backend.set_calls(model(call_entries(&calls, &contacts, &sims, turkish)));
     backend.set_conversations(model(conversation_entries(
         &conversations,
         &contacts,
@@ -242,7 +311,7 @@ fn show_history(app: &AppWindow, turkish: bool) {
     }
     let current = conversations.iter().find(|c| c.key == open.as_str());
     let messages = current.map_or(&[][..], |c| c.messages.as_slice());
-    backend.set_messages(model(message_entries(messages, turkish)));
+    backend.set_messages(model(message_entries(messages, &sims, turkish)));
     if current.is_some_and(|c| c.unread > 0) {
         let key = open.to_string();
         std::thread::spawn(move || {
@@ -251,6 +320,18 @@ fn show_history(app: &AppWindow, turkish: bool) {
             }
         });
     }
+}
+
+/// The card a conversation used last, so that the answer comes from the same number.
+fn last_sim(key: &str) -> String {
+    let conversations = data_dir().and_then(|dir| history::conversations(&dir).ok());
+    conversations
+        .unwrap_or_default()
+        .into_iter()
+        .find(|conversation| conversation.key == key)
+        .and_then(|mut conversation| conversation.messages.pop())
+        .map(|message| message.sim)
+        .unwrap_or_default()
 }
 
 /// Opens a conversation, or an empty new one for "".
@@ -267,6 +348,8 @@ pub fn open_conversation(app: &AppWindow, key: &str, turkish: bool) {
     backend.set_draft(SharedString::default());
     backend.set_messages(ModelRc::default());
     app.set_view(View::Conversation);
+    let used = last_sim(key);
+    select_sim(app, Purpose::Messages, &used);
     show_history(app, turkish);
 }
 
@@ -294,11 +377,13 @@ fn run_action<T: Send + 'static>(
 }
 
 fn dial(app: &Weak<AppWindow>, number: String) {
+    let Some(window) = app.upgrade() else { return };
+    let sim = window.global::<Backend>().get_call_sim().to_string();
     if let Some(Dial::Ussd(code)) = phone::dial_target(&number) {
         run_action(
             app,
             Notice::CodeFailed,
-            move || bus::run_code(&code),
+            move || bus::run_code(&code, &sim),
             |app, reply| app.global::<Backend>().set_code_reply(reply.into()),
         );
         return;
@@ -307,8 +392,12 @@ fn dial(app: &Weak<AppWindow>, number: String) {
     run_action(
         app,
         Notice::CallFailed,
-        move || bus::call("Dial", &(number,)).map(drop),
-        |app, ()| app.set_number(SharedString::default()),
+        move || bus::call("DialFrom", &(number, sim)).map(drop),
+        |app, ()| {
+            app.set_number(SharedString::default());
+            // Another card was for this call only
+            select_sim(app, Purpose::Calls, "");
+        },
     );
 }
 
@@ -415,11 +504,16 @@ fn connect_messages(app: &AppWindow, turkish: bool) {
     });
     let weak = app.as_weak();
     backend.on_send_message(move |number, text| {
+        let Some(app) = weak.upgrade() else { return };
         let key = phone::key(&number);
+        let sim = app.global::<Backend>().get_message_sim();
         run_action(
             &weak,
             Notice::MessageFailed,
-            move || bus::call("SendMessage", &(number.as_str(), text.as_str())).map(drop),
+            move || {
+                let message = (number.as_str(), text.as_str(), sim.as_str());
+                bus::call("SendMessage", &message).map(drop)
+            },
             move |app, ()| open_conversation(app, &key, turkish),
         );
     });
@@ -475,12 +569,6 @@ fn connect_calls(app: &AppWindow) {
             }
         });
     });
-    let weak = app.as_weak();
-    backend.on_unlock_sim(move |pin| {
-        let unlock = move || bus::call("UnlockSim", &(pin.as_str(),)).map(drop);
-        run_action(&weak, Notice::SimPinWrong, unlock, |_, ()| {});
-        refresh_network(&weak);
-    });
     backend.on_without_last(|text| {
         let mut text = text.to_string();
         text.pop();
@@ -488,11 +576,46 @@ fn connect_calls(app: &AppWindow) {
     });
 }
 
-fn refresh_network(app: &Weak<AppWindow>) {
+fn connect_sims(app: &AppWindow) {
+    let backend = app.global::<Backend>();
+    let weak = app.as_weak();
+    backend.on_unlock_sim(move |id, pin| {
+        let unlock = move || bus::call("UnlockSim", &(pin.as_str(), id.as_str())).map(drop);
+        run_action(&weak, Notice::SimPinWrong, unlock, |_, ()| {});
+        refresh_sims(&weak);
+    });
+    let weak = app.as_weak();
+    backend.on_name_sim(move |id, name| {
+        let rename = move || bus::call("SetSimName", &(id.as_str(), name.as_str())).map(drop);
+        run_action(&weak, Notice::SaveFailed, rename, |_, ()| {});
+    });
+    let weak = app.as_weak();
+    backend.on_default_sim(move |purpose, id| {
+        let calls = Purpose::parse(&purpose) == Some(Purpose::Calls);
+        let choice = id.clone();
+        run_action(
+            &weak,
+            Notice::SaveFailed,
+            move || bus::call("SetDefaultSim", &(purpose.as_str(), id.as_str())).map(drop),
+            move |app, ()| {
+                if calls {
+                    select_sim(app, Purpose::Calls, &choice);
+                }
+            },
+        );
+    });
+    let weak = app.as_weak();
+    backend.on_use_sim(move |id| {
+        let switch = move || bus::call("UseSim", &(id.as_str(),)).map(drop);
+        run_action(&weak, Notice::SimNotSwitched, switch, |_, ()| {});
+    });
+}
+
+fn refresh_sims(app: &Weak<AppWindow>) {
     let app = app.clone();
     std::thread::spawn(move || {
-        let network = bus::network().ok();
-        let _ = app.upgrade_in_event_loop(move |app| show_network(&app, network.as_ref()));
+        let sims = bus::sims().ok();
+        let _ = app.upgrade_in_event_loop(move |app| show_sims(&app, sims.as_deref()));
     });
 }
 
@@ -509,6 +632,7 @@ fn close_when_ended(app: &AppWindow) {
 pub fn connect(app: &AppWindow, turkish: bool) {
     app.global::<Theme>().set_dark(desktop::prefers_dark());
     connect_calls(app);
+    connect_sims(app);
     connect_messages(app, turkish);
     connect_contacts(app, turkish);
     app.global::<Backend>()
@@ -517,8 +641,8 @@ pub fn connect(app: &AppWindow, turkish: bool) {
 
     let weak = app.as_weak();
     let show = move |event: Event| {
-        if event == Event::Network {
-            refresh_network(&weak);
+        if event == Event::Sims {
+            refresh_sims(&weak);
             return;
         }
         let _ = weak.upgrade_in_event_loop(move |app| match event {
@@ -527,7 +651,7 @@ pub fn connect(app: &AppWindow, turkish: bool) {
                 close_when_ended(&app);
             }
             Event::History => show_history(&app, turkish),
-            Event::Network => {}
+            Event::Sims => {}
         });
     };
     let first = show.clone();
@@ -537,7 +661,7 @@ pub fn connect(app: &AppWindow, turkish: bool) {
         }
     });
     std::thread::spawn(move || {
-        first(Event::Network);
+        first(Event::Sims);
         // A call may have ended before this window was ready
         first(Event::Call(bus::current_call().unwrap_or_default()));
     });
@@ -584,8 +708,10 @@ mod tests {
             read: true,
             number: "1".into(),
             text: "x".into(),
+            sim: String::new(),
         };
-        let entries = message_entries(&[message(0), message(60), message(10 * 86_400)], true);
+        let messages = [message(0), message(60), message(10 * 86_400)];
+        let entries = message_entries(&messages, &Sims::default(), true);
         let days: Vec<bool> = entries.iter().map(|entry| entry.day.is_empty()).collect();
         assert_eq!(days, [false, true, false]);
     }

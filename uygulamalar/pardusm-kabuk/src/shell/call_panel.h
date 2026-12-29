@@ -23,8 +23,9 @@ Q_SIGNALS:
     void call_changed(bool has_call);
 
 public Q_SLOTS:
-    // Signature of the service's CallChanged signal.
-    void show_call(const QString &state, const QString &number, const QString &name, bool incoming, uint seconds);
+    // Signature of the service's CallChanged signal. The SIM is empty unless several are in use.
+    void show_call(const QString &state, const QString &number, const QString &name, bool incoming, uint seconds,
+                   const QString &sim);
 
 private:
     void ask_current_call();

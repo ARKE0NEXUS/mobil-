@@ -14,7 +14,8 @@
 //   --panel        | (client)                         | Bildirim + NetworkManager + UPower + BlueZ
 //   --nav          | (client)                         | Kabuk + Son + wlr-foreign-toplevel
 //   mobil-telephonyd (Rust, uygulamalar/mobil) | io.github.arke0nexus.mobil.Telephony | Dial(), Answer(),
-//                  | HangUp(), CurrentCall(), CallChanged(state, number, name, incoming, seconds)
+//                  | HangUp(), CurrentCall(), CallChanged(state, number, name, incoming, seconds,
+//                  | sim)
 //
 // System D-Bus services: org.freedesktop.login1, org.freedesktop.NetworkManager,
 // org.freedesktop.UPower, org.bluez (Adapter1/Device1/Battery1 + Agent1 exported by

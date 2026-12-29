@@ -1,15 +1,16 @@
 import { Theme } from "../../kit/theme.slint";
 import {
     Backend, CallEntry, CallKind, CallPhase, ContactEntry, ConversationEntry, CurrentCall, MessageEntry, Notice,
-    SmsSize, View
+    SimEntry, SmsSize, View
 } from "backend.slint";
 import { CallView } from "call.slint";
 import { DialerView } from "dialer.slint";
 import { MessagesView } from "messages.slint";
+import { SimsView } from "sims.slint";
 
 export {
     Backend, CallEntry, CallKind, CallPhase, ContactEntry, ConversationEntry, CurrentCall, MessageEntry, Notice,
-    SmsSize, Theme, View
+    SimEntry, SmsSize, Theme, View
 }
 
 export component AppWindow inherits Window {
@@ -26,7 +27,8 @@ export component AppWindow inherits Window {
 
     if root.view == View.call: CallView { width: 100%; height: 100%; }
     if root.messaging: MessagesView { width: 100%; height: 100%; view <=> root.view; }
-    if root.view != View.call && !root.messaging: DialerView {
+    if root.view == View.sims: SimsView { width: 100%; height: 100%; back => { root.view = View.keypad; } }
+    if root.view != View.call && root.view != View.sims && !root.messaging: DialerView {
         width: 100%;
         height: 100%;
         view <=> root.view;

@@ -1,0 +1,140 @@
+import { Theme } from "../../kit/theme.slint";
+import { Card, Field, IconButton, Page, Paragraph, PillButton, Toggle } from "../../kit/components.slint";
+import { Backend, SimEntry, View } from "backend.slint";
+import { StatusBar } from "parts.slint";
+
+component Choice inherits Rectangle {
+    in property <string> name;
+    in property <bool> selected;
+    callback clicked();
+    horizontal-stretch: 1;
+    height: 44px;
+    border-radius: 22px;
+    background: root.selected ? Theme.accent.with-alpha(0.16) : touch.pressed ? Theme.pressed : Theme.surface;
+    border-width: root.selected ? 2px : 1px;
+    border-color: root.selected ? Theme.accent : Theme.border;
+    accessible-role: radio-button;
+    accessible-label: root.name;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        Text {
+            text: root.name;
+            color: root.selected ? Theme.accent : Theme.muted;
+            font-size: 15px;
+            font-weight: 600;
+            overflow: elide;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+// Which SIM card the next call or message uses
+export component SimPicker inherits HorizontalLayout {
+    in-out property <string> selected;
+    spacing: 8px;
+    for sim in Backend.usable-sims: Choice {
+        name: sim.name;
+        selected: sim.id == root.selected;
+        clicked => { root.selected = sim.id; }
+    }
+}
+
+// The same for the keypad, with the way to the SIM cards page
+export component SimBar inherits HorizontalLayout {
+    in-out property <string> selected;
+    callback manage();
+    spacing: 8px;
+    height: 48px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        SimPicker { selected <=> root.selected; }
+    }
+    IconButton {
+        icon: @image-url("icons/sim.svg");
+        label: @tr("SIM cards");
+        tint: Theme.muted;
+        clicked => { root.manage(); }
+    }
+}
+
+component DefaultRow inherits HorizontalLayout {
+    in property <string> text;
+    in property <bool> checked;
+    callback chosen();
+    min-height: 44px;
+    spacing: 12px;
+    Text {
+        horizontal-stretch: 1;
+        text: root.text;
+        color: Theme.text;
+        font-size: 16px;
+        wrap: word-wrap;
+        vertical-alignment: center;
+    }
+    VerticalLayout {
+        alignment: center;
+        Toggle {
+            label: root.text;
+            checked: root.checked;
+            // One card always has the job; it moves by switching the other one on
+            enabled: !root.checked && !Backend.busy;
+            toggled => { root.chosen(); }
+        }
+    }
+}
+
+component SimCard inherits Card {
+    in property <SimEntry> sim;
+    VerticalLayout {
+        padding: 14px;
+        spacing: 12px;
+        name := Field { label: @tr("Name of SIM {}", root.sim.slot); text: root.sim.name; }
+        Text {
+            text: !root.sim.in-use ? @tr("Not in use")
+                : root.sim.lock != 0 ? @tr("Locked")
+                : root.sim.operator != "" ? root.sim.operator
+                : @tr("No network");
+            color: root.sim.in-use && root.sim.lock == 0 && root.sim.operator != "" ? Theme.good : Theme.muted;
+            font-size: 15px;
+            font-weight: 600;
+            overflow: elide;
+        }
+        if name.text != root.sim.name: PillButton {
+            text: @tr("Save");
+            enabled: !Backend.busy;
+            clicked => { Backend.name-sim(root.sim.id, name.text); }
+        }
+        if root.sim.in-use && Backend.usable-sims.length > 1: DefaultRow {
+            text: @tr("Use for calls");
+            checked: root.sim.for-calls;
+            chosen => { Backend.default-sim("calls", root.sim.id); }
+        }
+        if root.sim.in-use && Backend.usable-sims.length > 1: DefaultRow {
+            text: @tr("Use for messages");
+            checked: root.sim.for-messages;
+            chosen => { Backend.default-sim("messages", root.sim.id); }
+        }
+        if !root.sim.in-use: PillButton {
+            text: @tr("Switch to this SIM");
+            primary: false;
+            enabled: !Backend.busy;
+            clicked => { Backend.use-sim(root.sim.id); }
+        }
+    }
+}
+
+export component SimsView inherits Page {
+    title: @tr("SIM cards");
+    StatusBar { }
+    if Backend.usable-sims.length < Backend.sims.length: Paragraph {
+        text: @tr("This phone uses one SIM card at a time. After switching there is no network for a short while.");
+    }
+    for sim in Backend.sims: SimCard { sim: sim; }
+}

@@ -79,7 +79,7 @@ CallPanel::CallPanel(QWidget *parent) : QFrame(parent)
     if (!bus.isConnected())
         return;
     bus.connect(shell::dbus::TELEPHONY_SERVICE, shell::dbus::TELEPHONY_PATH, shell::dbus::TELEPHONY_SERVICE,
-                QStringLiteral("CallChanged"), this, SLOT(show_call(QString, QString, QString, bool, uint)));
+                QStringLiteral("CallChanged"), this, SLOT(show_call(QString, QString, QString, bool, uint, QString)));
     ask_current_call();
 }
 
@@ -90,11 +90,11 @@ void CallPanel::ask_current_call()
     msg.setAutoStartService(false);
     auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(msg), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *self) {
-        const QDBusPendingReply<QString, QString, QString, bool, uint> reply = *self;
+        const QDBusPendingReply<QString, QString, QString, bool, uint, QString> reply = *self;
         self->deleteLater();
         if (!reply.isError())
             show_call(reply.argumentAt<0>(), reply.argumentAt<1>(), reply.argumentAt<2>(), reply.argumentAt<3>(),
-                      reply.argumentAt<4>());
+                      reply.argumentAt<4>(), reply.argumentAt<5>());
     });
 }
 
@@ -110,7 +110,7 @@ void CallPanel::send(const QString &method)
 }
 
 void CallPanel::show_call(const QString &state, const QString &number, const QString &name, bool incoming,
-                          uint seconds)
+                          uint seconds, const QString &sim)
 {
     Q_UNUSED(incoming)
     Q_UNUSED(seconds)
@@ -124,6 +124,8 @@ void CallPanel::show_call(const QString &state, const QString &number, const QSt
                               : state == QLatin1String("held")     ? tr("On hold")
                               : state == QLatin1String("alerting") ? tr("Ringing...")
                                                                    : tr("Calling..."));
+        if (!sim.isEmpty())
+            state_label_->setText(state_label_->text() + QStringLiteral(" \u00B7 ") + sim);
         name_label_->setText(name);
         number_label_->setText(number);
         end_button_->setText(rings_ ? tr("Decline") : tr("Hang up"));

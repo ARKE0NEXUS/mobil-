@@ -96,6 +96,8 @@ export component StatusBar inherits VerticalLayout {
         : Backend.notice == Notice.message-failed ? @tr("The message was not sent. Your text is still here.")
         : Backend.notice == Notice.code-failed ? @tr("The operator did not answer this code.")
         : Backend.notice == Notice.sim-pin-wrong ? @tr("The SIM PIN is wrong.")
+        : Backend.notice == Notice.no-sim ? @tr("This SIM card is not in use.")
+        : Backend.notice == Notice.sim-not-switched ? @tr("The SIM card could not be switched.")
         : Backend.notice == Notice.save-failed ? @tr("Could not save.")
         : Backend.notice == Notice.unavailable ? @tr("The phone service is not running.")
         : Backend.service-ready && !Backend.has-modem ? @tr("No SIM card or mobile network.")
@@ -116,22 +118,29 @@ export component StatusBar inherits VerticalLayout {
             }
         }
     }
-    if Backend.sim-lock == 2: Card {
+    if Backend.locked-sim.lock != 0 && Backend.sims.length > 1: Text {
+        text: Backend.locked-sim.name;
+        color: Theme.text;
+        font-size: 15px;
+        font-weight: 600;
+        overflow: elide;
+    }
+    if Backend.locked-sim.lock == 2: Card {
         VerticalLayout {
             padding: 14px;
             spacing: 12px;
             sim-pin := Field {
-                label: @tr("SIM PIN, {} attempts left", Backend.sim-retries);
+                label: @tr("SIM PIN, {} attempts left", Backend.locked-sim.retries);
                 input-type: InputType.password;
             }
             PillButton {
                 text: @tr("Unlock SIM");
                 enabled: !Backend.busy && sim-pin.text != "";
-                clicked => { Backend.unlock-sim(sim-pin.text); sim-pin.text = ""; }
+                clicked => { Backend.unlock-sim(Backend.locked-sim.id, sim-pin.text); sim-pin.text = ""; }
             }
         }
     }
-    if Backend.sim-lock > 2: Text {
+    if Backend.locked-sim.lock > 2: Text {
         text: @tr("The SIM card is locked. Contact your operator for the PUK code.");
         color: Theme.danger;
         font-size: 15px;

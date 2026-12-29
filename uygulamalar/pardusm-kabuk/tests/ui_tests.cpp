@@ -17,6 +17,7 @@
 
 #include <QApplication>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QLineEdit>
 #include <QPixmap>
 #include <QPushButton>
@@ -216,8 +217,18 @@ void test_lock_screen_call_card()
         return false;
     };
 
+    const auto says = [card](const QString &text) {
+        for (const QLabel *label : card->findChildren<QLabel *>()) {
+            if (label->text().contains(text))
+                return true;
+        }
+        return false;
+    };
+
     lock.set_camera_mode(true);
-    card->show_call(QStringLiteral("incoming"), QStringLiteral("0555 000 00 00"), QStringLiteral("Test"), true, 0);
+    card->show_call(QStringLiteral("incoming"), QStringLiteral("0555 000 00 00"), QStringLiteral("Test"), true, 0,
+                    QStringLiteral("SIM 2"));
+    CHECK(says(QStringLiteral("SIM 2")));
     CHECK(card->isVisible());
     CHECK(!lock.is_camera_active());
     CHECK(visible(QStringLiteral("Answer")));
@@ -225,7 +236,9 @@ void test_lock_screen_call_card()
     CHECK(!visible(QStringLiteral("Unlock phone")));
     CHECK(!lock.grab().isNull());
 
-    card->show_call(QStringLiteral("active"), QStringLiteral("0555 000 00 00"), QStringLiteral("Test"), true, 0);
+    card->show_call(QStringLiteral("active"), QStringLiteral("0555 000 00 00"), QStringLiteral("Test"), true, 0,
+                    QString());
+    CHECK(!says(QStringLiteral("SIM")));
     CHECK(!visible(QStringLiteral("Answer")));
     CHECK(visible(QStringLiteral("Hang up")));
     for (QPushButton *btn : card->findChildren<QPushButton *>()) {
@@ -237,7 +250,7 @@ void test_lock_screen_call_card()
     CHECK(lock.is_locked());
     CHECK(!lock.grab().isNull());
 
-    card->show_call(QStringLiteral("none"), QString(), QString(), false, 0);
+    card->show_call(QStringLiteral("none"), QString(), QString(), false, 0, QString());
     CHECK(!card->isVisible());
     CHECK(!card->is_compact());
 }

@@ -5,14 +5,15 @@ mod offscreen;
 
 use mobil_core::contacts::Contact;
 use mobil_core::history::{Call, CallKind, Conversation, Message};
+use mobil_core::sims::Sims;
 use mobil_core::telephony::CallState;
 use mobil_phone::ui::{AppWindow, Backend, Notice, SmsSize, Theme, View};
 use mobil_phone::{
     call_entries, contact_entries, conversation_entries, message_entries, select_language,
-    show_call, show_network, Network,
+    show_call, show_sims, Sim,
 };
 use offscreen::capture;
-use slint::{ComponentHandle, ModelRc, PhysicalSize, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, PhysicalSize, VecModel};
 use std::collections::HashSet;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -20,7 +21,25 @@ fn model<T: Clone + 'static>(entries: Vec<T>) -> ModelRc<T> {
     ModelRc::new(VecModel::from(entries))
 }
 
-fn sample(app: &AppWindow, turkish: bool) {
+fn sim(slot: u32, name: &str, operator: &str) -> Sim {
+    Sim {
+        id: format!("8990{slot}"),
+        name: name.into(),
+        slot,
+        operator: operator.into(),
+        in_use: true,
+        state: 8,
+        for_calls: slot == 1,
+        for_messages: slot == 2,
+        ..Default::default()
+    }
+}
+
+fn two_sims() -> [Sim; 2] {
+    [sim(1, "SIM 1", "Operatör A"), sim(2, "İş", "Operatör B")]
+}
+
+fn sample(app: &AppWindow, sims: &[Sim], turkish: bool) {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
@@ -35,6 +54,7 @@ fn sample(app: &AppWindow, turkish: bool) {
         kind,
         number: number.into(),
         seconds,
+        sim: "89901".into(),
     };
     let calls = [
         call(300, CallKind::Missed, "+905550000000", 0),
@@ -48,6 +68,7 @@ fn sample(app: &AppWindow, turkish: bool) {
         read,
         number: number.into(),
         text: text.into(),
+        sim: "89902".into(),
     };
     let chat = vec![
         message(
@@ -84,15 +105,20 @@ fn sample(app: &AppWindow, turkish: bool) {
             unread: 0,
         },
     ];
+    let mut known = Sims::default();
+    for sim in sims {
+        known.saw(&sim.id, sim.slot);
+        known.rename(&sim.id, &sim.name);
+    }
     let backend = app.global::<Backend>();
-    backend.set_calls(model(call_entries(&calls, &contacts, turkish)));
+    backend.set_calls(model(call_entries(&calls, &contacts, &known, turkish)));
     backend.set_contacts(model(contact_entries(&contacts, "")));
     backend.set_conversations(model(conversation_entries(
         &conversations,
         &contacts,
         turkish,
     )));
-    backend.set_messages(model(message_entries(&chat, turkish)));
+    backend.set_messages(model(message_entries(&chat, &known, turkish)));
     backend.set_contact(contact_entries(&contacts, "")[1].clone());
     backend.set_conversation("+905550000000".into());
     backend.set_conversation_title("İpek Örnek".into());
@@ -104,19 +130,16 @@ fn sample(app: &AppWindow, turkish: bool) {
             left: size.left as i32,
         }
     });
-    let network = Network {
-        has_modem: true,
-        ..Default::default()
-    };
-    show_network(app, Some(&network));
+    show_sims(app, Some(sims));
 }
 
-fn show(app: &AppWindow, state: CallState, seconds: u32) {
+fn show(app: &AppWindow, state: CallState, seconds: u32, sim: &str) {
     let call = mobil_phone::Call {
         state,
         number: "+905550000000".into(),
         name: "İpek Örnek".into(),
         seconds,
+        sim: sim.into(),
     };
     show_call(app, &call);
 }
@@ -140,7 +163,7 @@ fn every_page_renders() {
     let mut english = Vec::new();
     for language in ["", "tr"] {
         select_language(language);
-        sample(&app, language == "tr");
+        sample(&app, &two_sims()[..1], language == "tr");
         let prefix = if language.is_empty() { "en" } else { language };
         for (index, (view, name)) in pages.iter().enumerate() {
             app.set_view(*view);
@@ -170,18 +193,15 @@ fn every_page_renders() {
     capture(&app, "tr-phone-code");
     backend.set_code_reply("".into());
 
-    let locked = Network {
-        has_modem: true,
-        sim_lock: 2,
-        sim_retries: 3,
-    };
-    show_network(&app, Some(&locked));
+    let mut locked = two_sims();
+    (locked[0].lock, locked[0].retries) = (2, 3);
+    show_sims(&app, Some(&locked[..1]));
     capture(&app, "tr-phone-sim-pin");
-    show_network(&app, Some(&Network::default()));
+    show_sims(&app, Some(&[]));
     app.set_view(View::Messages);
     backend.set_conversations(ModelRc::default());
     capture(&app, "tr-phone-messages-empty");
-    sample(&app, true);
+    sample(&app, &two_sims()[..1], true);
 
     app.set_view(View::Conversation);
     backend.set_draft("Uzun bir mesaj ".repeat(9).into());
@@ -189,15 +209,60 @@ fn every_page_renders() {
     backend.set_draft("".into());
 
     app.set_view(View::Call);
-    show(&app, CallState::Incoming, 0);
+    show(&app, CallState::Incoming, 0, "");
     capture(&app, "tr-phone-call-incoming");
     app.global::<Theme>().set_dark(true);
-    show(&app, CallState::Active, 65);
+    show(&app, CallState::Active, 65, "");
     capture(&app, "tr-phone-call-active-dark");
     app.set_view(View::Conversation);
     capture(&app, "tr-phone-conversation-dark");
     app.global::<Theme>().set_dark(false);
 
+    two_sim_pages(&app);
+    sample(&app, &two_sims(), true);
+    app.set_view(View::Conversation);
     window.set_size(PhysicalSize::new(1280, 800));
     capture(&app, "tr-phone-conversation-wide");
+}
+
+/// One test for all of it: the platform can only be set once per thread
+fn two_sim_pages(app: &AppWindow) {
+    let backend = app.global::<Backend>();
+    let mut sims = two_sims();
+    sample(app, &sims, true);
+    assert_eq!(backend.get_call_sim(), "89901");
+    assert_eq!(backend.get_message_sim(), "89902");
+    for (view, name) in [
+        (View::Keypad, "keypad"),
+        (View::Recents, "recents"),
+        (View::Conversation, "conversation"),
+        (View::Sims, "sims"),
+    ] {
+        app.set_view(view);
+        capture(app, &format!("tr-phone-two-sims-{name}"));
+    }
+    app.set_view(View::Call);
+    show(app, CallState::Incoming, 0, "İş");
+    capture(app, "tr-phone-two-sims-call");
+
+    // A choice survives news about the cards, but not the loss of its card
+    backend.set_call_sim("89902".into());
+    (sims[0].lock, sims[0].retries) = (2, 3);
+    show_sims(app, Some(&sims));
+    assert_eq!(backend.get_call_sim(), "89902");
+    app.set_view(View::Keypad);
+    app.set_number("0555".into());
+    capture(app, "tr-phone-two-sims-pin");
+    show_sims(app, Some(&sims[..1]));
+    assert_eq!(backend.get_call_sim(), "89901");
+
+    // One modem with two slots: the other card can only be switched to
+    let mut slots = two_sims();
+    slots[0].for_messages = true;
+    slots[1].in_use = false;
+    slots[1].for_messages = false;
+    show_sims(app, Some(&slots));
+    assert_eq!(backend.get_usable_sims().row_count(), 1);
+    app.set_view(View::Sims);
+    capture(app, "tr-phone-two-slots-sims");
 }

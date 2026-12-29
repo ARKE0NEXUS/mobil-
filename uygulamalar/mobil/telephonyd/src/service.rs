@@ -6,13 +6,14 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use futures_lite::{future, StreamExt};
 use mobil_core::history::{self, CallKind, Message as TextMessage};
 use mobil_core::phone::{self, Dial};
+use mobil_core::sims::{Purpose, Sims};
 use mobil_core::telephony::{CallState, SERVICE_NAME, SERVICE_PATH};
 use mobil_core::{contacts, history::Call as LoggedCall};
 use zbus::message::Type;
 use zbus::zvariant::{DynamicType, OwnedObjectPath, Value};
 use zbus::{Connection, MatchRule, Message, MessageStream};
 
-use crate::modem::{self, Phase};
+use crate::modem::{self, Phase, Sim};
 use crate::Config;
 
 const APP_ID: &str = "io.github.arke0nexus.mobil.Phone";
@@ -29,6 +30,8 @@ enum Error {
     #[zbus(error)]
     ZBus(zbus::Error),
     NoModem(String),
+    /// The chosen SIM card is not in the phone, or its slot is not in use
+    NoSim(String),
     InvalidNumber(String),
     /// Another call is in progress
     Busy(String),
@@ -48,19 +51,42 @@ fn now() -> u64 {
         .map_or(0, |since| since.as_secs())
 }
 
-/// (state, number, name, incoming, seconds since the answer)
+/// (state, number, name, incoming, seconds since the answer, SIM when several are in use)
 #[derive(serde::Serialize, zbus::zvariant::Type)]
-struct CurrentCall(String, String, String, bool, u32);
+struct CurrentCall(String, String, String, bool, u32, String);
+
+#[derive(serde::Serialize, zbus::zvariant::Type)]
+struct SimInfo {
+    id: String,
+    name: String,
+    slot: u32,
+    operator: String,
+    /// False for a card whose slot is switched off because its modem uses the other one
+    in_use: bool,
+    /// MMModemState
+    state: i32,
+    /// Percent
+    signal: u32,
+    /// MMModemLock, 0 when usable
+    lock: u32,
+    /// Attempts left for that lock
+    retries: u32,
+    for_calls: bool,
+    for_messages: bool,
+}
 
 impl Default for CurrentCall {
     fn default() -> Self {
         let none = CallState::None.as_str().into();
-        Self(none, String::new(), String::new(), false, 0)
+        Self(none, String::new(), String::new(), false, 0, String::new())
     }
 }
 
 struct Call {
     path: OwnedObjectPath,
+    modem: OwnedObjectPath,
+    /// Id of the card
+    sim: String,
     number: String,
     incoming: bool,
     phase: Phase,
@@ -79,13 +105,16 @@ impl Call {
 
 #[derive(Default)]
 struct State {
-    modem: Option<OwnedObjectPath>,
+    modems: Vec<OwnedObjectPath>,
+    sims: Vec<Sim>,
     /// Oldest first; the first one is shown
     calls: Vec<Call>,
     /// Feedback id of the ring tone
     ring: Option<u32>,
     /// Being stored, or stored but not deleted because the modem refused
     messages: HashSet<OwnedObjectPath>,
+    /// Modem of each message whose parts are still arriving
+    partial: HashMap<OwnedObjectPath, OwnedObjectPath>,
     /// Notification id to conversation; "" stands for the call log
     notifications: HashMap<u32, String>,
 }
@@ -105,11 +134,78 @@ impl Telephony {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn modem(&self) -> Result<OwnedObjectPath> {
+    fn settings(&self) -> Sims {
+        Sims::load(&self.config.data_dir).unwrap_or_else(|error| {
+            eprintln!("SIM settings not read: {error}");
+            Sims::default()
+        })
+    }
+
+    fn change_settings(&self, change: impl FnOnce(&mut Sims) -> Result<()>) -> Result<()> {
+        // An unreadable file must not be replaced by an empty one
+        let mut settings = Sims::load(&self.config.data_dir).map_err(failed)?;
+        change(&mut settings)?;
+        settings.save(&self.config.data_dir).map_err(failed)
+    }
+
+    fn sim(&self, id: &str) -> Result<Sim> {
         self.state()
-            .modem
-            .clone()
-            .ok_or_else(|| Error::NoModem("no modem found".into()))
+            .sims
+            .iter()
+            .find(|sim| sim.id() == id)
+            .cloned()
+            .ok_or_else(|| Error::NoSim("this SIM card is not in the phone".into()))
+    }
+
+    /// The card with this id, or the user's choice for `purpose` when it is "".
+    fn choose_sim(&self, id: &str, purpose: Purpose) -> Result<Sim> {
+        if !id.is_empty() {
+            // Never another card instead: it could cost money or show the wrong number
+            return self.sim(id).and_then(|sim| {
+                if sim.in_use {
+                    Ok(sim)
+                } else {
+                    Err(Error::NoSim("this SIM card is not in use".into()))
+                }
+            });
+        }
+        let sims: Vec<Sim> = self.sims_in_use();
+        preferred(&sims, &self.settings(), purpose)
+            .cloned()
+            .ok_or_else(|| Error::NoModem("no SIM card found".into()))
+    }
+
+    fn sims_in_use(&self) -> Vec<Sim> {
+        let state = self.state();
+        state.sims.iter().filter(|s| s.in_use).cloned().collect()
+    }
+
+    /// Id of the card a modem uses now.
+    fn sim_of(&self, modem: &OwnedObjectPath) -> String {
+        self.state()
+            .sims
+            .iter()
+            .find(|sim| sim.in_use && sim.modem == *modem)
+            .map(Sim::id)
+            .unwrap_or_default()
+    }
+
+    /// Name of the card, or "" while there is nothing to tell apart.
+    fn sim_label(&self, id: &str) -> String {
+        let sims = self.sims_in_use();
+        if sims.len() < 2 {
+            return String::new();
+        }
+        sims.iter()
+            .find(|sim| sim.id() == id)
+            .map_or_else(String::new, |sim| self.settings().label(id, sim.slot))
+    }
+
+    fn with_sim(&self, text: String, id: &str) -> String {
+        match self.sim_label(id) {
+            label if label.is_empty() => text,
+            label => format!("{text} · {label}"),
+        }
     }
 
     fn say(&self, english: &'static str, turkish: &'static str) -> &'static str {
@@ -135,7 +231,7 @@ impl Telephony {
 
     /// The call to show. The name is empty when there is no call.
     fn current(&self) -> CurrentCall {
-        let (state, number, incoming, seconds) = {
+        let (state, number, incoming, seconds, sim) = {
             let state = self.state();
             let Some(call) = state.calls.first() else {
                 return CurrentCall::default();
@@ -148,10 +244,17 @@ impl Telephony {
                 Phase::Held => CallState::Held,
                 Phase::Ended => CallState::None,
             };
-            (shown, call.number.clone(), call.incoming, call.seconds())
+            (
+                shown,
+                call.number.clone(),
+                call.incoming,
+                call.seconds(),
+                call.sim.clone(),
+            )
         };
         let name = self.caller_name(&number);
-        CurrentCall(state.as_str().into(), number, name, incoming, seconds)
+        let sim = self.sim_label(&sim);
+        CurrentCall(state.as_str().into(), number, name, incoming, seconds, sim)
     }
 
     /// Tells the apps about the current call and rings when it has to.
@@ -276,44 +379,74 @@ impl Telephony {
             .map_or_else(|| phone::display(number), ToString::to_string)
     }
 
-    async fn use_modem(&self) {
-        let found = modem::find(&self.system).await;
-        {
+    /// Looks which cards are where, and remembers new ones.
+    async fn look_at_sims(&self) {
+        let sims = modem::sims(&self.system).await;
+        if self.state().sims == sims {
+            return;
+        }
+        self.state().sims.clone_from(&sims);
+        let stored = Sims::load(&self.config.data_dir).and_then(|mut settings| {
+            let mut news = false;
+            for sim in sims.iter().filter(|sim| !sim.iccid.is_empty()) {
+                news |= settings.saw(&sim.iccid, sim.slot);
+            }
+            if news {
+                settings.save(&self.config.data_dir)?;
+            }
+            Ok(())
+        });
+        if let Err(error) = stored {
+            eprintln!("SIM cards not remembered: {error}");
+        }
+    }
+
+    async fn use_modems(&self) {
+        let found = modem::list(&self.system).await;
+        let found: Vec<_> = found.into_iter().map(|modem| modem.path).collect();
+        self.look_at_sims().await;
+        let (added, lost_calls) = {
             let mut state = self.state();
-            if state.modem == found {
+            let before = std::mem::replace(&mut state.modems, found.clone());
+            if before == found {
                 return;
             }
-            state.modem.clone_from(&found);
-            state.messages.clear();
-        }
-        eprintln!("modem: {}", found.as_deref().map_or("none", |path| path));
-        let Some(modem) = found else {
-            let lost: Vec<_> = self.state().calls.iter().map(|c| c.path.clone()).collect();
-            for path in lost {
-                self.end_call(&path).await;
+            let gone = |modem: &OwnedObjectPath| !found.contains(modem);
+            state.partial.retain(|_, modem| !gone(modem));
+            if before.iter().any(gone) {
+                // Their paths may be used again; what is still stored is announced again
+                state.messages.clear();
             }
-            self.emit("NetworkChanged", &()).await;
-            return;
+            let calls = state.calls.iter().filter(|call| gone(&call.modem));
+            let lost: Vec<_> = calls.map(|call| call.path.clone()).collect();
+            let added = found.iter().filter(|modem| !before.contains(modem));
+            (added.cloned().collect::<Vec<_>>(), lost)
         };
-        if let Err(error) = modem::enable_if_off(&self.system, &modem).await {
-            eprintln!("modem not enabled: {error}");
+        eprintln!("modems: {}", found.len());
+        for path in lost_calls {
+            self.end_call(&path).await;
         }
-        self.catch_up(&modem).await;
+        for modem in added {
+            if let Err(error) = modem::enable_if_off(&self.system, &modem).await {
+                eprintln!("modem not enabled: {error}");
+            }
+            self.catch_up(&modem).await;
+        }
         self.emit("NetworkChanged", &()).await;
     }
 
     /// Calls and messages that arrived before this service or the modem was ready.
     async fn catch_up(&self, modem: &OwnedObjectPath) {
         for path in modem::calls(&self.system, modem).await.unwrap_or_default() {
-            self.update_call(&path).await;
+            self.update_call(modem, &path).await;
         }
         let waiting = modem::messages(&self.system, modem).await;
         for path in waiting.unwrap_or_default() {
-            self.take_message(&path).await;
+            self.take_message(modem, &path).await;
         }
     }
 
-    async fn update_call(&self, path: &OwnedObjectPath) {
+    async fn update_call(&self, modem: &OwnedObjectPath, path: &OwnedObjectPath) {
         let Ok(facts) = modem::call_facts(&self.system, path).await else {
             self.end_call(path).await;
             return;
@@ -322,12 +455,15 @@ impl Telephony {
             self.end_call(path).await;
             return;
         }
+        let sim = self.sim_of(modem);
         let is_new = {
             let mut state = self.state();
             let position = state.calls.iter().position(|call| call.path == *path);
             let index = position.unwrap_or_else(|| {
                 state.calls.push(Call {
                     path: path.clone(),
+                    modem: modem.clone(),
+                    sim,
                     number: facts.number.clone(),
                     incoming: facts.incoming,
                     phase: facts.phase,
@@ -354,12 +490,12 @@ impl Telephony {
     }
 
     async fn end_call(&self, path: &OwnedObjectPath) {
-        let (call, modem) = {
+        let call = {
             let mut state = self.state();
             let Some(index) = state.calls.iter().position(|call| call.path == *path) else {
                 return;
             };
-            (state.calls.remove(index), state.modem.clone())
+            state.calls.remove(index)
         };
         let kind = match (call.incoming, call.answered.is_some() || call.declined) {
             (false, _) => CallKind::Outgoing,
@@ -371,70 +507,72 @@ impl Telephony {
             kind,
             number: call.number.clone(),
             seconds: call.seconds(),
+            sim: call.sim.clone(),
         };
         if let Err(error) = history::add_call(&self.config.data_dir, &record) {
             eprintln!("call not logged: {error}");
         }
         self.publish_call().await;
         self.emit("HistoryChanged", &()).await;
-        if let Some(modem) = modem {
-            modem::delete_call(&self.system, &modem, path).await;
-        }
+        modem::delete_call(&self.system, &call.modem, path).await;
         if kind == CallKind::Missed {
-            let name = self.caller_name(&call.number);
+            let name = self.with_sim(self.caller_name(&call.number), &call.sim);
             self.notify(self.say("Missed call", "Cevapsız arama"), &name, "")
                 .await;
         }
     }
 
-    async fn take_message(&self, path: &OwnedObjectPath) {
+    async fn take_message(&self, modem: &OwnedObjectPath, path: &OwnedObjectPath) {
         // Two signals can announce the same message
         if !self.state().messages.insert(path.clone()) {
             return;
         }
-        if self.store_message(path).await {
+        if self.store_message(modem, path).await {
             // The modem may use the path again
             self.state().messages.remove(path);
         }
     }
 
     /// False when a stored message could not be deleted from the modem.
-    async fn store_message(&self, path: &OwnedObjectPath) -> bool {
+    async fn store_message(&self, modem: &OwnedObjectPath, path: &OwnedObjectPath) -> bool {
         let (number, text) = match modem::received_message(&self.system, path).await {
             Ok(Some(message)) => message,
             // Parts are still missing, or it is one of our own
-            Ok(None) => return true,
+            Ok(None) => {
+                let mut state = self.state();
+                state.partial.insert(path.clone(), modem.clone());
+                return true;
+            }
             Err(error) => {
                 eprintln!("message not read: {error}");
                 return true;
             }
         };
+        self.state().partial.remove(path);
+        let sim = self.sim_of(modem);
         let message = TextMessage {
             time: now(),
             outgoing: false,
             read: false,
             number,
             text,
+            sim,
         };
         // Deleted from the modem only once it is safely on disk
         if let Err(error) = history::add_message(&self.config.data_dir, &message) {
             eprintln!("message not stored, stays on the modem: {error}");
             return true;
         }
-        let modem = self.state().modem.clone();
-        let mut deleted = true;
-        if let Some(modem) = modem {
-            if let Err(error) = modem::delete_message(&self.system, &modem, path).await {
-                eprintln!("message stays on the modem: {error}");
-                deleted = false;
-            }
+        let removed = modem::delete_message(&self.system, modem, path).await;
+        if let Err(error) = &removed {
+            eprintln!("message stays on the modem: {error}");
         }
         self.emit("HistoryChanged", &()).await;
-        let title = self.caller_name(&message.number);
+        let title = self.with_sim(self.caller_name(&message.number), &message.sim);
         self.notify(&title, &message.text, &phone::key(&message.number))
             .await;
         self.feedback("message-new-sms", -1).await;
-        deleted
+        removed.is_ok()
     }
 
     /// The values always come from ModemManager itself, never from the signal.
@@ -446,14 +584,12 @@ impl Telephony {
             return;
         };
         let body = message.body();
-        let object = || {
-            body.deserialize::<OwnedObjectPath>()
-                .or_else(|_| body.deserialize::<(OwnedObjectPath, bool)>().map(|b| b.0))
-        };
+        let object = || body.deserialize::<OwnedObjectPath>();
+        let path: OwnedObjectPath = path.clone().into();
         match (interface.as_str(), member.as_str()) {
             (modem::VOICE, "CallAdded") => {
                 if let Ok(call) = object() {
-                    self.update_call(&call).await;
+                    self.update_call(&path, &call).await;
                 }
             }
             (modem::VOICE, "CallDeleted") => {
@@ -461,10 +597,21 @@ impl Telephony {
                     self.end_call(&call).await;
                 }
             }
-            (modem::CALL, "StateChanged") => self.update_call(&path.clone().into()).await,
+            (modem::CALL, "StateChanged") => {
+                // A call that is not listed yet is announced by CallAdded
+                let owner = {
+                    let state = self.state();
+                    let mut calls = state.calls.iter();
+                    calls.find(|c| c.path == path).map(|c| c.modem.clone())
+                };
+                if let Some(modem) = owner {
+                    self.update_call(&modem, &path).await;
+                }
+            }
             (modem::MESSAGING, "Added") => {
-                if let Ok(message) = object() {
-                    self.take_message(&message).await;
+                // The flag is false for messages created on this phone
+                if let Ok((message, true)) = body.deserialize::<(OwnedObjectPath, bool)>() {
+                    self.take_message(&path, &message).await;
                 }
             }
             ("org.freedesktop.DBus.Properties", "PropertiesChanged") => {
@@ -473,15 +620,24 @@ impl Telephony {
                     .map(|(interface, _, _)| interface)
                     .unwrap_or_default();
                 match changed.as_str() {
-                    modem::SMS => self.take_message(&path.clone().into()).await,
-                    modem::MODEM | modem::MODEM_3GPP => self.emit("NetworkChanged", &()).await,
+                    modem::SMS => {
+                        let owner = self.state().partial.get(&path).cloned();
+                        if let Some(modem) = owner {
+                            self.take_message(&modem, &path).await;
+                        }
+                    }
+                    modem::MODEM | modem::MODEM_3GPP => {
+                        self.look_at_sims().await;
+                        self.emit("NetworkChanged", &()).await;
+                    }
                     _ => {}
                 }
             }
             ("org.freedesktop.DBus.ObjectManager", _) => {
-                self.use_modem().await;
+                self.use_modems().await;
                 // The SIM was unlocked: calls and messages exist from now on
-                if let Ok(modem) = self.modem() {
+                let modems = self.state().modems.clone();
+                for modem in modems {
                     self.catch_up(&modem).await;
                 }
             }
@@ -502,50 +658,82 @@ impl Telephony {
     }
 }
 
+/// The user's choice if it is in use, else the first card that is ready.
+fn preferred<'a>(in_use: &'a [Sim], settings: &Sims, purpose: Purpose) -> Option<&'a Sim> {
+    let choice = settings.preferred(purpose);
+    in_use
+        .iter()
+        .find(|sim| !choice.is_empty() && sim.iccid == choice)
+        .or_else(|| in_use.iter().find(|sim| sim.network.lock == 0))
+        .or_else(|| in_use.first())
+}
+
+impl Telephony {
+    async fn call(&self, modem: &OwnedObjectPath, number: &str) -> Result<()> {
+        let path = modem::create_call(&self.system, modem, number)
+            .await
+            .map_err(failed)?;
+        self.update_call(modem, &path).await;
+        if let Err(error) = modem::control_call(&self.system, &path, "Start").await {
+            self.end_call(&path).await;
+            return Err(failed(error));
+        }
+        Ok(())
+    }
+
+    /// Any modem will do: the one with the best service first, then the others.
+    async fn call_emergency(&self, number: &str) -> Result<()> {
+        eprintln!("emergency call requested");
+        let mut modems = modem::list(&self.system).await;
+        modems.sort_by_key(|modem| (!modem.voice, std::cmp::Reverse(modem.state)));
+        let busy: HashSet<_> = {
+            let state = self.state();
+            state.calls.iter().map(|call| call.modem.clone()).collect()
+        };
+        for modem in &busy {
+            if let Err(error) = modem::hang_up_all(&self.system, modem).await {
+                eprintln!("other calls not ended: {error}");
+            }
+        }
+        let mut outcome = Err(Error::NoModem("no modem found".into()));
+        for modem in modems {
+            modem::force_on(&self.system, &modem.path).await;
+            outcome = self.call(&modem.path, number).await;
+            match &outcome {
+                Ok(()) => break,
+                Err(error) => eprintln!("emergency call failed on one modem: {error}"),
+            }
+        }
+        outcome
+    }
+
+    async fn dial(&self, number: &str, sim: &str) -> Result<()> {
+        match phone::dial_target(number) {
+            Some(Dial::Emergency(number)) => self.call_emergency(&number).await,
+            Some(Dial::Call(number)) => {
+                if !self.state().calls.is_empty() {
+                    return Err(Error::Busy("another call is in progress".into()));
+                }
+                let sim = self.choose_sim(sim, Purpose::Calls)?;
+                self.call(&sim.modem, &number).await
+            }
+            Some(Dial::Ussd(_)) | None => Err(Error::InvalidNumber("not a number to call".into())),
+        }
+    }
+}
+
 struct Interface(Arc<Telephony>);
 
 #[zbus::interface(name = "io.github.arke0nexus.mobil.Telephony")]
 impl Interface {
-    /// Calls a number. Emergency numbers end other calls and switch the radio on.
+    /// Calls a number with the preferred SIM. Emergency numbers end other calls,
+    /// switch the radio on and use whichever modem works.
     async fn dial(&self, number: String) -> Result<()> {
-        let phone = &self.0;
-        let target = phone::dial_target(&number);
-        if matches!(target, Some(Dial::Emergency(_))) {
-            eprintln!("emergency call requested");
-            if phone.modem().is_err() {
-                phone.use_modem().await;
-            }
-        }
-        let modem = phone.modem()?;
-        let number = match target {
-            Some(Dial::Emergency(number)) => {
-                modem::force_on(&phone.system, &modem).await;
-                if !phone.state().calls.is_empty() {
-                    if let Err(error) = modem::hang_up_all(&phone.system, &modem).await {
-                        eprintln!("other calls not ended: {error}");
-                    }
-                }
-                number
-            }
-            Some(Dial::Call(number)) => {
-                if !phone.state().calls.is_empty() {
-                    return Err(Error::Busy("another call is in progress".into()));
-                }
-                number
-            }
-            Some(Dial::Ussd(_)) | None => {
-                return Err(Error::InvalidNumber("not a number to call".into()))
-            }
-        };
-        let path = modem::create_call(&phone.system, &modem, &number)
-            .await
-            .map_err(failed)?;
-        phone.update_call(&path).await;
-        if let Err(error) = modem::control_call(&phone.system, &path, "Start").await {
-            phone.end_call(&path).await;
-            return Err(failed(error));
-        }
-        Ok(())
+        self.0.dial(&number, "").await
+    }
+
+    async fn dial_from(&self, number: String, sim: String) -> Result<()> {
+        self.0.dial(&number, &sim).await
     }
 
     async fn answer(&self) -> Result<()> {
@@ -594,14 +782,14 @@ impl Interface {
             .map_err(failed)
     }
 
-    #[zbus(out_args("state", "number", "name", "incoming", "seconds"))]
-    fn current_call(&self) -> (String, String, String, bool, u32) {
-        let CurrentCall(state, number, name, incoming, seconds) = self.0.current();
-        (state, number, name, incoming, seconds)
+    #[zbus(out_args("state", "number", "name", "incoming", "seconds", "sim"))]
+    fn current_call(&self) -> (String, String, String, bool, u32, String) {
+        let CurrentCall(state, number, name, incoming, seconds, sim) = self.0.current();
+        (state, number, name, incoming, seconds, sim)
     }
 
-    /// Returns once the network has accepted the message.
-    async fn send_message(&self, number: String, text: String) -> Result<()> {
+    /// Returns once the network has accepted the message. `sim` may be "".
+    async fn send_message(&self, number: String, text: String, sim: String) -> Result<()> {
         let phone = &self.0;
         let number = match phone::dial_target(&number) {
             Some(Dial::Call(number) | Dial::Emergency(number)) => number,
@@ -610,8 +798,8 @@ impl Interface {
         if text.is_empty() || text.chars().count() > MAX_TEXT {
             return Err(Error::Failed("text is empty or too long".into()));
         }
-        let modem = phone.modem()?;
-        modem::send_message(&phone.system, &modem, &number, &text)
+        let sim = phone.choose_sim(&sim, Purpose::Messages)?;
+        modem::send_message(&phone.system, &sim.modem, &number, &text)
             .await
             .map_err(failed)?;
         let message = TextMessage {
@@ -620,6 +808,7 @@ impl Interface {
             read: true,
             number,
             text,
+            sim: sim.id(),
         };
         // The message is out: an error here must not make anyone send it twice
         if let Err(error) = history::add_message(&phone.config.data_dir, &message) {
@@ -644,37 +833,101 @@ impl Interface {
     }
 
     /// Runs a network code such as `*123#` and returns the operator's answer.
-    async fn run_code(&self, code: String) -> Result<String> {
+    async fn run_code(&self, code: String, sim: String) -> Result<String> {
         let Some(Dial::Ussd(code)) = phone::dial_target(&code) else {
             return Err(Error::InvalidNumber("not a network code".into()));
         };
-        let modem = self.0.modem()?;
-        modem::ussd(&self.0.system, &modem, &code)
+        let sim = self.0.choose_sim(&sim, Purpose::Calls)?;
+        modem::ussd(&self.0.system, &sim.modem, &code)
             .await
             .map_err(failed)
     }
 
-    /// (modem state, operator, signal percent, SIM lock, attempts left)
-    async fn network(&self) -> (i32, String, u32, u32, u32) {
-        let facts = match self.0.modem() {
-            Ok(modem) => modem::network(&self.0.system, &modem).await.ok(),
-            Err(_) => None,
-        };
-        facts.map_or((-1, String::new(), 0, 0, 0), |n| {
-            (n.state, n.operator, n.signal, n.lock, n.retries)
-        })
+    /// Every card in the phone, by slot.
+    async fn sims(&self) -> Vec<SimInfo> {
+        self.0.look_at_sims().await;
+        let settings = self.0.settings();
+        let in_use = self.0.sims_in_use();
+        let chosen = |purpose| preferred(&in_use, &settings, purpose).map(Sim::id);
+        let (calls, messages) = (chosen(Purpose::Calls), chosen(Purpose::Messages));
+        let sims = self.0.state().sims.clone();
+        sims.into_iter()
+            .map(|sim| {
+                let id = sim.id();
+                SimInfo {
+                    name: settings.label(&id, sim.slot),
+                    slot: sim.slot,
+                    operator: sim.network.operator,
+                    in_use: sim.in_use,
+                    state: sim.network.state,
+                    signal: sim.network.signal,
+                    lock: sim.network.lock,
+                    retries: sim.network.retries,
+                    for_calls: calls.as_ref() == Some(&id),
+                    for_messages: messages.as_ref() == Some(&id),
+                    id,
+                }
+            })
+            .collect()
     }
 
-    async fn unlock_sim(&self, pin: String) -> Result<()> {
+    /// An empty name brings the automatic one back.
+    async fn set_sim_name(&self, sim: String, name: String) -> Result<()> {
+        self.0.sim(&sim)?;
+        self.0.change_settings(|settings| {
+            if settings.rename(&sim, &name) {
+                Ok(())
+            } else {
+                Err(Error::NoSim("this SIM card has no number".into()))
+            }
+        })?;
+        self.0.emit("NetworkChanged", &()).await;
+        self.0.emit("HistoryChanged", &()).await;
+        Ok(())
+    }
+
+    /// `purpose`: "calls" or "messages"
+    async fn set_default_sim(&self, purpose: String, sim: String) -> Result<()> {
+        let purpose =
+            Purpose::parse(&purpose).ok_or_else(|| Error::Failed("unknown purpose".into()))?;
+        self.0.sim(&sim)?;
+        self.0.change_settings(|settings| {
+            settings.set_preferred(purpose, &sim);
+            Ok(())
+        })?;
+        self.0.emit("NetworkChanged", &()).await;
+        Ok(())
+    }
+
+    /// Makes a modem with two slots use this card instead of the other one. The
+    /// modem restarts, so there is no network for a while.
+    async fn use_sim(&self, sim: String) -> Result<()> {
+        let sim = self.0.sim(&sim)?;
+        if sim.in_use {
+            return Ok(());
+        }
+        if !self.0.state().calls.is_empty() {
+            return Err(Error::Busy("a call is in progress".into()));
+        }
+        modem::use_slot(&self.0.system, &sim.modem, sim.modem_slot)
+            .await
+            .map_err(failed)
+    }
+
+    async fn unlock_sim(&self, pin: String, sim: String) -> Result<()> {
         if !(4..=8).contains(&pin.len()) || !pin.bytes().all(|b| b.is_ascii_digit()) {
             // Not sent: every wrong PIN brings the SIM closer to its PUK lock
             return Err(Error::InvalidNumber("a SIM PIN has 4 to 8 digits".into()));
         }
-        let modem = self.0.modem()?;
-        modem::unlock_sim(&self.0.system, &modem, &pin)
+        // The PIN of one card must never cost an attempt on the other
+        let sim = self.0.sim(&sim)?;
+        if !sim.in_use {
+            return Err(Error::NoSim("this SIM card is not in use".into()));
+        }
+        modem::unlock_sim(&self.0.system, &sim.modem, &pin)
             .await
             .map_err(failed)?;
-        if let Err(error) = modem::enable_if_off(&self.0.system, &modem).await {
+        if let Err(error) = modem::enable_if_off(&self.0.system, &sim.modem).await {
             eprintln!("modem not enabled after the SIM PIN: {error}");
         }
         Ok(())
@@ -731,7 +984,7 @@ pub fn run(config: Config, address: Option<&str>) -> zbus::Result<()> {
         // ModemManager can take long to start; the lock screen must reach us meanwhile
         session.request_name(SERVICE_NAME).await?;
         let first_look = async {
-            telephony.use_modem().await;
+            telephony.use_modems().await;
             future::pending::<zbus::Result<()>>().await
         };
 
@@ -744,7 +997,7 @@ pub fn run(config: Config, address: Option<&str>) -> zbus::Result<()> {
         let owner_loop = async {
             while let Some(message) = owner_changes.next().await {
                 message?;
-                telephony.use_modem().await;
+                telephony.use_modems().await;
             }
             zbus::Result::Ok(())
         };

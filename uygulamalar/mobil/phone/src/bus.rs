@@ -8,27 +8,41 @@ pub struct Call {
     pub number: String,
     pub name: String,
     pub seconds: u32,
+    /// Name of the card, when several are in use
+    pub sim: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Network {
-    pub has_modem: bool,
+#[cfg_attr(unix, derive(serde::Deserialize, zbus::zvariant::Type))]
+pub struct Sim {
+    pub id: String,
+    pub name: String,
+    pub slot: u32,
+    pub operator: String,
+    /// False for a card in a slot that its modem does not use now
+    pub in_use: bool,
+    /// MMModemState
+    pub state: i32,
+    pub signal: u32,
     /// MMModemLock, 0 when the SIM is usable
-    pub sim_lock: u32,
-    pub sim_retries: u32,
+    pub lock: u32,
+    pub retries: u32,
+    pub for_calls: bool,
+    pub for_messages: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
     Call(Call),
     History,
-    Network,
+    Sims,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ServiceError {
     Unavailable,
     NoModem,
+    NoSim,
     InvalidNumber,
     Busy,
     NoCall,
@@ -43,6 +57,7 @@ fn classify(name: &str, message: &str) -> ServiceError {
         .and_then(|rest| rest.strip_prefix(".Error."));
     match own.or_else(|| name.rsplit('.').next()) {
         Some("NoModem") => ServiceError::NoModem,
+        Some("NoSim") => ServiceError::NoSim,
         Some("InvalidNumber") => ServiceError::InvalidNumber,
         Some("Busy") => ServiceError::Busy,
         Some("NoCall") => ServiceError::NoCall,
@@ -53,7 +68,7 @@ fn classify(name: &str, message: &str) -> ServiceError {
 
 #[cfg(unix)]
 mod platform {
-    use super::{classify, Call, CallState, Event, Network, ServiceError};
+    use super::{classify, Call, CallState, Event, ServiceError, Sim};
     use mobil_core::telephony::{SERVICE_NAME, SERVICE_PATH};
     use zbus::blocking::{Connection, MessageIterator};
     use zbus::message::Type;
@@ -89,13 +104,15 @@ mod platform {
     }
 
     fn read_call(message: &zbus::Message) -> zbus::Result<Call> {
-        let (state, number, name, _incoming, seconds): (String, String, String, bool, u32) =
-            message.body().deserialize()?;
+        let body = message.body();
+        let (state, number, name, _incoming, seconds, sim) =
+            body.deserialize::<(String, String, String, bool, u32, String)>()?;
         Ok(Call {
             state: CallState::parse(&state),
             number,
             name,
             seconds,
+            sim,
         })
     }
 
@@ -103,19 +120,12 @@ mod platform {
         read_call(&call("CurrentCall", &())?).map_err(explain)
     }
 
-    pub fn network() -> Result<Network, ServiceError> {
-        let reply = call("Network", &())?;
-        let (state, _operator, _signal, sim_lock, sim_retries): (i32, String, u32, u32, u32) =
-            reply.body().deserialize().map_err(explain)?;
-        Ok(Network {
-            has_modem: state >= 0,
-            sim_lock,
-            sim_retries,
-        })
+    pub fn sims() -> Result<Vec<Sim>, ServiceError> {
+        call("Sims", &())?.body().deserialize().map_err(explain)
     }
 
-    pub fn run_code(code: &str) -> Result<String, ServiceError> {
-        call("RunCode", &(code,))?
+    pub fn run_code(code: &str, sim: &str) -> Result<String, ServiceError> {
+        call("RunCode", &(code, sim))?
             .body()
             .deserialize()
             .map_err(explain)
@@ -136,7 +146,7 @@ mod platform {
                 match header.member().map(|member| member.as_str()) {
                     Some("CallChanged") => handle(Event::Call(read_call(&message)?)),
                     Some("HistoryChanged") => handle(Event::History),
-                    Some("NetworkChanged") => handle(Event::Network),
+                    Some("NetworkChanged") => handle(Event::Sims),
                     _ => {}
                 }
             }
@@ -148,7 +158,7 @@ mod platform {
 
 #[cfg(not(unix))]
 mod platform {
-    use super::{Call, Event, Network, ServiceError};
+    use super::{Call, Event, ServiceError, Sim};
 
     pub fn call<B>(_method: &str, _body: &B) -> Result<(), ServiceError> {
         Err(ServiceError::Unavailable)
@@ -156,10 +166,10 @@ mod platform {
     pub fn current_call() -> Result<Call, ServiceError> {
         Err(ServiceError::Unavailable)
     }
-    pub fn network() -> Result<Network, ServiceError> {
+    pub fn sims() -> Result<Vec<Sim>, ServiceError> {
         Err(ServiceError::Unavailable)
     }
-    pub fn run_code(_code: &str) -> Result<String, ServiceError> {
+    pub fn run_code(_code: &str, _sim: &str) -> Result<String, ServiceError> {
         Err(ServiceError::Unavailable)
     }
     pub fn listen(_handle: impl FnMut(Event)) -> Result<(), ServiceError> {
@@ -167,7 +177,7 @@ mod platform {
     }
 }
 
-pub use platform::{call, current_call, listen, network, run_code};
+pub use platform::{call, current_call, listen, run_code, sims};
 
 #[cfg(test)]
 mod tests {
@@ -177,6 +187,7 @@ mod tests {
     fn service_errors_are_told_apart() {
         let own = |name: &str| format!("{}.Error.{name}", mobil_core::telephony::SERVICE_NAME);
         assert_eq!(classify(&own("NoModem"), ""), ServiceError::NoModem);
+        assert_eq!(classify(&own("NoSim"), ""), ServiceError::NoSim);
         assert_eq!(classify(&own("Busy"), ""), ServiceError::Busy);
         assert_eq!(
             classify("org.freedesktop.DBus.Error.ServiceUnknown", ""),
