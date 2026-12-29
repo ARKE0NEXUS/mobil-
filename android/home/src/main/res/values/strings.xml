@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Home Screen</string>
+    <string name="search_apps">Search apps</string>
+    <string name="clear">Clear</string>
+    <string name="nothing_found">No app with this name</string>
+    <string name="no_apps">No apps installed</string>
+    <string name="page_of">Page %1$d of %2$d</string>
+    <string name="options">Options</string>
+    <string name="app_details">App details</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="could_not_open">The app could not be opened</string>
+</resources>

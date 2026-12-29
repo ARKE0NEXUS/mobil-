@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sistem Merkezi</string>
+    <string name="product">Mobil İşletim Sistemi</string>
+    <string name="trial">Deneme sürümü %1$s, Android %2$s üzerinde</string>
+    <string name="back">Geri</string>
+    <string name="unknown">Bilinmiyor</string>
+    <string name="is_protected">Telefonunuz korunuyor</string>
+    <string name="needs_attention">Korumaya bakmanız gerekiyor</string>
+    <string name="all_good">Ekran kilidi açık, güvenlik güncellemesi yeni, USB hata ayıklama kapalı.</string>
+    <string name="no_screen_lock">Ekran kilidi yok. Telefonu eline alan herkes kullanabilir.</string>
+    <string name="old_patch">Son güvenlik güncellemesi %1$s tarihli. Yeni güncelleme var mı bakın.</string>
+    <string name="usb_debugging">USB hata ayıklama açık. Kabloyla bağlanan bir bilgisayar telefonu yönetebilir.</string>
+    <string name="security">Güvenlik</string>
+    <string name="security_hint">Ekran kilidi ve koruma</string>
+    <string name="updates">Güncellemeler</string>
+    <string name="patch_of">Güvenlik güncellemesi: %1$s</string>
+    <string name="home_screen">Ana ekran</string>
+    <string name="home_screen_hint">Ana ekran tuşuyla hangi uygulamanın açılacağını seçin</string>
+    <string name="display">Ekran ve karanlık tema</string>
+    <string name="about">Telefon hakkında</string>
+    <string name="all_settings">Bütün ayarlar</string>
+    <string name="device_name">Cihaz adı</string>
+    <string name="model">Model</string>
+    <string name="storage">Depolama</string>
+    <string name="used_of">%1$s / %2$s dolu</string>
+    <string name="android_version">Android sürümü</string>
+    <string name="security_update">Güvenlik güncellemesi</string>
+    <string name="build">Derleme</string>
+    <string name="kernel">Çekirdek</string>
+    <string name="could_not_open">Bu sayfa açılamadı</string>
+</resources>

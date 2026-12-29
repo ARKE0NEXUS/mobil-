@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">System Center</string>
+    <string name="product">Mobile OS</string>
+    <string name="trial">Trial version %1$s on Android %2$s</string>
+    <string name="back">Back</string>
+    <string name="unknown">Unknown</string>
+    <string name="is_protected">Your phone is protected</string>
+    <string name="needs_attention">Protection needs attention</string>
+    <string name="all_good">Screen lock on, security fixes recent, USB debugging off.</string>
+    <string name="no_screen_lock">There is no screen lock. Anyone who holds this phone can use it.</string>
+    <string name="old_patch">The last security fixes are of %1$s. Look for an update.</string>
+    <string name="usb_debugging">USB debugging is on. A computer on the cable can control this phone.</string>
+    <string name="security">Security</string>
+    <string name="security_hint">Screen lock and protection</string>
+    <string name="updates">Updates</string>
+    <string name="patch_of">Security fixes of %1$s</string>
+    <string name="home_screen">Home screen</string>
+    <string name="home_screen_hint">Choose which app opens with the home key</string>
+    <string name="display">Display and dark theme</string>
+    <string name="about">About this phone</string>
+    <string name="all_settings">All settings</string>
+    <string name="device_name">Device name</string>
+    <string name="model">Model</string>
+    <string name="storage">Storage</string>
+    <string name="used_of">%1$s of %2$s used</string>
+    <string name="android_version">Android version</string>
+    <string name="security_update">Security update</string>
+    <string name="build">Build</string>
+    <string name="kernel">Kernel</string>
+    <string name="could_not_open">This page could not be opened</string>
+</resources>

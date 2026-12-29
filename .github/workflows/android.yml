@@ -1,0 +1,98 @@
+name: Android
+
+# Android denemesi (android/): ana ekran ve Sistem Merkezi normal Android uygulaması olarak.
+# Testler, ekran resimleri, denemelik APK'lar ve gerçek Android öykünücüsünde açılış.
+on:
+  push:
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GRADLE: 8.14.3
+  GRADLE_SHA256: bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531
+
+jobs:
+  derle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.m2/repository
+          key: android-${{ hashFiles('android/**/*.kts', 'android/gradle.properties') }}
+      - name: Gradle (özeti doğrulanmış)
+        run: |
+          curl -fsSL -o /tmp/gradle.zip "https://services.gradle.org/distributions/gradle-$GRADLE-bin.zip"
+          echo "$GRADLE_SHA256  /tmp/gradle.zip" | sha256sum -c
+          unzip -q /tmp/gradle.zip -d "$HOME"
+          echo "$HOME/gradle-$GRADLE/bin" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - name: Derle, denetle ve test et
+        run: gradle --no-daemon --continue assembleDebug testDebugUnitTest lintDebug
+      - name: Hata ayrıntıları
+        if: failure()
+        run: |
+          grep -rhoE '<failure message="[^"]{0,600}' --include='TEST-*.xml' . | head -20 || true
+          cat ./*/build/reports/lint-results-debug.txt 2>/dev/null | head -60 || true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: denemelik-apk
+          path: android/*/build/outputs/apk/debug/*.apk
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: android-ekranlari
+          path: android/build/screens/
+          retention-days: 14
+
+  ac:
+    name: Android öykünücüsünde aç
+    needs: derle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: denemelik-apk
+          path: android
+      - name: Öykünücüyü kur ve başlat
+        run: |
+          sudo chmod 666 /dev/kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image="system-images;android-35;google_apis;x86_64"
+          yes | "$tools/sdkmanager" "$image" emulator platform-tools > /dev/null || true
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo no | "$tools/avdmanager" create avd -n phone -k "$image" -d pixel_5
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -change-locale tr-TR > /tmp/emulator.log 2>&1 &
+          timeout 420 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
+            'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+      - name: Kur ve kullan
+        run: ./emulator-test.sh ekranlar
+      - name: Öykünücü günlüğü
+        if: failure()
+        run: tail -40 /tmp/emulator.log
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: oykunucu-ekranlari
+          path: android/ekranlar/
+          retention-days: 14
