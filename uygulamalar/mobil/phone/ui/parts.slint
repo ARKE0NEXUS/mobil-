@@ -1,0 +1,280 @@
+import { Theme } from "../../kit/theme.slint";
+import { Card, Field, Icon, PillButton } from "../../kit/components.slint";
+import { Backend, Notice } from "backend.slint";
+
+export component Avatar inherits Rectangle {
+    in property <string> initial;
+    in property <length> size: 44px;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: Theme.accent.with-alpha(0.14);
+    if root.initial != "": Text {
+        text: root.initial;
+        color: Theme.accent;
+        font-size: root.size * 0.42;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.initial == "": Icon {
+        source: @image-url("icons/person.svg");
+        width: root.size * 0.55;
+        height: self.width;
+    }
+}
+
+// List line with an avatar or icon, two texts and room for buttons at the end
+export component ListRow inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <color> subtitle-tint: Theme.muted;
+    in property <bool> strong;
+    callback clicked();
+
+    min-height: 68px;
+    background: touch.pressed ? Theme.pressed : transparent;
+    accessible-role: list-item;
+    accessible-label: root.title;
+    accessible-description: root.subtitle;
+    accessible-action-default => { root.clicked(); }
+    touch := TouchArea { clicked => { root.clicked(); } }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 10px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text {
+                text: root.title;
+                color: Theme.text;
+                font-size: 16px;
+                font-weight: root.strong ? 700 : 600;
+                overflow: elide;
+            }
+            if root.subtitle != "": Text {
+                text: root.subtitle;
+                color: root.subtitle-tint;
+                font-size: 14px;
+                font-weight: root.strong ? 600 : 400;
+                overflow: elide;
+            }
+        }
+        @children
+    }
+}
+
+export component Empty inherits VerticalLayout {
+    in property <image> icon;
+    in property <string> text;
+    padding-top: 72px;
+    spacing: 14px;
+    alignment: start;
+    HorizontalLayout {
+        alignment: center;
+        Icon { source: root.icon; tint: Theme.muted; width: 40px; height: 40px; }
+    }
+    Text {
+        text: root.text;
+        color: Theme.muted;
+        font-size: 16px;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+}
+
+// Error of the last action, and what keeps the phone from working at all
+export component StatusBar inherits VerticalLayout {
+    property <string> problem: Backend.notice == Notice.no-network ? @tr("No SIM card or mobile network.")
+        : Backend.notice == Notice.busy ? @tr("Another call is in progress.")
+        : Backend.notice == Notice.invalid-number ? @tr("This is not a valid number.")
+        : Backend.notice == Notice.call-failed ? @tr("The call could not be made.")
+        : Backend.notice == Notice.message-failed ? @tr("The message was not sent. Your text is still here.")
+        : Backend.notice == Notice.code-failed ? @tr("The operator did not answer this code.")
+        : Backend.notice == Notice.sim-pin-wrong ? @tr("The SIM PIN is wrong.")
+        : Backend.notice == Notice.save-failed ? @tr("Could not save.")
+        : Backend.notice == Notice.unavailable ? @tr("The phone service is not running.")
+        : Backend.service-ready && !Backend.has-modem ? @tr("No SIM card or mobile network.")
+        : "";
+    spacing: 10px;
+    if root.problem != "": Rectangle {
+        background: Theme.danger.with-alpha(0.12);
+        border-radius: 14px;
+        VerticalLayout {
+            padding: 12px;
+            Text {
+                text: root.problem;
+                color: Theme.danger;
+                font-size: 15px;
+                font-weight: 600;
+                wrap: word-wrap;
+                accessible-role: text;
+            }
+        }
+    }
+    if Backend.sim-lock == 2: Card {
+        VerticalLayout {
+            padding: 14px;
+            spacing: 12px;
+            sim-pin := Field {
+                label: @tr("SIM PIN, {} attempts left", Backend.sim-retries);
+                input-type: InputType.password;
+            }
+            PillButton {
+                text: @tr("Unlock SIM");
+                enabled: !Backend.busy && sim-pin.text != "";
+                clicked => { Backend.unlock-sim(sim-pin.text); sim-pin.text = ""; }
+            }
+        }
+    }
+    if Backend.sim-lock > 2: Text {
+        text: @tr("The SIM card is locked. Contact your operator for the PUK code.");
+        color: Theme.danger;
+        font-size: 15px;
+        wrap: word-wrap;
+    }
+}
+
+component Tab inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> selected;
+    callback clicked();
+    horizontal-stretch: 1;
+    accessible-role: tab;
+    accessible-label: root.label;
+    accessible-item-selected: root.selected;
+    accessible-action-default => { root.clicked(); }
+    VerticalLayout {
+        alignment: center;
+        spacing: 3px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 60px;
+                height: 32px;
+                border-radius: 16px;
+                background: root.selected ? Theme.accent.with-alpha(0.16) : transparent;
+                Icon { source: root.icon; tint: root.selected ? Theme.accent : Theme.muted; }
+            }
+        }
+        Text {
+            text: root.label;
+            color: root.selected ? Theme.accent : Theme.muted;
+            font-size: 13px;
+            font-weight: 600;
+            horizontal-alignment: center;
+        }
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+export component TabBar inherits Rectangle {
+    in property <int> current;
+    callback selected(index: int);
+    height: 72px;
+    background: Theme.surface;
+    HorizontalLayout {
+        x: (parent.width - self.width) / 2;
+        width: min(parent.width, 640px);
+        Tab {
+            icon: @image-url("icons/keypad.svg");
+            label: @tr("Keypad");
+            selected: root.current == 0;
+            clicked => { root.selected(0); }
+        }
+        Tab {
+            icon: @image-url("icons/recents.svg");
+            label: @tr("Recents");
+            selected: root.current == 1;
+            clicked => { root.selected(1); }
+        }
+        Tab {
+            icon: @image-url("icons/person.svg");
+            label: @tr("Contacts");
+            selected: root.current == 2;
+            clicked => { root.selected(2); }
+        }
+    }
+    Rectangle { y: 0; height: 1px; background: Theme.border; }
+}
+
+component Key inherits Rectangle {
+    in property <string> digit;
+    in property <string> letters;
+    in property <string> held;
+    callback entered(text: string);
+    property <bool> long;
+    horizontal-stretch: 1;
+    vertical-stretch: 1;
+    min-height: 48px;
+    max-height: 76px;
+    border-radius: 20px;
+    background: touch.pressed ? Theme.pressed : Theme.surface;
+    border-width: 1px;
+    border-color: Theme.border;
+    accessible-role: button;
+    accessible-label: root.digit;
+    accessible-action-default => { root.entered(root.digit); }
+    VerticalLayout {
+        alignment: center;
+        Text {
+            text: root.digit;
+            color: Theme.text;
+            font-size: 26px;
+            font-weight: 600;
+            horizontal-alignment: center;
+        }
+        if root.letters != "": Text {
+            text: root.letters;
+            color: Theme.muted;
+            font-size: 11px;
+            font-weight: 600;
+            horizontal-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        clicked => {
+            if (!root.long) { root.entered(root.digit); }
+            root.long = false;
+        }
+    }
+    Timer {
+        interval: 500ms;
+        running: touch.pressed && root.held != "" && !root.long;
+        triggered => { root.long = true; root.entered(root.held); }
+    }
+}
+
+export component Keypad inherits VerticalLayout {
+    callback entered(text: string);
+    spacing: 8px;
+    HorizontalLayout {
+        spacing: 8px;
+        Key { digit: "1"; entered(t) => { root.entered(t); } }
+        Key { digit: "2"; letters: "ABC"; entered(t) => { root.entered(t); } }
+        Key { digit: "3"; letters: "DEF"; entered(t) => { root.entered(t); } }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Key { digit: "4"; letters: "GHI"; entered(t) => { root.entered(t); } }
+        Key { digit: "5"; letters: "JKL"; entered(t) => { root.entered(t); } }
+        Key { digit: "6"; letters: "MNO"; entered(t) => { root.entered(t); } }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Key { digit: "7"; letters: "PQRS"; entered(t) => { root.entered(t); } }
+        Key { digit: "8"; letters: "TUV"; entered(t) => { root.entered(t); } }
+        Key { digit: "9"; letters: "WXYZ"; entered(t) => { root.entered(t); } }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Key { digit: "*"; entered(t) => { root.entered(t); } }
+        Key { digit: "0"; letters: "+"; held: "+"; entered(t) => { root.entered(t); } }
+        Key { digit: "#"; entered(t) => { root.entered(t); } }
+    }
+}

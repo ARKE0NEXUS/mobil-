@@ -1,0 +1,274 @@
+import { Theme } from "../../kit/theme.slint";
+import { Card, Field, IconButton, Icon, Page, Paragraph, PillButton } from "../../kit/components.slint";
+import { Backend, CallKind, CallPhase, Notice, View } from "backend.slint";
+import { Avatar, Empty, Keypad, ListRow, StatusBar, TabBar } from "parts.slint";
+
+component KeypadView inherits Rectangle {
+    in-out property <string> number;
+    background: Theme.background;
+    VerticalLayout {
+        x: (parent.width - self.width) / 2;
+        width: min(parent.width, 420px);
+        padding: 16px;
+        spacing: 10px;
+        StatusBar { }
+        Rectangle {
+            vertical-stretch: 1;
+            min-height: 72px;
+            VerticalLayout {
+                alignment: center;
+                spacing: 4px;
+                Text {
+                    text: root.number;
+                    color: Theme.text;
+                    font-size: root.number.character-count > 14 ? 24px : 34px;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                    accessible-role: text;
+                    accessible-label: root.number;
+                }
+                Text {
+                    text: Backend.name-of(root.number);
+                    color: Theme.accent;
+                    font-size: 15px;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+        Keypad { entered(text) => { Backend.notice = Notice.none; root.number += text; } }
+        HorizontalLayout {
+            height: 72px;
+            Rectangle {
+                horizontal-stretch: 1;
+                if root.number != "": IconButton {
+                    icon: @image-url("icons/message.svg");
+                    label: @tr("Write a message");
+                    clicked => { Backend.write-to(root.number); }
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                IconButton {
+                    width: 68px;
+                    height: 68px;
+                    icon: @image-url("icons/call.svg");
+                    icon-size: 28px;
+                    label: @tr("Call");
+                    enabled: root.number != "" && !Backend.busy;
+                    tint: Theme.on-accent;
+                    fill: Theme.good;
+                    clicked => { Backend.dial(root.number); }
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                if root.number != "": IconButton {
+                    icon: @image-url("icons/erase.svg");
+                    label: @tr("Delete digit");
+                    clicked => {
+                        // Only one-byte characters can be entered here
+                        root.number = Backend.without-last(root.number);
+                    }
+                }
+            }
+        }
+    }
+    if Backend.code-reply != "": Rectangle {
+        background: Theme.background.with-alpha(0.85);
+        TouchArea { }
+        Card {
+            width: min(parent.width - 32px, 420px);
+            height: self.preferred-height;
+            VerticalLayout {
+                padding: 18px;
+                spacing: 16px;
+                Paragraph { text: Backend.code-reply; color: Theme.text; }
+                PillButton { text: @tr("Close"); clicked => { Backend.code-reply = ""; } }
+            }
+        }
+    }
+}
+
+component RecentsView inherits Page {
+    title: @tr("Recents");
+    can-go-back: false;
+    StatusBar { }
+    if Backend.calls.length == 0: Empty {
+        icon: @image-url("icons/recents.svg");
+        text: @tr("Your calls appear here.");
+    }
+    if Backend.calls.length > 0: Card {
+        for entry in Backend.calls: ListRow {
+            title: entry.title;
+            subtitle: entry.detail;
+            clicked => { Backend.dial(entry.number); }
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    source: entry.kind == CallKind.outgoing ? @image-url("icons/outgoing.svg")
+                        : entry.kind == CallKind.incoming ? @image-url("icons/incoming.svg")
+                        : @image-url("icons/missed.svg");
+                    tint: entry.kind == CallKind.missed ? Theme.danger : Theme.muted;
+                    width: 20px;
+                    height: 20px;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("icons/message.svg");
+                    icon-size: 20px;
+                    label: @tr("Write a message");
+                    tint: Theme.accent;
+                    enabled: entry.number != "";
+                    clicked => { Backend.write-to(entry.number); }
+                }
+            }
+        }
+    }
+}
+
+component ContactsView inherits Page {
+    callback open();
+    callback add();
+    title: @tr("Contacts");
+    can-go-back: false;
+    action-icon: @image-url("icons/plus.svg");
+    action-label: @tr("New contact");
+    action => { root.add(); }
+    search := Field {
+        label: @tr("Search");
+        edited => { Backend.search-contacts(search.text); }
+    }
+    if Backend.contacts.length == 0: Empty {
+        icon: @image-url("icons/person.svg");
+        text: search.text == "" ? @tr("No contacts yet.") : @tr("Nobody found.");
+    }
+    if Backend.contacts.length > 0: Card {
+        for entry in Backend.contacts: Rectangle {
+            HorizontalLayout {
+                padding-left: 14px;
+                VerticalLayout { alignment: center; Avatar { initial: entry.initial; } }
+                ListRow {
+                    horizontal-stretch: 1;
+                    title: entry.name;
+                    subtitle: entry.numbers.length > 0 ? entry.numbers[0] : "";
+                    clicked => { Backend.contact = entry; root.open(); }
+                }
+            }
+        }
+    }
+}
+
+component ContactView inherits Page {
+    callback edit();
+    title: @tr("Contact");
+    action-icon: @image-url("icons/edit.svg");
+    action-label: @tr("Edit");
+    action => { root.edit(); }
+    HorizontalLayout { alignment: center; Avatar { initial: Backend.contact.initial; size: 96px; } }
+    Text {
+        text: Backend.contact.name;
+        color: Theme.text;
+        font-size: 24px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+    StatusBar { }
+    Card {
+        for number in Backend.contact.numbers: ListRow {
+            title: number;
+            clicked => { Backend.dial(number); }
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("icons/message.svg");
+                    label: @tr("Write a message");
+                    tint: Theme.accent;
+                    clicked => { Backend.write-to(number); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("icons/call.svg");
+                    label: @tr("Call");
+                    tint: Theme.good;
+                    clicked => { Backend.dial(number); }
+                }
+            }
+        }
+    }
+}
+
+component EditContactView inherits Page {
+    property <bool> confirm;
+    title: Backend.contact.index < 0 ? @tr("New contact") : @tr("Edit");
+    StatusBar { }
+    name := Field { label: @tr("Name"); text: Backend.contact.name; }
+    first := Field {
+        label: @tr("Phone number");
+        text: Backend.contact.numbers.length > 0 ? Backend.contact.numbers[0] : "";
+    }
+    second := Field {
+        label: @tr("Second number");
+        text: Backend.contact.numbers.length > 1 ? Backend.contact.numbers[1] : "";
+    }
+    PillButton {
+        text: @tr("Save");
+        enabled: name.text != "" && first.text != "";
+        clicked => { Backend.save-contact(Backend.contact.index, name.text, first.text, second.text); }
+    }
+    if Backend.contact.index >= 0: PillButton {
+        text: root.confirm ? @tr("Tap again to delete") : @tr("Delete contact");
+        primary: root.confirm;
+        danger: true;
+        clicked => {
+            if (root.confirm) { Backend.delete-contact(Backend.contact.index); } else { root.confirm = true; }
+        }
+    }
+}
+
+export component DialerView inherits Rectangle {
+    in-out property <View> view;
+    in-out property <string> number;
+    VerticalLayout {
+        Rectangle {
+            vertical-stretch: 1;
+            if root.view == View.keypad: KeypadView { width: 100%; height: 100%; number <=> root.number; }
+            if root.view == View.recents: RecentsView { width: 100%; height: 100%; }
+            if root.view == View.contacts: ContactsView {
+                width: 100%;
+                height: 100%;
+                open => { root.view = View.contact; }
+                add => {
+                    Backend.contact = { index: -1, name: "", initial: "", numbers: [] };
+                    root.view = View.edit-contact;
+                }
+            }
+            if root.view == View.contact: ContactView {
+                width: 100%;
+                height: 100%;
+                back => { root.view = View.contacts; }
+                edit => { root.view = View.edit-contact; }
+            }
+            if root.view == View.edit-contact: EditContactView {
+                width: 100%;
+                height: 100%;
+                back => { root.view = Backend.contact.index < 0 ? View.contacts : View.contact; }
+            }
+        }
+        TabBar {
+            current: root.view == View.keypad ? 0 : root.view == View.recents ? 1 : 2;
+            selected(index) => {
+                Backend.notice = Notice.none;
+                Backend.search-contacts("");
+                root.view = index == 0 ? View.keypad : index == 1 ? View.recents : View.contacts;
+            }
+        }
+    }
+}

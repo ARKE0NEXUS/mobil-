@@ -1,0 +1,290 @@
+import { Theme } from "../../kit/theme.slint";
+import { Card, Field, IconButton, Page } from "../../kit/components.slint";
+import { Backend, Notice, SmsSize, View } from "backend.slint";
+import { Avatar, Empty, ListRow, StatusBar } from "parts.slint";
+
+component ListView inherits Page {
+    title: @tr("Messages");
+    can-go-back: false;
+    action-icon: @image-url("icons/plus.svg");
+    action-label: @tr("New message");
+    action => { Backend.write-to(""); }
+    StatusBar { }
+    if Backend.conversations.length == 0: Empty {
+        icon: @image-url("icons/message.svg");
+        text: @tr("No messages yet.");
+    }
+    if Backend.conversations.length > 0: Card {
+        for entry in Backend.conversations: Rectangle {
+            HorizontalLayout {
+                padding-left: 14px;
+                VerticalLayout { alignment: center; Avatar { initial: ""; } }
+                ListRow {
+                    horizontal-stretch: 1;
+                    title: entry.title;
+                    subtitle: entry.preview;
+                    subtitle-tint: entry.unread > 0 ? Theme.text : Theme.muted;
+                    strong: entry.unread > 0;
+                    clicked => { Backend.open-conversation(entry.key); }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 4px;
+                        Text {
+                            text: entry.time;
+                            color: Theme.muted;
+                            font-size: 13px;
+                            horizontal-alignment: right;
+                        }
+                        if entry.unread > 0: HorizontalLayout {
+                            alignment: end;
+                            Rectangle {
+                                width: max(22px, count.preferred-width + 12px);
+                                height: 22px;
+                                border-radius: 11px;
+                                background: Theme.accent;
+                                count := Text {
+                                    text: entry.unread;
+                                    color: Theme.on-accent;
+                                    font-size: 13px;
+                                    font-weight: 700;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component Bubble inherits VerticalLayout {
+    in property <string> text;
+    in property <string> time;
+    in property <bool> outgoing;
+    in property <length> available;
+    HorizontalLayout {
+        alignment: root.outgoing ? end : start;
+        Rectangle {
+            width: min(root.available * 0.8, max(content.preferred-width, stamp.preferred-width) + 28px);
+            border-radius: 18px;
+            background: root.outgoing ? Theme.accent : Theme.surface;
+            border-width: root.outgoing ? 0px : 1px;
+            border-color: Theme.border;
+            accessible-role: list-item;
+            accessible-label: root.text;
+            accessible-description: root.time;
+            VerticalLayout {
+                padding: 10px;
+                padding-left: 14px;
+                padding-right: 14px;
+                spacing: 3px;
+                content := Text {
+                    text: root.text;
+                    color: root.outgoing ? Theme.on-accent : Theme.text;
+                    font-size: 16px;
+                    wrap: word-wrap;
+                }
+                stamp := Text {
+                    text: root.time;
+                    color: root.outgoing ? Theme.on-accent.with-alpha(0.8) : Theme.muted;
+                    font-size: 12px;
+                    horizontal-alignment: right;
+                }
+            }
+        }
+    }
+}
+
+component ConversationView inherits Rectangle {
+    callback back();
+    property <bool> is-new: Backend.conversation == "";
+    property <bool> confirm;
+    property <length> column: min(root.width, 640px);
+    property <SmsSize> info: Backend.sms-size(Backend.draft);
+    background: Theme.background;
+    VerticalLayout {
+        Rectangle {
+            height: 64px;
+            HorizontalLayout {
+                x: (parent.width - self.width) / 2;
+                width: root.column;
+                padding-left: 6px;
+                padding-right: 8px;
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: @image-url("../../kit/icons/back.svg");
+                        label: @tr("Back");
+                        clicked => { root.back(); }
+                    }
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.is-new ? @tr("New message") : Backend.conversation-title;
+                    color: Theme.text;
+                    font-size: 20px;
+                    font-weight: 700;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
+                if !root.is-new: VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: @image-url("icons/call.svg");
+                        label: @tr("Call");
+                        clicked => { Backend.dial(Backend.conversation); }
+                    }
+                }
+                if !root.is-new: VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: @image-url("icons/delete.svg");
+                        label: root.confirm ? @tr("Tap again to delete") : @tr("Delete conversation");
+                        tint: root.confirm ? Theme.on-accent : Theme.text;
+                        fill: root.confirm ? Theme.danger : transparent;
+                        clicked => {
+                            if (root.confirm) { Backend.delete-conversation(Backend.conversation); }
+                            root.confirm = !root.confirm;
+                        }
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: center;
+            VerticalLayout {
+                width: root.column;
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 10px;
+                if root.confirm: Text {
+                    text: @tr("Tap the red button to delete this conversation.");
+                    color: Theme.danger;
+                    font-size: 15px;
+                    font-weight: 600;
+                    wrap: word-wrap;
+                }
+                StatusBar { }
+                if root.is-new: Field {
+                    label: @tr("Phone number");
+                    text <=> Backend.recipient;
+                }
+                if root.is-new && Backend.name-of(Backend.recipient) != "": Text {
+                    text: Backend.name-of(Backend.recipient);
+                    color: Theme.accent;
+                    font-size: 15px;
+                    font-weight: 600;
+                }
+            }
+        }
+        flick := Flickable {
+            vertical-stretch: 1;
+            viewport-width: self.width;
+            viewport-height: max(self.height, list.preferred-height);
+            // Newest message in view, also when the keyboard makes the window smaller
+            changed viewport-height => { self.viewport-y = self.height - self.viewport-height; }
+            changed height => { self.viewport-y = self.height - self.viewport-height; }
+            init => { self.viewport-y = self.height - self.viewport-height; }
+            list := VerticalLayout {
+                x: (flick.width - self.width) / 2;
+                width: root.column;
+                height: flick.viewport-height;
+                alignment: end;
+                padding: 16px;
+                spacing: 8px;
+                for entry in Backend.messages: VerticalLayout {
+                    spacing: 8px;
+                    if entry.day != "": Text {
+                        text: entry.day;
+                        color: Theme.muted;
+                        font-size: 13px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                    }
+                    Bubble {
+                        text: entry.text;
+                        time: entry.time;
+                        outgoing: entry.outgoing;
+                        available: root.column - 32px;
+                    }
+                }
+            }
+        }
+        Rectangle {
+            background: Theme.surface;
+            HorizontalLayout {
+                alignment: center;
+                VerticalLayout {
+                    width: root.column;
+                    padding: 10px;
+                    spacing: 4px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: clamp(input.preferred-height + 26px, 48px, 148px);
+                            border-radius: 22px;
+                            background: Theme.field;
+                            border-width: input.has-focus ? 2px : 1px;
+                            border-color: input.has-focus ? Theme.accent : Theme.border;
+                            clip: true;
+                            input := TextInput {
+                                x: 16px;
+                                // Keeps the end of a long text visible
+                                y: min(13px, parent.height - self.height - 13px);
+                                width: parent.width - 32px;
+                                height: self.preferred-height;
+                                text <=> Backend.draft;
+                                single-line: false;
+                                wrap: word-wrap;
+                                color: Theme.text;
+                                font-size: 16px;
+                                selection-background-color: Theme.accent;
+                                selection-foreground-color: Theme.on-accent;
+                                accessible-role: text-input;
+                                accessible-label: @tr("Message");
+                            }
+                            if input.text == "": Text {
+                                x: 16px;
+                                text: @tr("Message");
+                                color: Theme.muted;
+                                font-size: 16px;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: end;
+                            IconButton {
+                                icon: @image-url("icons/send.svg");
+                                label: @tr("Send");
+                                tint: Theme.on-accent;
+                                fill: Theme.accent;
+                                enabled: !Backend.busy && Backend.draft != ""
+                                    && (!root.is-new || Backend.recipient != "");
+                                clicked => {
+                                    Backend.send-message(root.is-new ? Backend.recipient : Backend.conversation, Backend.draft);
+                                }
+                            }
+                        }
+                    }
+                    // One SMS is the normal case; only say something when it costs more or gets tight
+                    if root.info.parts > 1 || root.info.left < 20: Text {
+                        text: @tr("{0} SMS, {1} characters left", root.info.parts, root.info.left);
+                        color: root.info.parts > 1 ? Theme.warning : Theme.muted;
+                        font-size: 13px;
+                        horizontal-alignment: right;
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component MessagesView inherits Rectangle {
+    in-out property <View> view;
+    if root.view != View.conversation: ListView { width: 100%; height: 100%; }
+    if root.view == View.conversation: ConversationView {
+        width: 100%;
+        height: 100%;
+        back => { Backend.notice = Notice.none; root.view = View.messages; Backend.conversation = ""; }
+    }
+}

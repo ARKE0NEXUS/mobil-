@@ -161,11 +161,38 @@ export component PillButton inherits Rectangle {
     }
 }
 
+// Round button that only shows an icon; the label is for screen readers
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <color> tint: Theme.text;
+    in property <color> fill: transparent;
+    in property <length> icon-size: 24px;
+    callback clicked();
+
+    width: 48px;
+    height: 48px;
+    border-radius: self.height / 2;
+    opacity: root.enabled ? 1 : 0.45;
+    background: touch.pressed ? (root.fill == transparent ? Theme.pressed : root.fill.darker(0.2)) : root.fill;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    Icon { source: root.icon; tint: root.tint; width: root.icon-size; height: root.icon-size; }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
 export component Field inherits VerticalLayout {
     in property <string> label;
     in property <InputType> input-type: InputType.text;
     in-out property <string> text <=> input.text;
     callback accepted();
+    callback edited();
 
     spacing: 6px;
     Text {
@@ -195,6 +222,7 @@ export component Field inherits VerticalLayout {
             accessible-role: text-input;
             accessible-label: root.label;
             accepted => { root.accepted(); }
+            edited => { root.edited(); }
         }
     }
 }
@@ -204,6 +232,10 @@ export component Page inherits Rectangle {
     in property <string> title;
     in property <bool> can-go-back: true;
     callback back();
+    /// Button at the end of the title bar; hidden without a label
+    in property <image> action-icon;
+    in property <string> action-label;
+    callback action();
 
     // Left edge of the centred column, so the title lines up with it on wide screens
     property <length> column-start: max(0px, (root.width - 640px) / 2);
@@ -211,27 +243,27 @@ export component Page inherits Rectangle {
     VerticalLayout {
         Rectangle {
             height: 64px;
-            if root.can-go-back: Rectangle {
+            if root.can-go-back: IconButton {
                 x: root.column-start + 6px;
-                width: 48px;
-                height: 48px;
-                border-radius: 24px;
-                background: back-touch.pressed ? Theme.pressed : transparent;
-                accessible-role: button;
-                accessible-label: @tr("Back");
-                accessible-action-default => { root.back(); }
-                Icon { source: @image-url("icons/back.svg"); tint: Theme.text; width: 24px; height: 24px; }
-                back-touch := TouchArea { clicked => { root.back(); } }
+                icon: @image-url("icons/back.svg");
+                label: @tr("Back");
+                clicked => { root.back(); }
             }
             Text {
                 x: root.column-start + (root.can-go-back ? 60px : 20px);
-                width: parent.width - self.x - 16px;
+                width: parent.width - self.x - root.column-start - (root.action-label == "" ? 16px : 64px);
                 text: root.title;
                 color: Theme.text;
                 font-size: 24px;
                 font-weight: 700;
                 overflow: elide;
                 vertical-alignment: center;
+            }
+            if root.action-label != "": IconButton {
+                x: parent.width - self.width - root.column-start - 8px;
+                icon: root.action-icon;
+                label: root.action-label;
+                clicked => { root.action(); }
             }
         }
         flick := Flickable {

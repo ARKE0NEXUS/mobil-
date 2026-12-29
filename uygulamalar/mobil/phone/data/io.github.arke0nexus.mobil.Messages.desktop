@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Messages
+Name[tr]=Mesajlar
+Comment=Send and receive text messages
+Comment[tr]=Kısa mesaj gönderin ve alın
+Exec=mobil-phone --messages
+Icon=io.github.arke0nexus.mobil.Messages
+Terminal=false
+Categories=Network;Telephony;
+Keywords=sms;text;mesaj;kısa mesaj;
+X-Purism-FormFactor=Workstation;Mobile;

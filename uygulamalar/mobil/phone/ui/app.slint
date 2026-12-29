@@ -1,0 +1,35 @@
+import { Theme } from "../../kit/theme.slint";
+import {
+    Backend, CallEntry, CallKind, CallPhase, ContactEntry, ConversationEntry, CurrentCall, MessageEntry, Notice,
+    SmsSize, View
+} from "backend.slint";
+import { CallView } from "call.slint";
+import { DialerView } from "dialer.slint";
+import { MessagesView } from "messages.slint";
+
+export {
+    Backend, CallEntry, CallKind, CallPhase, ContactEntry, ConversationEntry, CurrentCall, MessageEntry, Notice,
+    SmsSize, Theme, View
+}
+
+export component AppWindow inherits Window {
+    in-out property <View> view;
+    in-out property <string> number;
+    property <bool> messaging: root.view == View.messages || root.view == View.conversation;
+
+    title: root.view == View.call ? @tr("Call") : root.messaging ? @tr("Messages") : @tr("Phone");
+    background: Theme.background;
+    default-font-size: 16px;
+    preferred-width: 360px;
+    preferred-height: 720px;
+    min-width: 300px;
+
+    if root.view == View.call: CallView { width: 100%; height: 100%; }
+    if root.messaging: MessagesView { width: 100%; height: 100%; view <=> root.view; }
+    if root.view != View.call && !root.messaging: DialerView {
+        width: 100%;
+        height: 100%;
+        view <=> root.view;
+        number <=> root.number;
+    }
+}

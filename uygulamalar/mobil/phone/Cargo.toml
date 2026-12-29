@@ -1,0 +1,30 @@
+[package]
+name = "mobil-phone"
+description = "Mobile OS phone and messages app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+build = "build.rs"
+
+[lints]
+workspace = true
+
+[features]
+default = ["wayland"]
+# Without it only the offscreen renderer is built, which the screen tests use
+wayland = ["slint/backend-winit-wayland", "slint/renderer-femtovg", "slint/accessibility"]
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+mobil-core = { path = "../core" }
+slint = { version = "=1.18.1", default-features = false, features = ["std", "compat-1-2", "renderer-software"] }
+
+[target.'cfg(unix)'.dependencies]
+serde = { version = "1", default-features = false }
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+
+[build-dependencies]
+slint-build = "=1.18.1"

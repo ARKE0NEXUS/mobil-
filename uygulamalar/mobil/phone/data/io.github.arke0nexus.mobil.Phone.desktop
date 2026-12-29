@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Phone
+Name[tr]=Telefon
+Comment=Calls, recent calls and contacts
+Comment[tr]=Aramalar, son aramalar ve kişiler
+Exec=mobil-phone %u
+Icon=io.github.arke0nexus.mobil.Phone
+Terminal=false
+Categories=Network;Telephony;
+MimeType=x-scheme-handler/tel;
+Keywords=call;dial;contacts;ara;telefon;kişiler;rehber;
+X-Purism-FormFactor=Workstation;Mobile;

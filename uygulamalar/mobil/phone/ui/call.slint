@@ -1,0 +1,108 @@
+import { Theme } from "../../kit/theme.slint";
+import { IconButton, PillButton } from "../../kit/components.slint";
+import { Backend, CallPhase } from "backend.slint";
+import { Avatar, Keypad } from "parts.slint";
+
+export component CallView inherits Rectangle {
+    property <bool> show-keypad;
+    property <string> tones;
+    property <CallPhase> phase: Backend.call.phase;
+    property <int> minutes: (Backend.call-seconds / 60).floor();
+    property <int> rest: Backend.call-seconds.mod(60);
+    background: Theme.background;
+
+    Timer {
+        interval: 1s;
+        running: root.phase == CallPhase.active;
+        triggered => { Backend.call-seconds += 1; }
+    }
+    VerticalLayout {
+        x: (parent.width - self.width) / 2;
+        width: min(parent.width, 420px);
+        padding: 24px;
+        padding-top: root.show-keypad ? 24px : 72px;
+        spacing: 12px;
+        if !root.show-keypad: HorizontalLayout {
+            alignment: center;
+            Avatar { initial: ""; size: 112px; }
+        }
+        Text {
+            text: Backend.call.title;
+            color: Theme.text;
+            font-size: 28px;
+            font-weight: 700;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            accessible-role: text;
+        }
+        if Backend.call.number != Backend.call.title && Backend.call.number != "": Text {
+            text: Backend.call.number;
+            color: Theme.muted;
+            font-size: 16px;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: root.phase == CallPhase.dialing ? @tr("Calling...")
+                : root.phase == CallPhase.alerting ? @tr("Ringing...")
+                : root.phase == CallPhase.incoming ? @tr("Incoming call")
+                : root.phase == CallPhase.held ? @tr("On hold")
+                : root.phase == CallPhase.active
+                    ? root.minutes + ":" + (root.rest < 10 ? "0" : "") + root.rest
+                : @tr("Call ended");
+            color: root.phase == CallPhase.active ? Theme.good : Theme.muted;
+            font-size: 18px;
+            font-weight: 600;
+            horizontal-alignment: center;
+            accessible-role: text;
+        }
+        if root.show-keypad: Text {
+            text: root.tones;
+            color: Theme.text;
+            font-size: 24px;
+            height: 32px;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        if root.show-keypad: Keypad {
+            entered(tone) => {
+                if (tone != "+") { root.tones += tone; Backend.send-tone(tone); }
+            }
+        }
+        Rectangle { vertical-stretch: 1; }
+        if root.phase == CallPhase.active: PillButton {
+            text: root.show-keypad ? @tr("Hide keypad") : @tr("Keypad");
+            primary: false;
+            clicked => { root.show-keypad = !root.show-keypad; }
+        }
+        if root.phase != CallPhase.none: HorizontalLayout {
+            alignment: space-around;
+            height: 96px;
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    width: 76px;
+                    height: 76px;
+                    icon: @image-url("icons/hang-up.svg");
+                    icon-size: 32px;
+                    label: root.phase == CallPhase.incoming ? @tr("Decline") : @tr("Hang up");
+                    tint: Theme.on-accent;
+                    fill: Theme.danger;
+                    clicked => { Backend.hang-up(); }
+                }
+            }
+            if root.phase == CallPhase.incoming: VerticalLayout {
+                alignment: center;
+                IconButton {
+                    width: 76px;
+                    height: 76px;
+                    icon: @image-url("icons/call.svg");
+                    icon-size: 32px;
+                    label: @tr("Answer");
+                    tint: Theme.on-accent;
+                    fill: Theme.good;
+                    clicked => { Backend.answer(); }
+                }
+            }
+        }
+    }
+}

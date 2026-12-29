@@ -1,0 +1,108 @@
+export enum View { keypad, recents, contacts, contact, edit-contact, messages, conversation, call }
+
+export enum CallKind { outgoing, incoming, missed }
+
+export enum CallPhase { none, dialing, alerting, incoming, active, held }
+
+export struct CallEntry {
+    title: string,
+    number: string,
+    /// Day or time, and the duration of an answered call
+    detail: string,
+    kind: CallKind,
+}
+
+export struct ContactEntry {
+    /// Position in the stored list
+    index: int,
+    name: string,
+    initial: string,
+    numbers: [string],
+}
+
+export struct ConversationEntry {
+    key: string,
+    title: string,
+    preview: string,
+    time: string,
+    unread: int,
+}
+
+export struct MessageEntry {
+    text: string,
+    time: string,
+    outgoing: bool,
+    /// Set on the first message of a day
+    day: string,
+}
+
+export struct CurrentCall {
+    phase: CallPhase,
+    title: string,
+    number: string,
+}
+
+export struct SmsSize {
+    parts: int,
+    left: int,
+}
+
+// Outcome of the last action. Rust picks the value, the UI owns the wording.
+export enum Notice {
+    none,
+    no-network,
+    busy,
+    invalid-number,
+    call-failed,
+    message-failed,
+    code-failed,
+    sim-pin-wrong,
+    save-failed,
+    unavailable,
+}
+
+export global Backend {
+    in property <[CallEntry]> calls;
+    in property <[ContactEntry]> contacts;
+    in property <[ConversationEntry]> conversations;
+    in property <[MessageEntry]> messages;
+    in property <CurrentCall> call;
+    in-out property <int> call-seconds;
+
+    /// Conversation that is open; "" while the recipient is still being typed
+    in-out property <string> conversation;
+    in-out property <string> conversation-title;
+    in-out property <ContactEntry> contact;
+    in-out property <string> draft;
+    /// Number typed for a new conversation
+    in-out property <string> recipient;
+
+    /// The telephony service answered; the next values are meaningful
+    in property <bool> service-ready;
+    in property <bool> has-modem;
+    /// 0: usable, 2: PIN needed, 4: PUK needed, others: other locks
+    in property <int> sim-lock;
+    in property <int> sim-retries;
+
+    in property <bool> busy;
+    in-out property <Notice> notice;
+    in-out property <string> code-reply;
+
+    callback dial(number: string);
+    callback answer();
+    callback hang-up();
+    callback send-tone(tone: string);
+    callback send-message(number: string, text: string);
+    callback open-conversation(key: string);
+    callback write-to(number: string);
+    callback delete-conversation(key: string);
+    callback unlock-sim(pin: string);
+    callback search-contacts(text: string);
+    /// Index -1 adds a contact
+    callback save-contact(index: int, name: string, first: string, second: string);
+    callback delete-contact(index: int);
+    /// The text without its last character
+    pure callback without-last(text: string) -> string;
+    pure callback name-of(number: string) -> string;
+    pure callback sms-size(text: string) -> SmsSize;
+}

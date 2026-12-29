@@ -1,7 +1,7 @@
 [workspace]
 # Version 3 only picks dependencies that support rust-version below
 resolver = "3"
-members = ["core", "settingsd", "telephonyd", "center"]
+members = ["core", "settingsd", "telephonyd", "center", "phone"]
 
 [workspace.package]
 version = "0.1.0"

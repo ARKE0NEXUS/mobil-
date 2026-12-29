@@ -1,0 +1,156 @@
+# Turkish translations of the Mobile OS phone and messages app
+msgid ""
+msgstr "Language: tr\nContent-Type: text/plain; charset=UTF-8\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Another call is in progress."
+msgstr "Başka bir görüşme sürüyor."
+
+msgid "Answer"
+msgstr "Yanıtla"
+
+msgid "Back"
+msgstr "Geri"
+
+msgid "Call"
+msgstr "Ara"
+
+msgid "Call ended"
+msgstr "Görüşme bitti"
+
+msgid "Calling..."
+msgstr "Aranıyor..."
+
+msgid "Close"
+msgstr "Kapat"
+
+msgid "Contact"
+msgstr "Kişi"
+
+msgid "Contacts"
+msgstr "Kişiler"
+
+msgid "Could not save."
+msgstr "Kaydedilemedi."
+
+msgid "Decline"
+msgstr "Reddet"
+
+msgid "Delete contact"
+msgstr "Kişiyi sil"
+
+msgid "Delete conversation"
+msgstr "Konuşmayı sil"
+
+msgid "Delete digit"
+msgstr "Rakamı sil"
+
+msgid "Edit"
+msgstr "Düzenle"
+
+msgid "Hang up"
+msgstr "Görüşmeyi bitir"
+
+msgid "Hide keypad"
+msgstr "Tuşları gizle"
+
+msgid "Incoming call"
+msgstr "Gelen arama"
+
+msgid "Keypad"
+msgstr "Tuşlar"
+
+msgid "Message"
+msgstr "Mesaj"
+
+msgid "Messages"
+msgstr "Mesajlar"
+
+msgid "Name"
+msgstr "Ad"
+
+msgid "New contact"
+msgstr "Yeni kişi"
+
+msgid "New message"
+msgstr "Yeni mesaj"
+
+msgid "No SIM card or mobile network."
+msgstr "SIM kart ya da mobil şebeke yok."
+
+msgid "No contacts yet."
+msgstr "Henüz kişi yok."
+
+msgid "No messages yet."
+msgstr "Henüz mesaj yok."
+
+msgid "Nobody found."
+msgstr "Kimse bulunamadı."
+
+msgid "On hold"
+msgstr "Beklemede"
+
+msgid "Phone"
+msgstr "Telefon"
+
+msgid "Phone number"
+msgstr "Telefon numarası"
+
+msgid "Recents"
+msgstr "Son aramalar"
+
+msgid "Ringing..."
+msgstr "Çalıyor..."
+
+msgid "SIM PIN, {} attempts left"
+msgstr "SIM PIN'i, {} deneme kaldı"
+
+msgid "Save"
+msgstr "Kaydet"
+
+msgid "Search"
+msgstr "Kişi ara"
+
+msgid "Second number"
+msgstr "İkinci numara"
+
+msgid "Send"
+msgstr "Gönder"
+
+msgid "Tap again to delete"
+msgstr "Silmek için yeniden dokunun"
+
+msgid "Tap the red button to delete this conversation."
+msgstr "Bu konuşmayı silmek için kırmızı düğmeye dokunun."
+
+msgid "The SIM PIN is wrong."
+msgstr "SIM PIN'i yanlış."
+
+msgid "The SIM card is locked. Contact your operator for the PUK code."
+msgstr "SIM kart kilitli. PUK kodu için operatörünüze başvurun."
+
+msgid "The call could not be made."
+msgstr "Arama yapılamadı."
+
+msgid "The message was not sent. Your text is still here."
+msgstr "Mesaj gönderilmedi. Yazdığınız metin duruyor."
+
+msgid "The operator did not answer this code."
+msgstr "Operatör bu koda yanıt vermedi."
+
+msgid "The phone service is not running."
+msgstr "Telefon servisi çalışmıyor."
+
+msgid "This is not a valid number."
+msgstr "Bu geçerli bir numara değil."
+
+msgid "Unlock SIM"
+msgstr "SIM kilidini aç"
+
+msgid "Write a message"
+msgstr "Mesaj yaz"
+
+msgid "Your calls appear here."
+msgstr "Aramalarınız burada görünür."
+
+msgid "{0} SMS, {1} characters left"
+msgstr "{0} SMS, {1} karakter kaldı"
