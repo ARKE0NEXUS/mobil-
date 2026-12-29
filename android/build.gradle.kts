@@ -19,6 +19,8 @@ subprojects {
         // Where the tests leave the pictures of the screens
         systemProperty("screens", rootProject.layout.buildDirectory.dir("screens").get().asFile.path)
         systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+        systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+        systemProperty("robolectric.dependency.repo.id", "maven-central-mirror")
         maxHeapSize = "2g"
     }
 }

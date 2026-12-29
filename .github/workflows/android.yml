@@ -27,7 +27,8 @@ jobs:
         working-directory: android
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/cache@v5
+      - uses: actions/cache/restore@v5
+        id: onbellek
         with:
           path: |
             ~/.gradle/caches
@@ -42,6 +43,13 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
       - name: Derle, denetle ve test et
         run: gradle --no-daemon --continue assembleDebug testDebugUnitTest lintDebug
+      - uses: actions/cache/save@v5
+        if: ${{ !cancelled() && steps.onbellek.outputs.cache-hit != 'true' }}
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.m2/repository
+          key: ${{ steps.onbellek.outputs.cache-primary-key }}
       - name: Hata ayrıntıları
         if: failure()
         run: |
