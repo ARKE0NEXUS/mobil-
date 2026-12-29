@@ -8,3 +8,7 @@ screen-keyboard-enabled=true
 
 [org.gnome.desktop.input-sources]
 sources=[('xkb', 'tr')]
+
+# Emergency warnings are heard even when the phone is silent
+[org.sigxcpu.feedbackd]
+allow-important=['org.sigxcpu.FbdAlertSlider', 'org.gnome.clocks', 'io.github.arke0nexus.mobil.Phone']
