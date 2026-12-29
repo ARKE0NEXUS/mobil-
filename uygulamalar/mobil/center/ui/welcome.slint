@@ -8,8 +8,8 @@ component Step inherits Rectangle {
     in property <string> title;
     in property <string> body;
     flick := Flickable {
-        viewport-width: self.width;
-        viewport-height: max(self.height, column.preferred-height);
+        content-width: self.width;
+        content-height: max(self.height, column.preferred-height);
         column := VerticalLayout {
             x: (flick.width - self.width) / 2;
             width: min(flick.width, 560px);

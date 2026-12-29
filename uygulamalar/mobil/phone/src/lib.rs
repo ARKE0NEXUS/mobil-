@@ -22,7 +22,7 @@ use mobil_core::{desktop, files, sms};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
 use ui::{
     AppWindow, Backend, CallEntry, CallKind, CallPhase, ContactEntry, ConversationEntry,
-    CurrentCall, MessageEntry, Notice, SmsSize, Theme, View,
+    MessageEntry, Notice, SmsSize, Theme, View,
 };
 
 pub use bus::{Call, Event, Network, ServiceError};
@@ -177,7 +177,7 @@ pub fn contact_entries(contacts: &[Contact], search: &str) -> Vec<ContactEntry> 
         .collect()
 }
 
-pub fn show_call(app: &AppWindow, call: &Call, turkish: bool) {
+pub fn show_call(app: &AppWindow, call: &Call) {
     let backend = app.global::<Backend>();
     let phase = match call.state {
         CallState::None => CallPhase::None,
@@ -191,7 +191,7 @@ pub fn show_call(app: &AppWindow, call: &Call, turkish: bool) {
     shown.phase = phase;
     // The ended call keeps its name on the screen
     if phase != CallPhase::None {
-        shown.title = title(&load_contacts(), &call.number, turkish).into();
+        shown.title = call.name.as_str().into();
         shown.number = phone::display(&call.number).into();
         backend.set_call_seconds(i32::try_from(call.seconds).unwrap_or(i32::MAX));
     }
@@ -523,7 +523,7 @@ pub fn connect(app: &AppWindow, turkish: bool) {
         }
         let _ = weak.upgrade_in_event_loop(move |app| match event {
             Event::Call(call) => {
-                show_call(&app, &call, turkish);
+                show_call(&app, &call);
                 close_when_ended(&app);
             }
             Event::History => show_history(&app, turkish),

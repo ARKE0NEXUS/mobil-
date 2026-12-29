@@ -1,11 +1,12 @@
 #include "shell/emergency_panel.h"
 
+#include "common/dbus_contract.h"
 #include "common/log.h"
 #include "common/theme.h"
 #include "core/emergency_info.h"
 
+#include <QDBusPendingCallWatcher>
 #include <QLabel>
-#include <QProcess>
 #include <QPushButton>
 #include <QStringList>
 #include <QVBoxLayout>
@@ -37,6 +38,13 @@ EmergencyPanel::EmergencyPanel(QWidget *parent) : QFrame(parent)
     connect(dial_button_, &QPushButton::clicked, this, &EmergencyPanel::handle_112_press);
     layout->addWidget(dial_button_);
 
+    result_label_ = new QLabel(this);
+    result_label_->setWordWrap(true);
+    result_label_->setAlignment(Qt::AlignHCenter);
+    result_label_->setStyleSheet(QStringLiteral("color: #B52B21; font-size: 15px; font-weight: 700; border: none;"));
+    result_label_->hide();
+    layout->addWidget(result_label_);
+
     auto *back_button = new QPushButton(tr("Back to lock screen"), this);
     back_button->setAccessibleName(tr("Back to lock screen"));
     back_button->setFocusPolicy(Qt::NoFocus);
@@ -49,15 +57,14 @@ EmergencyPanel::EmergencyPanel(QWidget *parent) : QFrame(parent)
 void EmergencyPanel::refresh()
 {
     awaiting_confirm_ = false;
+    result_label_->hide();
     dial_button_->setText(tr("Call 112 Emergency"));
 
     const shell::emergency::EmergencyInfo info =
         shell::emergency::read_from_file(shell::emergency::default_config_path());
     if (info.is_empty()) {
         info_label_->setText(
-            tr("No medical info configured.\n"
-               "After unlocking, you can add blood type, allergies, medications, and emergency contacts in "
-               "~/.config/mobil/emergency.conf."));
+            tr("No medical info yet.\nAfter unlocking, fill in the emergency card in System Center."));
         return;
     }
 
@@ -86,9 +93,24 @@ void EmergencyPanel::handle_112_press()
         return;
     }
     awaiting_confirm_ = false;
-    dial_button_->setText(tr("Call 112 Emergency"));
-    if (shell::emergency::is_emergency_number("112")) {
-        shell::log_line(QStringLiteral("PARDUSM-LOCK emergency call requested: 112"));
-        QProcess::startDetached(QStringLiteral("gnome-calls"), {QStringLiteral("--dial"), QStringLiteral("112")});
-    }
+    dial_button_->setEnabled(false);
+    dial_button_->setText(tr("Calling..."));
+    result_label_->hide();
+    shell::log_line(QStringLiteral("PARDUSM-LOCK emergency call requested: 112"));
+
+    QDBusMessage msg = QDBusMessage::createMethodCall(shell::dbus::TELEPHONY_SERVICE, shell::dbus::TELEPHONY_PATH,
+                                                      shell::dbus::TELEPHONY_SERVICE, QStringLiteral("Dial"));
+    msg << QStringLiteral("112");
+    // Switching the radio on first can take a while
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(msg, 60000), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *self) {
+        dial_button_->setEnabled(true);
+        dial_button_->setText(tr("Call 112 Emergency"));
+        if (self->isError()) {
+            shell::log_line(QStringLiteral("PARDUSM-LOCK emergency call failed: %1").arg(self->error().message()));
+            result_label_->setText(tr("The call could not be made. Try again or use another phone."));
+            result_label_->show();
+        }
+        self->deleteLater();
+    });
 }

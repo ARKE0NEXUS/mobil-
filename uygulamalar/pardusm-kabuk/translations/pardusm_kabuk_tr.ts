@@ -140,10 +140,10 @@
         <translation>Kilit ekranına dön</translation>
     </message>
     <message>
-        <source>No medical info configured.
-After unlocking, you can add blood type, allergies, medications, and emergency contacts in ~/.config/pardusm/emergency-info.conf.</source>
-        <translation>Tıbbi bilgi ayarlanmadı.
-Kilidi açtıktan sonra ~/.config/pardusm/emergency-info.conf dosyasına kan grubu, alerji ve acil kişilerinizi ekleyebilirsiniz.</translation>
+        <source>No medical info yet.
+After unlocking, fill in the emergency card in System Center.</source>
+        <translation>Tıbbi bilgi girilmemiş.
+Kilidi açtıktan sonra Sistem Merkezi'ndeki acil durum kartını doldurun.</translation>
     </message>
     <message>
         <source>Name: %1</source>
@@ -168,6 +168,53 @@ Kilidi açtıktan sonra ~/.config/pardusm/emergency-info.conf dosyasına kan gru
     <message>
         <source>Emergency contact: %1 (%2)</source>
         <translation>Acil kişi: %1 (%2)</translation>
+    </message>
+    <message>
+        <source>Calling...</source>
+        <translation>Aranıyor...</translation>
+    </message>
+    <message>
+        <source>The call could not be made. Try again or use another phone.</source>
+        <translation>Arama yapılamadı. Yeniden deneyin ya da başka bir telefon kullanın.</translation>
+    </message>
+</context>
+<context>
+    <name>CallPanel</name>
+    <message>
+        <source>Answer</source>
+        <translation>Yanıtla</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <translation>Reddet</translation>
+    </message>
+    <message>
+        <source>Hang up</source>
+        <translation>Görüşmeyi bitir</translation>
+    </message>
+    <message>
+        <source>Unlock phone</source>
+        <translation>Kilidi aç</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Gelen arama</translation>
+    </message>
+    <message>
+        <source>In call</source>
+        <translation>Görüşmede</translation>
+    </message>
+    <message>
+        <source>On hold</source>
+        <translation>Beklemede</translation>
+    </message>
+    <message>
+        <source>Ringing...</source>
+        <translation>Çalıyor...</translation>
+    </message>
+    <message>
+        <source>Calling...</source>
+        <translation>Aranıyor...</translation>
     </message>
 </context>
 <context>

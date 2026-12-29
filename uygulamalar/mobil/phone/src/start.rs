@@ -3,7 +3,7 @@
 use crate::ui::View;
 use mobil_core::phone;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Start {
     pub view: View,
     /// Number for the keypad, or the conversation to open

@@ -1,0 +1,14 @@
+// The telephony service runs as the device user and may use the modem for calls,
+// messages, network codes and the SIM PIN. Everything else keeps ModemManager's
+// own policy (firmware, location, network scans...).
+polkit.addRule(function (action, subject) {
+    var allowed = [
+        "org.freedesktop.ModemManager1.Device.Control",
+        "org.freedesktop.ModemManager1.Messaging",
+        "org.freedesktop.ModemManager1.USSD",
+        "org.freedesktop.ModemManager1.Voice"
+    ];
+    if (subject.user === "mobil" && allowed.indexOf(action.id) >= 0)
+        return polkit.Result.YES;
+    return polkit.Result.NOT_HANDLED;
+});

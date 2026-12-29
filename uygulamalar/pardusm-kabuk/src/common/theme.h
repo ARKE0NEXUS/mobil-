@@ -134,6 +134,21 @@ inline QString danger_pill_style()
         "QPushButton:pressed { background: rgba(254,226,226,245); }");
 }
 
+inline QString answer_button_style()
+{
+    return QStringLiteral(
+        "QPushButton { color: #FFFFFF; background: #15803D;"
+        " border: none; border-radius: 12px; padding: 10px 18px; font-size: 16px; font-weight: 600; }"
+        "QPushButton:pressed { background: #166534; }");
+}
+
+inline QString call_box_style()
+{
+    return QStringLiteral(
+        "CallPanel { background: rgba(255,255,255,244);"
+        " border: 1px solid rgba(15,23,42,26); border-radius: 16px; }");
+}
+
 inline QString emergency_box_style()
 {
     return QStringLiteral(

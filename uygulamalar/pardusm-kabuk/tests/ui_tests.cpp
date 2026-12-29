@@ -5,6 +5,7 @@
 #include "platform/toplevel_tracker.h"
 #include "platform/bluetooth_manager.h"
 #include "shell/bluetooth_panel.h"
+#include "shell/call_panel.h"
 #include "shell/home_screen.h"
 #include "shell/lock_screen.h"
 #include "shell/nav_bar.h"
@@ -199,6 +200,48 @@ void test_lock_screen_emergency_panel()
     CHECK(!lock.is_camera_active());
 }
 
+void test_lock_screen_call_card()
+{
+    LockScreen lock;
+    lock.resize(360, 720);
+    lock.lock_now();
+    auto *card = lock.findChild<CallPanel *>();
+    CHECK(card != nullptr);
+    CHECK(!card->isVisible());
+    const auto visible = [card](const QString &name) {
+        for (const QPushButton *btn : card->findChildren<QPushButton *>()) {
+            if (btn->accessibleName() == name)
+                return btn->isVisible();
+        }
+        return false;
+    };
+
+    lock.set_camera_mode(true);
+    card->show_call(QStringLiteral("incoming"), QStringLiteral("0555 000 00 00"), QStringLiteral("Test"), true, 0);
+    CHECK(card->isVisible());
+    CHECK(!lock.is_camera_active());
+    CHECK(visible(QStringLiteral("Answer")));
+    CHECK(visible(QStringLiteral("Decline")));
+    CHECK(!visible(QStringLiteral("Unlock phone")));
+    CHECK(!lock.grab().isNull());
+
+    card->show_call(QStringLiteral("active"), QStringLiteral("0555 000 00 00"), QStringLiteral("Test"), true, 0);
+    CHECK(!visible(QStringLiteral("Answer")));
+    CHECK(visible(QStringLiteral("Hang up")));
+    for (QPushButton *btn : card->findChildren<QPushButton *>()) {
+        if (btn->accessibleName() == QStringLiteral("Unlock phone"))
+            btn->click();
+    }
+    CHECK(card->is_compact());
+    CHECK(visible(QStringLiteral("Hang up")));
+    CHECK(lock.is_locked());
+    CHECK(!lock.grab().isNull());
+
+    card->show_call(QStringLiteral("none"), QString(), QString(), false, 0);
+    CHECK(!card->isVisible());
+    CHECK(!card->is_compact());
+}
+
 void test_bluetooth_page()
 {
     // No BlueZ on the test bus: the page must explain why and keep every control labelled.
@@ -290,6 +333,7 @@ int main(int argc, char **argv)
         {"home_screen_adaptive_layout", test_home_screen_adaptive_layout},
         {"recent_apps_view", test_recent_apps_view},
         {"lock_screen_emergency_panel", test_lock_screen_emergency_panel},
+        {"lock_screen_call_card", test_lock_screen_call_card},
         {"turkish_ts_translator", test_turkish_ts_translator},
     };
 

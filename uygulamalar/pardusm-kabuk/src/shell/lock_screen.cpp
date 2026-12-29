@@ -13,6 +13,7 @@
 #include "platform/power_key.h"
 #include "platform/system_controls.h"
 #include "shell/camera_panel.h"
+#include "shell/call_panel.h"
 #include "shell/emergency_panel.h"
 
 #include <QCloseEvent>
@@ -322,6 +323,15 @@ LockScreen::LockScreen(QWidget *parent)
     emg_row->addWidget(emergency_panel_, 1);
     emg_row->addStretch(1);
     root->addLayout(emg_row);
+
+    call_panel_ = new CallPanel(this);
+    call_panel_->hide();
+    connect(call_panel_, &CallPanel::call_changed, this, &LockScreen::set_call_mode);
+    auto *call_row = new QHBoxLayout;
+    call_row->addStretch(1);
+    call_row->addWidget(call_panel_, 1);
+    call_row->addStretch(1);
+    root->addLayout(call_row);
 
     camera_panel_ = new CameraPanel(true, this);
     camera_panel_->setMaximumWidth(460);
@@ -718,9 +728,7 @@ void LockScreen::set_password_mode(bool active)
     password_mode_ = active;
     scrub_buffers();
     static_cast<PinDotsIndicator *>(pin_dots_)->set_state(0, 0.0);
-    keypad_widget_->setVisible(!active);
-    pin_dots_->setVisible(!active);
-    password_input_->setVisible(active);
+    update_panels();
     setAttribute(Qt::WA_InputMethodEnabled, active);
     if (system_controls_)
         system_controls_->set_osk_visible(active);
@@ -742,20 +750,9 @@ void LockScreen::set_emergency_mode(bool active)
     emergency_active_ = active;
     if (active) {
         camera_active_ = false;
-        camera_panel_->hide();
         emergency_panel_->refresh();
-        status_label_->hide();
-        keypad_widget_->hide();
-        pin_dots_->hide();
-        password_input_->hide();
-        emergency_panel_->show();
-    } else {
-        emergency_panel_->hide();
-        status_label_->show();
-        keypad_widget_->setVisible(!password_mode_);
-        pin_dots_->setVisible(!password_mode_);
-        password_input_->setVisible(password_mode_);
     }
+    update_panels();
 }
 
 void LockScreen::set_camera_mode(bool active)
@@ -763,20 +760,41 @@ void LockScreen::set_camera_mode(bool active)
     camera_active_ = active;
     if (active) {
         emergency_active_ = false;
-        emergency_panel_->hide();
-        status_label_->hide();
-        keypad_widget_->hide();
-        pin_dots_->hide();
-        password_input_->hide();
         camera_panel_->set_locked_mode(true);
-        camera_panel_->show();
-    } else {
-        camera_panel_->hide();
-        status_label_->show();
-        keypad_widget_->setVisible(!password_mode_);
-        pin_dots_->setVisible(!password_mode_);
-        password_input_->setVisible(password_mode_);
     }
+    update_panels();
+}
+
+void LockScreen::set_call_mode(bool active)
+{
+    if (active) {
+        // The camera must not keep running behind a call; wakes a dimmed screen
+        camera_active_ = false;
+        notify_user_activity();
+    }
+    update_panels();
+}
+
+// One of call card, emergency card, camera or PIN entry is visible; during a call that
+// was answered, the PIN entry can share the screen with a button that ends the call.
+void LockScreen::update_panels()
+{
+    const bool call = call_panel_->has_call();
+    const bool covered = call && !call_panel_->is_compact();
+    const bool emergency = !covered && emergency_active_;
+    const bool camera = !covered && camera_active_;
+    const bool entry = !covered && !emergency && !camera;
+    // Hide first, so the layout never has to fit two cards at once
+    for (QWidget *panel : {static_cast<QWidget *>(call_panel_), static_cast<QWidget *>(emergency_panel_),
+                           static_cast<QWidget *>(camera_panel_)})
+        panel->hide();
+    status_label_->setVisible(entry);
+    keypad_widget_->setVisible(entry && !password_mode_);
+    pin_dots_->setVisible(entry && !password_mode_);
+    password_input_->setVisible(entry && password_mode_);
+    call_panel_->setVisible(call);
+    emergency_panel_->setVisible(emergency);
+    camera_panel_->setVisible(camera);
 }
 
 void LockScreen::update_clock()

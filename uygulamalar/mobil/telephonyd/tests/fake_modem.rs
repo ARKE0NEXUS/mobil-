@@ -385,6 +385,13 @@ impl Phone {
                     .unwrap()
             })
         });
+        if !setup.without_modem {
+            wait_for("the modem", || {
+                let reply = phone.call("Network", &()).unwrap();
+                let network: (i32, String, u32, u32, u32) = reply.body().deserialize().unwrap();
+                network.0 >= 0
+            });
+        }
         phone
     }
 
@@ -450,7 +457,7 @@ impl Phone {
         })
     }
 
-    fn current(&self) -> (String, String, bool, u32) {
+    fn current(&self) -> (String, String, String, bool, u32) {
         let reply = self.call("CurrentCall", &()).unwrap();
         reply.body().deserialize().unwrap()
     }
@@ -589,6 +596,7 @@ fn missed_call_is_announced_but_a_declined_one_is_not() {
     };
     let phone = Phone::start("missed", &setup);
     phone.ring("+905550000000");
+    assert_eq!(phone.current().2, "Örnek Kişi");
     phone.network_sets(7);
     phone.wait_logged("notify Cevapsız arama: Örnek Kişi");
     phone.wait_logged("end feedback 5");

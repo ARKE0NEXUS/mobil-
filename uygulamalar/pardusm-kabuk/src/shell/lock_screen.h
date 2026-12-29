@@ -1,6 +1,6 @@
 // Lock screen overlay surface (--lock): PAM password/PIN check off the UI thread,
 // exponential persistent brute-force lockout, hardware power-key & logind integration,
-// idle auto-dim on lock screen, and Emergency (112) medical card access.
+// idle auto-dim on lock screen, Emergency (112) medical card access, and calls.
 #pragma once
 
 #include "core/idle_manager.h"
@@ -18,6 +18,7 @@
 #include <string>
 #include <vector>
 
+class CallPanel;
 class CameraPanel;
 class EmergencyPanel;
 class PowerKeyListener;
@@ -63,6 +64,7 @@ public:
     bool is_locked() const { return locked_; }
     void set_emergency_mode(bool active);
     void set_camera_mode(bool active);
+    void set_call_mode(bool active);
     bool is_emergency_active() const { return emergency_active_; }
     bool is_camera_active() const { return camera_active_; }
 
@@ -100,6 +102,7 @@ private:
     void scrub_buffers();
     void set_inputs_enabled(bool enabled);
     void set_password_mode(bool active);
+    void update_panels();
     void update_clock();
     void set_status_message(const QString &text, bool is_error = false);
     void tick_penalty();
@@ -133,6 +136,7 @@ private:
     QWidget *pin_dots_ = nullptr;
     QWidget *keypad_widget_ = nullptr;
     QLineEdit *password_input_ = nullptr;
+    CallPanel *call_panel_ = nullptr;
     EmergencyPanel *emergency_panel_ = nullptr;
     CameraPanel *camera_panel_ = nullptr;
     QPushButton *emergency_button_ = nullptr;

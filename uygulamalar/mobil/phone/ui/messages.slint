@@ -179,16 +179,16 @@ component ConversationView inherits Rectangle {
         }
         flick := Flickable {
             vertical-stretch: 1;
-            viewport-width: self.width;
-            viewport-height: max(self.height, list.preferred-height);
+            content-width: self.width;
+            content-height: max(self.height, list.preferred-height);
             // Newest message in view, also when the keyboard makes the window smaller
-            changed viewport-height => { self.viewport-y = self.height - self.viewport-height; }
-            changed height => { self.viewport-y = self.height - self.viewport-height; }
-            init => { self.viewport-y = self.height - self.viewport-height; }
+            changed content-height => { self.content-y = self.height - self.content-height; }
+            changed height => { self.content-y = self.height - self.content-height; }
+            init => { self.content-y = self.height - self.content-height; }
             list := VerticalLayout {
                 x: (flick.width - self.width) / 2;
                 width: root.column;
-                height: flick.viewport-height;
+                height: flick.content-height;
                 alignment: end;
                 padding: 16px;
                 spacing: 8px;

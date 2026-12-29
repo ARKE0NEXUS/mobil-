@@ -268,8 +268,8 @@ export component Page inherits Rectangle {
         }
         flick := Flickable {
             vertical-stretch: 1;
-            viewport-width: self.width;
-            viewport-height: max(self.height, column.preferred-height);
+            content-width: self.width;
+            content-height: max(self.height, column.preferred-height);
             column := VerticalLayout {
                 x: (flick.width - self.width) / 2;
                 width: min(flick.width, 640px);

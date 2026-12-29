@@ -108,6 +108,7 @@ if(NOT SHELL_CORE_ONLY)
         src/shell/status_bar.cpp
         src/shell/nav_bar.cpp
         src/shell/emergency_panel.cpp
+        src/shell/call_panel.cpp
         src/shell/lock_screen.cpp
         src/shell/notification_popup.cpp
         src/shell/quick_settings_drawer.cpp

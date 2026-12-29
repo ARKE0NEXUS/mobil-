@@ -31,6 +31,7 @@
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QStackedWidget>
+#include <QStandardPaths>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -1315,6 +1316,8 @@ QWidget *QuickSettingsDrawer::build_settings_page(QWidget *parent)
         controls_->open_app(QStringLiteral("/usr/bin/mobil-center"));
         Q_EMIT close_requested();
     });
+    // Not part of the source-built base
+    gnome_btn->setVisible(!QStandardPaths::findExecutable(QStringLiteral("gnome-control-center")).isEmpty());
     connect(gnome_btn, &QPushButton::clicked, this, [this] {
         controls_->open_app(QStringLiteral("gnome-control-center"));
         Q_EMIT close_requested();

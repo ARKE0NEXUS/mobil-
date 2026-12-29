@@ -115,9 +115,10 @@ fn show(app: &AppWindow, state: CallState, seconds: u32) {
     let call = mobil_phone::Call {
         state,
         number: "+905550000000".into(),
+        name: "İpek Örnek".into(),
         seconds,
     };
-    show_call(app, &call, true);
+    show_call(app, &call);
 }
 
 #[test]

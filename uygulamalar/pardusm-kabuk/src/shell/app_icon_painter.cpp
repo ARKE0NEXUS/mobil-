@@ -1014,8 +1014,8 @@ struct SpecEntry {
 };
 
 constexpr std::array<SpecEntry, 25> SPECS = {{
-    {{"org.gnome.calls", "calls", nullptr}, SpecKind::Calls, false},
-    {{"chatty", "sm.puri.chatty", nullptr}, SpecKind::Messages, false},
+    {{"io.github.arke0nexus.mobil.phone", "org.gnome.calls", nullptr}, SpecKind::Calls, false},
+    {{"io.github.arke0nexus.mobil.messages", "chatty", nullptr}, SpecKind::Messages, false},
     {{"epiphany", nullptr, nullptr}, SpecKind::Web, false},
     {{"io.github.arke0nexus.mobil.center", nullptr, nullptr}, SpecKind::Center, false},
     {{"io.github.arke0nexus.mobil.welcome", nullptr, nullptr}, SpecKind::Welcome, false},

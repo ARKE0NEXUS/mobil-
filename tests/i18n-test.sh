@@ -26,6 +26,22 @@ assert len(msgs) >= 10, f"too few messages: {len(msgs)}"
 assert len(translated) == len(msgs), f"untranslated entries: {len(msgs) - len(translated)}"
 PY
 
+assert_ok "pardusm-kabuk: every tr() string has a Turkish translation" \
+    python3 - "$ROOT_DIR/uygulamalar/pardusm-kabuk" <<'PY'
+import glob, re, sys, xml.etree.ElementTree as ET
+root = sys.argv[1]
+known = {m.findtext("source") for m in ET.parse(f"{root}/translations/pardusm_kabuk_tr.ts").getroot().iter("message")}
+missing = []
+for path in glob.glob(f"{root}/src/**/*.cpp", recursive=True):
+    text = open(path, encoding="utf-8").read()
+    for call in re.finditer(r'\btr\(\s*((?:"(?:[^"\\]|\\.)*"\s*)+)\)', text):
+        parts = re.findall(r'"((?:[^"\\]|\\.)*)"', call.group(1))
+        source = "".join(parts).replace("\\n", "\n").replace('\\"', '"')
+        if source not in known:
+            missing.append(f"{path}: {source!r}")
+assert not missing, "\n".join(missing)
+PY
+
 assert_ok "pardusm-kabuk translations.qrc references existing files" \
     python3 - "$ROOT_DIR/uygulamalar/pardusm-kabuk/translations/translations.qrc" <<'PY'
 import os, sys, xml.etree.ElementTree as ET

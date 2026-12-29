@@ -13,6 +13,8 @@
 //   --recents      | io.github.arke0nexus.mobil.Recents          | Open(), Close(), Toggle(), OpenCount()
 //   --panel        | (client)                         | Bildirim + NetworkManager + UPower + BlueZ
 //   --nav          | (client)                         | Kabuk + Son + wlr-foreign-toplevel
+//   mobil-telephonyd (Rust, uygulamalar/mobil) | io.github.arke0nexus.mobil.Telephony | Dial(), Answer(),
+//                  | HangUp(), CurrentCall(), CallChanged(state, number, name, incoming, seconds)
 //
 // System D-Bus services: org.freedesktop.login1, org.freedesktop.NetworkManager,
 // org.freedesktop.UPower, org.bluez (Adapter1/Device1/Battery1 + Agent1 exported by
@@ -41,6 +43,9 @@ inline const QString RECENTS_PATH = QStringLiteral("/io/github/arke0nexus/mobil/
 
 inline const QString FDO_NOTIFY_SERVICE = QStringLiteral("org.freedesktop.Notifications");
 inline const QString FDO_NOTIFY_PATH = QStringLiteral("/org/freedesktop/Notifications");
+
+inline const QString TELEPHONY_SERVICE = QStringLiteral("io.github.arke0nexus.mobil.Telephony");
+inline const QString TELEPHONY_PATH = QStringLiteral("/io/github/arke0nexus/mobil/Telephony");
 
 // --- Standard system D-Bus interfaces ---
 inline const QString DBUS_PROPERTIES = QStringLiteral("org.freedesktop.DBus.Properties");

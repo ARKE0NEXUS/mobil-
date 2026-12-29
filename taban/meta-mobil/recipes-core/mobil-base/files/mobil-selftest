@@ -67,6 +67,16 @@ if [ -x /usr/libexec/mobil-settingsd ]; then
         check settings-pin-kept "personal PIN" test "$(settings Status)" = "bb false true"
     fi
 fi
+# Telephony on a private bus: without a modem it must say so instead of failing
+if [ -x /usr/libexec/mobil-telephonyd ]; then
+    telephony() {
+        su mobil -s /bin/sh -c 'exec dbus-run-session -- sh -c "/usr/libexec/mobil-telephonyd 2>/dev/null & sleep 3
+            busctl --address=\"\$DBUS_SESSION_BUS_ADDRESS\" call $0 $1 $0 $2; kill \$!"' \
+            io.github.arke0nexus.mobil.Telephony /io/github/arke0nexus/mobil/Telephony "$1" 2>&1
+    }
+    check telephony "no modem" test "$(telephony Network)" = 'isuuu -1 "" 0 0 0'
+    check phone-app "$(mobil-phone --version)" mobil-phone --version
+fi
 if grep -qw mobil.selftest=reset /proc/cmdline; then
     check factory-reset-request "-" mobil-factory-reset --yes --no-reboot
 fi

@@ -25,6 +25,7 @@ private:
     void handle_112_press();
 
     QLabel *info_label_ = nullptr;
+    QLabel *result_label_ = nullptr;
     QPushButton *dial_button_ = nullptr;
     bool awaiting_confirm_ = false;
 };

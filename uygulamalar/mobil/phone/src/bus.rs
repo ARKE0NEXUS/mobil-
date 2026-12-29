@@ -6,6 +6,7 @@ use mobil_core::telephony::CallState;
 pub struct Call {
     pub state: CallState,
     pub number: String,
+    pub name: String,
     pub seconds: u32,
 }
 
@@ -88,11 +89,12 @@ mod platform {
     }
 
     fn read_call(message: &zbus::Message) -> zbus::Result<Call> {
-        let (state, number, _incoming, seconds): (String, String, bool, u32) =
+        let (state, number, name, _incoming, seconds): (String, String, String, bool, u32) =
             message.body().deserialize()?;
         Ok(Call {
             state: CallState::parse(&state),
             number,
+            name,
             seconds,
         })
     }
@@ -121,7 +123,7 @@ mod platform {
 
     /// Blocks while the bus is there.
     pub fn listen(mut handle: impl FnMut(Event)) -> Result<(), ServiceError> {
-        let run = || -> zbus::Result<()> {
+        let mut run = || -> zbus::Result<()> {
             let bus = Connection::session()?;
             let rule = MatchRule::builder()
                 .msg_type(Type::Signal)

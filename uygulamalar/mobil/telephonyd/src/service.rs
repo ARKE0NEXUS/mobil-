@@ -48,6 +48,17 @@ fn now() -> u64 {
         .map_or(0, |since| since.as_secs())
 }
 
+/// (state, number, name, incoming, seconds since the answer)
+#[derive(serde::Serialize, zbus::zvariant::Type)]
+struct CurrentCall(String, String, String, bool, u32);
+
+impl Default for CurrentCall {
+    fn default() -> Self {
+        let none = CallState::None.as_str().into();
+        Self(none, String::new(), String::new(), false, 0)
+    }
+}
+
 struct Call {
     path: OwnedObjectPath,
     number: String,
@@ -122,28 +133,25 @@ impl Telephony {
         }
     }
 
-    /// (state, number, incoming, seconds since the answer) of the call to show
-    fn current(&self) -> (&'static str, String, bool, u32) {
-        let state = self.state();
-        state.calls.first().map_or_else(
-            || (CallState::None.as_str(), String::new(), false, 0),
-            |call| {
-                let shown = match call.phase {
-                    Phase::Dialing => CallState::Dialing,
-                    Phase::Alerting => CallState::Alerting,
-                    Phase::Incoming => CallState::Incoming,
-                    Phase::Active => CallState::Active,
-                    Phase::Held => CallState::Held,
-                    Phase::Ended => CallState::None,
-                };
-                (
-                    shown.as_str(),
-                    call.number.clone(),
-                    call.incoming,
-                    call.seconds(),
-                )
-            },
-        )
+    /// The call to show. The name is empty when there is no call.
+    fn current(&self) -> CurrentCall {
+        let (state, number, incoming, seconds) = {
+            let state = self.state();
+            let Some(call) = state.calls.first() else {
+                return CurrentCall::default();
+            };
+            let shown = match call.phase {
+                Phase::Dialing => CallState::Dialing,
+                Phase::Alerting => CallState::Alerting,
+                Phase::Incoming => CallState::Incoming,
+                Phase::Active => CallState::Active,
+                Phase::Held => CallState::Held,
+                Phase::Ended => CallState::None,
+            };
+            (shown, call.number.clone(), call.incoming, call.seconds())
+        };
+        let name = self.caller_name(&number);
+        CurrentCall(state.as_str().into(), number, name, incoming, seconds)
     }
 
     /// Tells the apps about the current call and rings when it has to.
@@ -501,10 +509,16 @@ impl Interface {
     /// Calls a number. Emergency numbers end other calls and switch the radio on.
     async fn dial(&self, number: String) -> Result<()> {
         let phone = &self.0;
+        let target = phone::dial_target(&number);
+        if matches!(target, Some(Dial::Emergency(_))) {
+            eprintln!("emergency call requested");
+            if phone.modem().is_err() {
+                phone.use_modem().await;
+            }
+        }
         let modem = phone.modem()?;
-        let number = match phone::dial_target(&number) {
+        let number = match target {
             Some(Dial::Emergency(number)) => {
-                eprintln!("emergency call requested");
                 modem::force_on(&phone.system, &modem).await;
                 if !phone.state().calls.is_empty() {
                     if let Err(error) = modem::hang_up_all(&phone.system, &modem).await {
@@ -580,9 +594,10 @@ impl Interface {
             .map_err(failed)
     }
 
-    /// (state, number, incoming, seconds since the answer)
-    fn current_call(&self) -> (&'static str, String, bool, u32) {
-        self.0.current()
+    #[zbus(out_args("state", "number", "name", "incoming", "seconds"))]
+    fn current_call(&self) -> (String, String, String, bool, u32) {
+        let CurrentCall(state, number, name, incoming, seconds) = self.0.current();
+        (state, number, name, incoming, seconds)
     }
 
     /// Returns once the network has accepted the message.
@@ -713,8 +728,12 @@ pub fn run(config: Config, address: Option<&str>) -> zbus::Result<()> {
             .object_server()
             .at(SERVICE_PATH, Interface(telephony.clone()))
             .await?;
-        telephony.use_modem().await;
+        // ModemManager can take long to start; the lock screen must reach us meanwhile
         session.request_name(SERVICE_NAME).await?;
+        let first_look = async {
+            telephony.use_modem().await;
+            future::pending::<zbus::Result<()>>().await
+        };
 
         let modem_loop = async {
             while let Some(message) = modem_signals.next().await {
@@ -735,6 +754,7 @@ pub fn run(config: Config, address: Option<&str>) -> zbus::Result<()> {
             }
             zbus::Result::Ok(())
         };
-        future::or(modem_loop, future::or(owner_loop, action_loop)).await
+        let loops = future::or(modem_loop, future::or(owner_loop, action_loop));
+        future::or(first_look, loops).await
     })
 }

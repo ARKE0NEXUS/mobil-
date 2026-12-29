@@ -39,6 +39,10 @@ if [ "${1:-}" = "--inside" ] || [ "${1:-}" = "--icinde" ]; then
         ) &
     }
 
+    # Calls and messages arrive while no app is open
+    if [ -x /usr/libexec/mobil-telephonyd ]; then
+        supervise "telephony" 2 /usr/libexec/mobil-telephonyd
+    fi
     supervise "lock screen" 0 /usr/bin/pardusm-kabuk --lock
     supervise "notification server" 1 /usr/bin/pardusm-kabuk --notifications
     supervise "recent apps" 1 /usr/bin/pardusm-kabuk --recents
