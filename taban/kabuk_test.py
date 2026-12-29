@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drives the shell image in QEMU: lock screen -> PIN -> home screen.
+"""Drives the shell image in QEMU: lock screen -> PIN -> home screen -> sleep -> power key.
 
 Usage: kabuk_test.py <qmp-socket> <work-dir> <output-dir> <pin>
 """
@@ -53,8 +53,14 @@ def main():
         qmp.key("ret")
         ok, home = wait_stable(qmp, 60, lambda img: brightness(img) > 60 and diff(img, lock) > 12.0)
         record("03_ana_ekran", ok, home)
+        # Untouched, the phone locks itself and turns the screen off after a minute
+        ok, dark = wait_stable(qmp, 100, lambda img: brightness(img) < 40)
+        record("04_ekran_kapali", ok, dark)
+        qmp.key("power")
+        ok, awake = wait_stable(qmp, 20, lambda img: brightness(img) > 60 and diff(img, lock) < 12.0)
+        record("05_guc_tusu", ok, awake)
     print(f"RESULT: {sum(results)} passed, {len(results) - sum(results)} failed", flush=True)
-    return 0 if len(results) == 3 and all(results) else 1
+    return 0 if len(results) == 5 and all(results) else 1
 
 
 if __name__ == "__main__":
