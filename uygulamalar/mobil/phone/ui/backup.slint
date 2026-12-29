@@ -66,7 +66,8 @@ export component BackupView inherits Page {
                         color: Theme.text;
                         font-size: 16px;
                         font-weight: 600;
-                        overflow: elide;
+                        // The end of the name tells two backups of one day apart
+                        wrap: char-wrap;
                     }
                     Text { text: file.time; color: Theme.muted; font-size: 14px; }
                 }
