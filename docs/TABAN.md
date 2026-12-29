@@ -65,6 +65,7 @@ Cihazda paket yöneticisi (`apt`, `dpkg`, `opkg`) yoktur.
 - **Derleme ağırdır.** Yocto 140 GB disk ve 32 GB bellek önerir. GitHub'ın ücretsiz derleyicileri
   bunun altında; bu yüzden `rm_work`, ortak önbellek ve aşamalı imajlar kullanılır. T4'ten itibaren
   ayrı bir derleme makinesi gerekebilir.
+- **Dil ve arayüz (karar, 2026-12-29):** kabuk C++/Qt 6 Widgets olarak kalır; yeni uygulamalar Rust + Slint ile yazılır.
 - **Qt:** 6.8 LTS'in son yamaları yalnızca Qt'nin ticari deposunda olduğu için açık dal olan 6.11
   kullanılır; destek süresi kısadır, sürüm izlenmelidir.
 
