@@ -7,6 +7,8 @@ component Choice inherits Rectangle {
     in property <string> name;
     in property <bool> selected;
     callback clicked();
+    // Equal widths, whatever the names are
+    preferred-width: 0px;
     horizontal-stretch: 1;
     height: 44px;
     border-radius: 22px;
@@ -84,8 +86,8 @@ component DefaultRow inherits HorizontalLayout {
             label: root.text;
             checked: root.checked;
             // One card always has the job; it moves by switching the other one on
-            enabled: !root.checked && !Backend.busy;
-            toggled => { root.chosen(); }
+            enabled: !Backend.busy;
+            toggled => { if (!root.checked) { root.chosen(); } }
         }
     }
 }

@@ -118,7 +118,7 @@ export component StatusBar inherits VerticalLayout {
             }
         }
     }
-    if Backend.locked-sim.lock != 0 && Backend.sims.length > 1: Text {
+    if Backend.locked-sim.lock > 2 && Backend.sims.length > 1: Text {
         text: Backend.locked-sim.name;
         color: Theme.text;
         font-size: 15px;
@@ -126,17 +126,24 @@ export component StatusBar inherits VerticalLayout {
         overflow: elide;
     }
     if Backend.locked-sim.lock == 2: Card {
-        VerticalLayout {
+        // One line, so that the keypad and the call button still fit below it
+        HorizontalLayout {
             padding: 14px;
-            spacing: 12px;
+            spacing: 10px;
             sim-pin := Field {
-                label: @tr("SIM PIN, {} attempts left", Backend.locked-sim.retries);
+                horizontal-stretch: 1;
+                label: Backend.sims.length > 1
+                    ? @tr("PIN of {0}, {1} attempts left", Backend.locked-sim.name, Backend.locked-sim.retries)
+                    : @tr("SIM PIN, {} attempts left", Backend.locked-sim.retries);
                 input-type: InputType.password;
             }
-            PillButton {
-                text: @tr("Unlock SIM");
-                enabled: !Backend.busy && sim-pin.text != "";
-                clicked => { Backend.unlock-sim(Backend.locked-sim.id, sim-pin.text); sim-pin.text = ""; }
+            VerticalLayout {
+                alignment: end;
+                PillButton {
+                    text: @tr("Unlock");
+                    enabled: !Backend.busy && sim-pin.text != "";
+                    clicked => { Backend.unlock-sim(Backend.locked-sim.id, sim-pin.text); sim-pin.text = ""; }
+                }
             }
         }
     }

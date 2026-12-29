@@ -101,6 +101,9 @@ msgstr "Kullanılmıyor"
 msgid "On hold"
 msgstr "Beklemede"
 
+msgid "PIN of {0}, {1} attempts left"
+msgstr "{0} PIN'i, {1} deneme kaldı"
+
 msgid "Phone"
 msgstr "Telefon"
 
@@ -170,8 +173,8 @@ msgstr "Bu geçerli bir numara değil."
 msgid "This phone uses one SIM card at a time. After switching there is no network for a short while."
 msgstr "Bu telefon aynı anda tek SIM kart kullanır. Geçişten sonra kısa bir süre şebeke olmaz."
 
-msgid "Unlock SIM"
-msgstr "SIM kilidini aç"
+msgid "Unlock"
+msgstr "Kilidi aç"
 
 msgid "Use for calls"
 msgstr "Aramalarda kullan"

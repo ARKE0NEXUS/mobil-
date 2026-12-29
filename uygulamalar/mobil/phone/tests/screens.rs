@@ -252,7 +252,10 @@ fn two_sim_pages(app: &AppWindow) {
     assert_eq!(backend.get_call_sim(), "89902");
     app.set_view(View::Keypad);
     app.set_number("0555".into());
+    // The fullest keypad page: everything has to fit above the tab bar
+    backend.set_notice(Notice::SimPinWrong);
     capture(app, "tr-phone-two-sims-pin");
+    backend.set_notice(Notice::None);
     show_sims(app, Some(&sims[..1]));
     assert_eq!(backend.get_call_sim(), "89901");
 
