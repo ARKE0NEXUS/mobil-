@@ -24,7 +24,7 @@ msgid "Blocked callers do not ring. Their messages arrive silently and appear ag
 msgstr "Engellenenler telefonu çaldıramaz. Mesajları sessizce gelir ve engel kalkınca yeniden görünür. Acil aramadan sonraki iki gün kimse engellenmez."
 
 msgid "Blocked numbers"
-msgstr "Engellenen numaralar"
+msgstr "Engellenenler"
 
 msgid "Call"
 msgstr "Ara"
