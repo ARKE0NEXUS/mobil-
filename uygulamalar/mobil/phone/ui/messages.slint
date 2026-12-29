@@ -1,7 +1,7 @@
 import { Theme } from "../../kit/theme.slint";
-import { Card, Field, IconButton, Page } from "../../kit/components.slint";
+import { Card, Field, Icon, IconButton, Page, PillButton, Row } from "../../kit/components.slint";
 import { Backend, Notice, SmsSize, View } from "backend.slint";
-import { Avatar, Empty, LinkRow, ListRow, StatusBar } from "parts.slint";
+import { Empty, ListRow, Status, StatusBar } from "parts.slint";
 import { SimPicker } from "sims.slint";
 
 component ListView inherits Page {
@@ -11,46 +11,43 @@ component ListView inherits Page {
     action-icon: @image-url("icons/plus.svg");
     action-label: @tr("New message");
     action => { Backend.write-to(""); }
-    StatusBar { }
+    if Status.shown: StatusBar { }
     if Backend.conversations.length == 0: Empty {
         icon: @image-url("icons/message.svg");
         text: @tr("No messages yet.");
     }
     if Backend.conversations.length > 0: Card {
-        for entry in Backend.conversations: Rectangle {
-            HorizontalLayout {
-                padding-left: 14px;
-                VerticalLayout { alignment: center; Avatar { initial: ""; } }
-                ListRow {
-                    horizontal-stretch: 1;
-                    title: entry.title;
-                    subtitle: entry.preview;
-                    subtitle-tint: entry.unread > 0 ? Theme.text : Theme.muted;
-                    strong: entry.unread > 0;
-                    clicked => { Backend.open-conversation(entry.key); }
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 4px;
-                        Text {
-                            text: entry.time;
-                            color: Theme.muted;
+        for entry in Backend.conversations: ListRow {
+            title: entry.title;
+            subtitle: entry.preview;
+            subtitle-tint: entry.unread > 0 ? Theme.text : Theme.muted;
+            strong: entry.unread > 0;
+            person: true;
+            initial: entry.initial;
+            tone: entry.tone;
+            clicked => { Backend.open-conversation(entry.key); }
+            VerticalLayout {
+                alignment: center;
+                spacing: 4px;
+                Text {
+                    text: entry.time;
+                    color: entry.unread > 0 ? Theme.accent : Theme.muted;
+                    font-size: 13px;
+                    font-weight: entry.unread > 0 ? 600 : 400;
+                    horizontal-alignment: right;
+                }
+                if entry.unread > 0: HorizontalLayout {
+                    alignment: end;
+                    Rectangle {
+                        width: max(22px, count.preferred-width + 12px);
+                        height: 22px;
+                        border-radius: 11px;
+                        background: Theme.accent;
+                        count := Text {
+                            text: entry.unread;
+                            color: Theme.on-accent;
                             font-size: 13px;
-                            horizontal-alignment: right;
-                        }
-                        if entry.unread > 0: HorizontalLayout {
-                            alignment: end;
-                            Rectangle {
-                                width: max(22px, count.preferred-width + 12px);
-                                height: 22px;
-                                border-radius: 11px;
-                                background: Theme.accent;
-                                count := Text {
-                                    text: entry.unread;
-                                    color: Theme.on-accent;
-                                    font-size: 13px;
-                                    font-weight: 700;
-                                }
-                            }
+                            font-weight: 700;
                         }
                     }
                 }
@@ -58,8 +55,10 @@ component ListView inherits Page {
         }
     }
     Card {
-        LinkRow {
+        Row {
+            icon: @image-url("icons/backup.svg");
             title: @tr("Back up and import");
+            clickable: true;
             clicked => { root.open-backup(); }
         }
     }
@@ -74,8 +73,11 @@ component Bubble inherits VerticalLayout {
         alignment: root.outgoing ? end : start;
         Rectangle {
             width: min(root.available * 0.8, max(content.preferred-width, stamp.preferred-width) + 28px);
-            border-radius: 18px;
-            background: root.outgoing ? Theme.accent : Theme.surface;
+            border-radius: 20px;
+            // The corner next to whoever wrote it
+            border-bottom-right-radius: root.outgoing ? 6px : 20px;
+            border-bottom-left-radius: root.outgoing ? 20px : 6px;
+            background: root.outgoing ? Theme.bubble : Theme.surface;
             border-width: root.outgoing ? 0px : 1px;
             border-color: Theme.border;
             accessible-role: list-item;
@@ -88,13 +90,13 @@ component Bubble inherits VerticalLayout {
                 spacing: 3px;
                 content := Text {
                     text: root.text;
-                    color: root.outgoing ? Theme.on-accent : Theme.text;
+                    color: root.outgoing ? #ffffff : Theme.text;
                     font-size: 16px;
                     wrap: word-wrap;
                 }
                 stamp := Text {
                     text: root.time;
-                    color: root.outgoing ? Theme.on-accent.with-alpha(0.8) : Theme.muted;
+                    color: root.outgoing ? #ffffff.with-alpha(0.85) : Theme.muted;
                     font-size: 12px;
                     horizontal-alignment: right;
                 }
@@ -103,8 +105,33 @@ component Bubble inherits VerticalLayout {
     }
 }
 
+component MenuRow inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    callback clicked();
+    height: 52px;
+    background: touch.pressed ? Theme.pressed : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 20px;
+        spacing: 14px;
+        VerticalLayout { alignment: center; Icon { source: root.icon; tint: Theme.text; } }
+        Text {
+            text: root.text;
+            color: Theme.text;
+            font-size: 16px;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
 component ConversationView inherits Rectangle {
     callback back();
+    property <bool> menu;
     property <bool> is-new: Backend.conversation == "";
     property <bool> confirm;
     property <bool> confirm-block;
@@ -147,29 +174,9 @@ component ConversationView inherits Rectangle {
                 if !root.is-new: VerticalLayout {
                     alignment: center;
                     IconButton {
-                        icon: @image-url("icons/block.svg");
-                        label: root.confirm-block ? @tr("Tap again to block") : @tr("Block number");
-                        tint: root.confirm-block ? Theme.on-accent : Theme.text;
-                        fill: root.confirm-block ? Theme.danger : transparent;
-                        clicked => {
-                            if (root.confirm-block) { Backend.block(Backend.conversation); }
-                            root.confirm-block = !root.confirm-block;
-                            root.confirm = false;
-                        }
-                    }
-                }
-                if !root.is-new: VerticalLayout {
-                    alignment: center;
-                    IconButton {
-                        icon: @image-url("icons/delete.svg");
-                        label: root.confirm ? @tr("Tap again to delete") : @tr("Delete conversation");
-                        tint: root.confirm ? Theme.on-accent : Theme.text;
-                        fill: root.confirm ? Theme.danger : transparent;
-                        clicked => {
-                            if (root.confirm) { Backend.delete-conversation(Backend.conversation); }
-                            root.confirm = !root.confirm;
-                            root.confirm-block = false;
-                        }
+                        icon: @image-url("icons/more.svg");
+                        label: @tr("More");
+                        clicked => { root.menu = true; }
                     }
                 }
             }
@@ -181,15 +188,44 @@ component ConversationView inherits Rectangle {
                 padding-left: 16px;
                 padding-right: 16px;
                 spacing: 10px;
-                if root.confirm || root.confirm-block: Text {
-                    text: root.confirm ? @tr("Tap the red button to delete this conversation.")
-                        : @tr("Tap the red button to block this number. The conversation is hidden until you unblock it.");
-                    color: Theme.danger;
-                    font-size: 15px;
-                    font-weight: 600;
-                    wrap: word-wrap;
+                if root.confirm || root.confirm-block: Card {
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 14px;
+                        Text {
+                            text: root.confirm ? @tr("Delete this conversation? It cannot be brought back.")
+                                : @tr("Block this number? The conversation is hidden until you unblock it.");
+                            color: Theme.text;
+                            font-size: 16px;
+                            wrap: word-wrap;
+                            accessible-role: text;
+                        }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            PillButton {
+                                horizontal-stretch: 1;
+                                text: @tr("Cancel");
+                                primary: false;
+                                clicked => { root.confirm = false; root.confirm-block = false; }
+                            }
+                            PillButton {
+                                horizontal-stretch: 1;
+                                text: root.confirm ? @tr("Delete") : @tr("Block");
+                                danger: true;
+                                clicked => {
+                                    if (root.confirm) {
+                                        Backend.delete-conversation(Backend.conversation);
+                                    } else {
+                                        Backend.block(Backend.conversation);
+                                    }
+                                    root.confirm = false;
+                                    root.confirm-block = false;
+                                }
+                            }
+                        }
+                    }
                 }
-                StatusBar { }
+                if Status.shown: StatusBar { }
                 if root.is-new: Field {
                     label: @tr("Phone number");
                     text <=> Backend.recipient;
@@ -300,6 +336,25 @@ component ConversationView inherits Rectangle {
                         horizontal-alignment: right;
                     }
                 }
+            }
+        }
+    }
+    if root.menu: Rectangle {
+        TouchArea { clicked => { root.menu = false; } }
+        Card {
+            x: (parent.width + root.column) / 2 - self.width - 8px;
+            y: 56px;
+            width: self.preferred-width;
+            height: self.preferred-height;
+            MenuRow {
+                icon: @image-url("icons/block.svg");
+                text: @tr("Block number");
+                clicked => { root.confirm-block = true; root.confirm = false; root.menu = false; }
+            }
+            MenuRow {
+                icon: @image-url("icons/delete.svg");
+                text: @tr("Delete conversation");
+                clicked => { root.confirm = true; root.confirm-block = false; root.menu = false; }
             }
         }
     }

@@ -1,7 +1,7 @@
 import { Theme } from "../../kit/theme.slint";
-import { Card, Field, Page, Paragraph, PillButton, Toggle } from "../../kit/components.slint";
+import { Card, Field, FormCard, Page, Paragraph, PillButton, Row, Toggle } from "../../kit/components.slint";
 import { Backend, View, WaitingEntry, WaitingState } from "backend.slint";
-import { LinkRow, StatusBar } from "parts.slint";
+import { Status, StatusBar } from "parts.slint";
 
 component WaitingRow inherits HorizontalLayout {
     in property <WaitingEntry> entry;
@@ -44,13 +44,18 @@ export component CallSettingsView inherits Page {
     callback open(view: View);
     title: @tr("Call settings");
     init => { Backend.ask-call-waiting(); }
-    StatusBar { }
+    if Status.shown: StatusBar { }
     Card {
-        LinkRow {
+        Row {
+            icon: @image-url("icons/block.svg");
+            tint: Theme.danger;
+            clickable: true;
             title: @tr("Blocked numbers");
             clicked => { root.open(View.blocked); }
         }
-        LinkRow {
+        Row {
+            icon: @image-url("icons/message.svg");
+            clickable: true;
             title: @tr("Ready messages");
             subtitle: @tr("To decline a call with a message");
             clicked => { root.open(View.replies); }
@@ -61,7 +66,7 @@ export component CallSettingsView inherits Page {
     }
 }
 
-component ReplyRow inherits HorizontalLayout {
+component ReplyRow inherits VerticalLayout {
     in property <string> saved;
     in property <int> index;
     property <bool> too-long: field.text.character-count > Backend.reply-limit;
@@ -69,29 +74,27 @@ component ReplyRow inherits HorizontalLayout {
     init => { field.text = root.saved; }
     changed saved => { field.text = root.saved; }
     field := Field {
-        horizontal-stretch: 1;
         label: root.too-long ? @tr("{} characters at most", Backend.reply-limit) : @tr("Message {}", root.index + 1);
     }
-    VerticalLayout {
-        alignment: end;
-        PillButton {
-            text: @tr("Save");
-            enabled: !Backend.busy && !root.too-long && field.text != root.saved;
-            clicked => {
-                Backend.set-reply(root.index, field.text);
-                // The original text may be the one that was there before
-                if (field.text == "") { field.text = root.saved; }
-            }
+    if field.text != root.saved: PillButton {
+        text: @tr("Save");
+        enabled: !Backend.busy && !root.too-long;
+        clicked => {
+            Backend.set-reply(root.index, field.text);
+            // The original text may be the one that was there before
+            if (field.text == "") { field.text = root.saved; }
         }
     }
 }
 
 export component RepliesView inherits Page {
     title: @tr("Ready messages");
-    StatusBar { }
-    for text[index] in Backend.replies: ReplyRow {
-        index: index;
-        saved: text;
+    if Status.shown: StatusBar { }
+    FormCard {
+        for text[index] in Backend.replies: ReplyRow {
+            index: index;
+            saved: text;
+        }
     }
     Paragraph {
         text: @tr("Choose one of them to decline a call, also on the lock screen. Save an empty message to get the original one back.");

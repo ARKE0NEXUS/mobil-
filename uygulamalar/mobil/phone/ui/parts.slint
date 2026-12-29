@@ -1,17 +1,26 @@
 import { Theme } from "../../kit/theme.slint";
-import { Card, Field, Icon, PillButton } from "../../kit/components.slint";
+import { Banner, Card, Field, Icon, PillButton } from "../../kit/components.slint";
 import { Backend, Notice } from "backend.slint";
 
 export component Avatar inherits Rectangle {
     in property <string> initial;
+    /// One of the colours below; the same person always has the same one
+    in property <int> tone;
+    property <color> tint: root.initial == "" ? Theme.accent
+        : root.tone == 0 ? (Theme.dark ? #7dd3fc : #0369a1)
+        : root.tone == 1 ? (Theme.dark ? #d8b4fe : #7e22ce)
+        : root.tone == 2 ? (Theme.dark ? #f9a8d4 : #be185d)
+        : root.tone == 3 ? (Theme.dark ? #fcd34d : #92400e)
+        : root.tone == 4 ? (Theme.dark ? #86efac : #166534)
+        : (Theme.dark ? #5eead4 : #115e59);
     in property <length> size: 44px;
     width: root.size;
     height: root.size;
     border-radius: root.size / 2;
-    background: Theme.accent.with-alpha(0.14);
+    background: root.tint.with-alpha(0.15);
     if root.initial != "": Text {
         text: root.initial;
-        color: Theme.accent;
+        color: root.tint;
         font-size: root.size * 0.42;
         font-weight: 700;
         horizontal-alignment: center;
@@ -19,17 +28,23 @@ export component Avatar inherits Rectangle {
     }
     if root.initial == "": Icon {
         source: @image-url("icons/person.svg");
+        tint: root.tint;
         width: root.size * 0.55;
         height: self.width;
     }
 }
 
-// List line with an avatar or icon, two texts and room for buttons at the end
+// List line, with an avatar when it is about a person, two texts and room for buttons at the end
 export component ListRow inherits Rectangle {
     in property <string> title;
     in property <string> subtitle;
     in property <color> subtitle-tint: Theme.muted;
+    in property <color> title-tint: Theme.text;
+    in property <image> subtitle-icon;
     in property <bool> strong;
+    in property <bool> person;
+    in property <string> initial;
+    in property <int> tone;
     callback clicked();
 
     min-height: 68px;
@@ -45,23 +60,35 @@ export component ListRow inherits Rectangle {
         padding-top: 10px;
         padding-bottom: 10px;
         spacing: 14px;
+        if root.person: VerticalLayout {
+            alignment: center;
+            Avatar { initial: root.initial; tone: root.tone; }
+        }
         VerticalLayout {
             alignment: center;
             horizontal-stretch: 1;
             spacing: 2px;
             Text {
                 text: root.title;
-                color: Theme.text;
+                color: root.title-tint;
                 font-size: 16px;
                 font-weight: root.strong ? 700 : 600;
                 overflow: elide;
             }
-            if root.subtitle != "": Text {
-                text: root.subtitle;
-                color: root.subtitle-tint;
-                font-size: 14px;
-                font-weight: root.strong ? 600 : 400;
-                overflow: elide;
+            if root.subtitle != "": HorizontalLayout {
+                spacing: 5px;
+                if root.subtitle-icon.width > 0: VerticalLayout {
+                    alignment: center;
+                    Icon { source: root.subtitle-icon; tint: root.subtitle-tint; width: 15px; height: 15px; }
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.subtitle;
+                    color: root.subtitle-tint;
+                    font-size: 14px;
+                    font-weight: root.strong ? 600 : 400;
+                    overflow: elide;
+                }
             }
         }
         @children
@@ -71,12 +98,19 @@ export component ListRow inherits Rectangle {
 export component Empty inherits VerticalLayout {
     in property <image> icon;
     in property <string> text;
-    padding-top: 72px;
-    spacing: 14px;
+    padding-top: 48px;
+    padding-bottom: 48px;
+    spacing: 16px;
     alignment: start;
     HorizontalLayout {
         alignment: center;
-        Icon { source: root.icon; tint: Theme.muted; width: 40px; height: 40px; }
+        Rectangle {
+            width: 88px;
+            height: 88px;
+            border-radius: 44px;
+            background: Theme.accent.with-alpha(0.1);
+            Icon { source: root.icon; width: 38px; height: 38px; }
+        }
     }
     Text {
         text: root.text;
@@ -87,22 +121,8 @@ export component Empty inherits VerticalLayout {
     }
 }
 
-// Opens another page
-export component LinkRow inherits ListRow {
-    VerticalLayout {
-        alignment: center;
-        Icon {
-            source: @image-url("../../kit/icons/next.svg");
-            tint: Theme.muted;
-            width: 20px;
-            height: 20px;
-        }
-    }
-}
-
-// Error of the last action, and what keeps the phone from working at all
-export component StatusBar inherits VerticalLayout {
-    property <string> problem: Backend.notice == Notice.no-network ? @tr("No SIM card or mobile network.")
+export global Status {
+    out property <string> problem: Backend.notice == Notice.no-network ? @tr("No SIM card or mobile network.")
         : Backend.notice == Notice.busy ? @tr("Another call is in progress.")
         : Backend.notice == Notice.invalid-number ? @tr("This is not a valid number.")
         : Backend.notice == Notice.call-failed ? @tr("The call could not be made.")
@@ -116,22 +136,14 @@ export component StatusBar inherits VerticalLayout {
         : Backend.notice == Notice.unavailable ? @tr("The phone service is not running.")
         : Backend.service-ready && !Backend.has-modem ? @tr("No SIM card or mobile network.")
         : "";
+    /// Pages leave the bar out when it is empty, so that no gap stays behind
+    out property <bool> shown: self.problem != "" || Backend.locked-sim.lock >= 2;
+}
+
+// Error of the last action, and what keeps the phone from working at all
+export component StatusBar inherits VerticalLayout {
     spacing: 10px;
-    if root.problem != "": Rectangle {
-        background: Theme.danger.with-alpha(0.12);
-        border-radius: 14px;
-        VerticalLayout {
-            padding: 12px;
-            Text {
-                text: root.problem;
-                color: Theme.danger;
-                font-size: 15px;
-                font-weight: 600;
-                wrap: word-wrap;
-                accessible-role: text;
-            }
-        }
-    }
+    if Status.problem != "": Banner { text: Status.problem; }
     if Backend.locked-sim.lock > 2 && Backend.sims.length > 1: Text {
         text: Backend.locked-sim.name;
         color: Theme.text;
@@ -250,6 +262,9 @@ component Key inherits Rectangle {
     in property <string> held;
     callback entered(text: string);
     property <bool> long;
+    // Equal widths, whatever the letters are
+    min-width: 0px;
+    preferred-width: 0px;
     horizontal-stretch: 1;
     vertical-stretch: 1;
     min-height: 48px;

@@ -1,5 +1,5 @@
 import { Theme } from "../../kit/theme.slint";
-import { Card, Field, Icon, Page, Paragraph, PillButton, Row, SectionTitle, Toggle } from "../../kit/components.slint";
+import { Banner, Card, Field, FormCard, Heading, Hero, Icon, Page, Paragraph, PillButton, Row, SectionTitle, Toggle } from "../../kit/components.slint";
 import { Backend, CardData, Notice } from "backend.slint";
 import { NoticeBar } from "notice.slint";
 
@@ -126,9 +126,12 @@ component FactRow inherits VerticalLayout {
 
 component DevicePage inherits Page {
     title: @tr("About this phone");
+    Hero {
+        icon: @image-url("icons/phone.svg");
+        title: Backend.device.model == "" ? @tr("Unknown") : Backend.device.model;
+        subtitle: Backend.device.system;
+    }
     Card {
-        FactRow { label: @tr("System"); value: Backend.device.system; }
-        FactRow { label: @tr("Model"); value: Backend.device.model; }
         FactRow { label: @tr("Kernel"); value: Backend.device.kernel; }
         FactRow { label: @tr("Memory"); value: Backend.device.memory; }
         FactRow { label: @tr("Free storage"); value: Backend.device.storage; }
@@ -152,25 +155,29 @@ component SecurityPage inherits Page {
             subtitle: Backend.sealed-system ? @tr("Sealed. Apps cannot change them.") : @tr("Writable");
         }
     }
-    SectionTitle { text: @tr("Current PIN, needed for every change on this page"); }
-    current := Field { label: @tr("Current PIN"); input-type: InputType.password; }
-    PillButton {
-        primary: false;
-        enabled: Backend.service-ready && !Backend.busy && current.text != "";
-        text: Backend.firewall ? @tr("Turn firewall off") : @tr("Turn firewall on");
-        clicked => { Backend.set-firewall(current.text, !Backend.firewall); current.text = ""; }
+    FormCard {
+        SectionTitle { text: @tr("Current PIN, needed for every change on this page"); }
+        current := Field { label: @tr("Current PIN"); show-label: false; input-type: InputType.password; }
+        PillButton {
+            primary: false;
+            enabled: Backend.service-ready && !Backend.busy && current.text != "";
+            text: Backend.firewall ? @tr("Turn firewall off") : @tr("Turn firewall on");
+            clicked => { Backend.set-firewall(current.text, !Backend.firewall); current.text = ""; }
+        }
     }
-    SectionTitle { text: @tr("New lock screen PIN (6 to 12 digits)"); }
-    new-pin := Field { label: @tr("New PIN"); input-type: InputType.password; }
-    repeated := Field { label: @tr("Repeat new PIN"); input-type: InputType.password; }
-    PillButton {
-        enabled: Backend.service-ready && !Backend.busy && current.text != "" && new-pin.text != "";
-        text: @tr("Change PIN");
-        clicked => {
-            Backend.change-pin(current.text, new-pin.text, repeated.text);
-            current.text = "";
-            new-pin.text = "";
-            repeated.text = "";
+    FormCard {
+        Heading { text: @tr("New lock screen PIN (6 to 12 digits)"); }
+        new-pin := Field { label: @tr("New PIN"); input-type: InputType.password; }
+        repeated := Field { label: @tr("Repeat new PIN"); input-type: InputType.password; }
+        PillButton {
+            enabled: Backend.service-ready && !Backend.busy && current.text != "" && new-pin.text != "";
+            text: @tr("Change PIN");
+            clicked => {
+                Backend.change-pin(current.text, new-pin.text, repeated.text);
+                current.text = "";
+                new-pin.text = "";
+                repeated.text = "";
+            }
         }
     }
 }
@@ -179,13 +186,17 @@ component EmergencyPage inherits Page {
     title: @tr("Emergency card");
     Paragraph { text: @tr("Anyone holding your phone can read this card on the lock screen. Fill in only what first responders need."); }
     if Backend.notice != Notice.none: NoticeBar { }
-    name := Field { label: @tr("Full name"); text: Backend.card.name; }
-    blood := Field { label: @tr("Blood type"); text: Backend.card.blood-type; }
-    allergies := Field { label: @tr("Allergies"); text: Backend.card.allergies; }
-    medications := Field { label: @tr("Medications"); text: Backend.card.medications; }
-    notes := Field { label: @tr("Medical notes"); text: Backend.card.notes; }
-    contact := Field { label: @tr("Emergency contact"); text: Backend.card.contact-name; }
-    phone := Field { label: @tr("Contact phone"); text: Backend.card.contact-phone; }
+    FormCard {
+        name := Field { label: @tr("Full name"); text: Backend.card.name; }
+        blood := Field { label: @tr("Blood type"); text: Backend.card.blood-type; }
+        allergies := Field { label: @tr("Allergies"); text: Backend.card.allergies; }
+        medications := Field { label: @tr("Medications"); text: Backend.card.medications; }
+        notes := Field { label: @tr("Medical notes"); text: Backend.card.notes; }
+    }
+    FormCard {
+        contact := Field { label: @tr("Emergency contact"); text: Backend.card.contact-name; }
+        phone := Field { label: @tr("Contact phone"); text: Backend.card.contact-phone; }
+    }
     PillButton {
         text: @tr("Save");
         clicked => {
@@ -204,11 +215,15 @@ component EmergencyPage inherits Page {
 
 component UpdatesPage inherits Page {
     title: @tr("Updates");
-    Card {
-        FactRow { label: @tr("Installed version"); value: Backend.device.system; }
+    Hero {
+        icon: @image-url("icons/update.svg");
+        title: Backend.device.system == "" ? @tr("Unknown") : Backend.device.system;
+        subtitle: @tr("Installed version");
     }
-    Paragraph { text: @tr("The whole system is replaced as one image; single packages are never changed on the phone."); }
-    Paragraph { text: @tr("This version cannot download updates yet. New versions are installed from a computer."); }
+    FormCard {
+        Paragraph { text: @tr("The whole system is replaced as one image; single packages are never changed on the phone."); }
+        Paragraph { text: @tr("This version cannot download updates yet. New versions are installed from a computer."); }
+    }
 }
 
 component DiagnosticsPage inherits Page {
@@ -237,14 +252,16 @@ component DiagnosticsPage inherits Page {
 
 component ResetPage inherits Page {
     title: @tr("Factory reset");
-    Paragraph { text: @tr("Erases all accounts, messages, photos, apps and settings on this phone. This cannot be undone."); }
+    Banner { text: @tr("Erases all accounts, messages, photos, apps and settings on this phone. This cannot be undone."); }
     if Backend.notice != Notice.none: NoticeBar { }
-    pin := Field { label: @tr("Current PIN"); input-type: InputType.password; }
-    PillButton {
-        danger: true;
-        enabled: Backend.service-ready && !Backend.busy && pin.text != "";
-        text: @tr("Erase everything");
-        clicked => { Backend.factory-reset(pin.text); pin.text = ""; }
+    FormCard {
+        pin := Field { label: @tr("Current PIN"); input-type: InputType.password; }
+        PillButton {
+            danger: true;
+            enabled: Backend.service-ready && !Backend.busy && pin.text != "";
+            text: @tr("Erase everything");
+            clicked => { Backend.factory-reset(pin.text); pin.text = ""; }
+        }
     }
 }
 

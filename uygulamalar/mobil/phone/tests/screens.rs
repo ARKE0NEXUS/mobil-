@@ -239,6 +239,28 @@ fn decline_with_a_message(app: &AppWindow) {
     assert_eq!(sent.borrow().len(), 1);
 }
 
+/// Opens the menu of a conversation and deletes it, which has to be confirmed.
+fn delete_from_the_menu(app: &AppWindow) {
+    let backend = app.global::<Backend>();
+    let deleted = Rc::new(RefCell::new(Vec::new()));
+    let log = deleted.clone();
+    backend.on_delete_conversation(move |key| log.borrow_mut().push(key.to_string()));
+    app.set_view(View::Conversation);
+    let before = capture(app, "tr-phone-conversation");
+    tap(app, 328.0, 32.0);
+    assert_ne!(capture(app, "tr-phone-conversation-menu"), before);
+    // Next to the menu closes it
+    tap(app, 60.0, 400.0);
+    assert_eq!(capture(app, "tr-phone-conversation"), before);
+    tap(app, 328.0, 32.0);
+    tap(app, 280.0, 138.0);
+    capture(app, "tr-phone-conversation-delete");
+    assert!(deleted.borrow().is_empty());
+    tap(app, 260.0, 155.0);
+    assert_eq!(*deleted.borrow(), ["+905550000000"]);
+    assert_eq!(capture(app, "tr-phone-conversation"), before);
+}
+
 #[test]
 fn every_page_renders() {
     let window = offscreen::install();
@@ -333,6 +355,7 @@ fn every_page_renders() {
     capture(&app, "tr-phone-conversation-draft");
     backend.set_draft("".into());
 
+    delete_from_the_menu(&app);
     decline_with_a_message(&app);
     show_two(&app, CallState::Incoming, CallState::Active);
     capture(&app, "tr-phone-call-waiting");
@@ -345,6 +368,10 @@ fn every_page_renders() {
     capture(&app, "tr-phone-call-active-dark");
     app.set_view(View::Conversation);
     capture(&app, "tr-phone-conversation-dark");
+    app.set_view(View::Recents);
+    capture(&app, "tr-phone-recents-dark");
+    app.set_view(View::Contact);
+    capture(&app, "tr-phone-contact-dark");
     app.global::<Theme>().set_dark(false);
 
     two_sim_pages(&app);

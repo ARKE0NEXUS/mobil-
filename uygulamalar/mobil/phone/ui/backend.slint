@@ -10,6 +10,10 @@ export struct CallEntry {
     /// Day or time, and the duration of an answered call
     detail: string,
     kind: CallKind,
+    /// "" when nobody is known by this number
+    initial: string,
+    /// Colour of the initial, 0 to 5
+    tone: int,
 }
 
 export struct ContactEntry {
@@ -17,6 +21,7 @@ export struct ContactEntry {
     index: int,
     name: string,
     initial: string,
+    tone: int,
     numbers: [string],
 }
 
@@ -26,6 +31,8 @@ export struct ConversationEntry {
     preview: string,
     time: string,
     unread: int,
+    initial: string,
+    tone: int,
 }
 
 export struct MessageEntry {
@@ -39,6 +46,8 @@ export struct MessageEntry {
 export struct CurrentCall {
     phase: CallPhase,
     title: string,
+    initial: string,
+    tone: int,
     number: string,
     /// Name of the SIM card, when several are in use
     sim: string,

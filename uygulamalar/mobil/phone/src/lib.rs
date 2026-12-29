@@ -100,6 +100,22 @@ fn title(contacts: &[Contact], number: &str, turkish: bool) -> String {
     contacts::name_of(contacts, number).map_or_else(|| phone::display(number), ToString::to_string)
 }
 
+/// The letter that stands for someone; none for hidden callers and plain numbers.
+fn initial(title: &str, number: &str) -> SharedString {
+    let first = title.chars().next().filter(|c| c.is_alphabetic());
+    match first {
+        Some(_) if number.is_empty() => SharedString::default(),
+        Some('i') => "İ".into(),
+        Some(c) => c.to_uppercase().to_string().into(),
+        None => SharedString::default(),
+    }
+}
+
+/// One of the colours of `Avatar`, always the same for the same name.
+fn tone(title: &str) -> i32 {
+    title.bytes().map(i32::from).sum::<i32>() % 6
+}
+
 fn model<T: Clone + 'static>(entries: Vec<T>) -> ModelRc<T> {
     ModelRc::new(VecModel::from(entries))
 }
@@ -126,8 +142,11 @@ pub fn call_entries(
                 let blocked = if turkish { "Engellendi" } else { "Blocked" };
                 detail = format!("{blocked} · {detail}");
             }
+            let title = title(contacts, &call.number, turkish);
             CallEntry {
-                title: title(contacts, &call.number, turkish).into(),
+                initial: initial(&title, &call.number),
+                tone: tone(&title),
+                title: title.into(),
                 number: call.number.as_str().into(),
                 detail: detail.into(),
                 kind: match call.kind {
@@ -194,9 +213,12 @@ pub fn conversation_entries(
             if !last.number.is_empty() && blocked.matches(&last.number, known) {
                 return None;
             }
+            let title = title(contacts, &last.number, turkish);
             Some(ConversationEntry {
                 key: conversation.key.as_str().into(),
-                title: title(contacts, &last.number, turkish).into(),
+                initial: initial(&title, &last.number),
+                tone: tone(&title),
+                title: title.into(),
                 preview: last.text.replace('\n', " ").into(),
                 time: when::short(&when::local(last.time), &now, turkish).into(),
                 unread: i32::try_from(conversation.unread).unwrap_or(i32::MAX),
@@ -249,19 +271,8 @@ pub fn contact_entries(contacts: &[Contact], search: &str) -> Vec<ContactEntry> 
         .map(|(index, contact)| ContactEntry {
             index: i32::try_from(index).unwrap_or(-1),
             name: contact.name.as_str().into(),
-            initial: contact
-                .name
-                .chars()
-                .next()
-                .map(|c| {
-                    if c == 'i' {
-                        "İ".into()
-                    } else {
-                        c.to_uppercase().to_string()
-                    }
-                })
-                .unwrap_or_default()
-                .into(),
+            initial: initial(&contact.name, "-"),
+            tone: tone(&contact.name),
             numbers: model(
                 contact
                     .numbers
@@ -297,6 +308,8 @@ pub fn show_calls(app: &AppWindow, call: &Call, other: &Call) {
     // The ended call keeps its name on the screen
     if phase != CallPhase::None {
         shown.title = call.name.as_str().into();
+        shown.initial = initial(&call.name, &call.number);
+        shown.tone = tone(&call.name);
         shown.number = phone::display(&call.number).into();
         shown.sim = call.sim.as_str().into();
         shown.can_message = phone::can_receive_message(&call.number);
@@ -988,6 +1001,18 @@ mod tests {
         assert_eq!(found("zz").len(), 0);
         assert_eq!(contact_entries(&contacts, "IŞ")[0].index, 1);
         assert_eq!(contact_entries(&contacts, "")[0].initial, "İ");
+    }
+
+    #[test]
+    fn only_names_have_an_initial() {
+        assert_eq!(initial("ipek", "0555"), "İ");
+        assert_eq!(initial("ışık", "0555"), "I");
+        assert_eq!(initial("BANKA", "BANKA"), "B");
+        assert_eq!(initial("+44 20", "+4420"), "");
+        assert_eq!(initial("Gizli numara", ""), "");
+        assert_eq!(initial("", ""), "");
+        assert_eq!(tone("İpek"), tone("İpek"));
+        assert!((0..6).contains(&tone(&"ş".repeat(1000))));
     }
 
     #[test]

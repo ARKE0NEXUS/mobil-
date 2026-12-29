@@ -1,14 +1,7 @@
 import { Theme } from "../../kit/theme.slint";
-import { Card, Page, Paragraph, PillButton } from "../../kit/components.slint";
+import { Card, Heading, Page, Paragraph, PillButton } from "../../kit/components.slint";
 import { Backend, BackupState } from "backend.slint";
-import { StatusBar } from "parts.slint";
-
-component Heading inherits Text {
-    color: Theme.text;
-    font-size: 17px;
-    font-weight: 700;
-    wrap: word-wrap;
-}
+import { Status, StatusBar } from "parts.slint";
 
 component Result inherits Text {
     color: Theme.accent;
@@ -20,7 +13,7 @@ component Result inherits Text {
 export component BackupView inherits Page {
     title: @tr("Message backup");
     init => { Backend.backup-state = BackupState.none; Backend.look-for-backups(); }
-    StatusBar { }
+    if Status.shown: StatusBar { }
     Card {
         VerticalLayout {
             padding: 16px;

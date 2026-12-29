@@ -1,7 +1,7 @@
 import { Theme } from "../../kit/theme.slint";
 import { Card, Field, Page, Paragraph, PillButton, SectionTitle, Toggle } from "../../kit/components.slint";
 import { Backend } from "backend.slint";
-import { StatusBar } from "parts.slint";
+import { Status, StatusBar } from "parts.slint";
 
 component NumberRow inherits HorizontalLayout {
     in property <string> number;
@@ -31,7 +31,7 @@ component NumberRow inherits HorizontalLayout {
 
 export component BlockedView inherits Page {
     title: @tr("Blocked numbers");
-    StatusBar { }
+    if Status.shown: StatusBar { }
     Card {
         HorizontalLayout {
             padding: 14px;

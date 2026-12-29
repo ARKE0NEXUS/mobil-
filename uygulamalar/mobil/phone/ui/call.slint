@@ -1,5 +1,5 @@
 import { Theme } from "../../kit/theme.slint";
-import { IconButton, PillButton } from "../../kit/components.slint";
+import { Icon, IconButton, PillButton } from "../../kit/components.slint";
 import { Backend, CallPhase } from "backend.slint";
 import { Avatar, Keypad } from "parts.slint";
 
@@ -28,6 +28,44 @@ component MessageButton inherits Rectangle {
     touch := TouchArea { clicked => { root.clicked(); } }
 }
 
+/// A round button with its name under it
+component RoundButton inherits VerticalLayout {
+    in property <image> icon;
+    in property <string> text;
+    in property <length> size: 64px;
+    in property <color> tint: Theme.text;
+    in property <color> fill: Theme.surface;
+    in property <length> icon-size: 26px;
+    callback clicked();
+    min-width: 0px;
+    preferred-width: 0px;
+    horizontal-stretch: 1;
+    spacing: 8px;
+    HorizontalLayout {
+        alignment: center;
+        IconButton {
+            width: root.size;
+            height: root.size;
+            icon: root.icon;
+            icon-size: root.icon-size;
+            label: root.text;
+            tint: root.tint;
+            fill: root.fill;
+            clicked => { root.clicked(); }
+        }
+    }
+    Text {
+        text: root.text;
+        color: Theme.muted;
+        font-size: 14px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        overflow: elide;
+        // The button already says it
+        accessible-role: none;
+    }
+}
+
 export component CallView inherits Rectangle {
     property <bool> show-keypad;
     property <string> tones;
@@ -41,7 +79,7 @@ export component CallView inherits Rectangle {
         && root.message-for == Backend.call.number;
     property <int> minutes: (Backend.call-seconds / 60).floor();
     property <int> rest: Backend.call-seconds.mod(60);
-    background: Theme.background;
+    background: @linear-gradient(180deg, Theme.dark ? #12304a : #cfe6f5 0%, Theme.background 55%);
 
     Timer {
         interval: 1s;
@@ -52,11 +90,24 @@ export component CallView inherits Rectangle {
         x: (parent.width - self.width) / 2;
         width: min(parent.width, 420px);
         padding: 24px;
-        padding-top: root.keypad || root.choosing ? 24px : 72px;
+        padding-top: root.keypad || root.choosing ? 24px : 48px;
         spacing: 12px;
         if !root.keypad && !root.choosing: HorizontalLayout {
             alignment: center;
-            Avatar { initial: ""; size: 112px; }
+            // A ring around the caller
+            Rectangle {
+                width: 148px;
+                height: 148px;
+                border-radius: 74px;
+                background: Theme.surface.with-alpha(Theme.dark ? 0.35 : 0.55);
+                Rectangle {
+                    width: 120px;
+                    height: 120px;
+                    border-radius: 60px;
+                    background: Theme.surface;
+                }
+                Avatar { initial: Backend.call.initial; tone: Backend.call.tone; size: 120px; }
+            }
         }
         Text {
             text: Backend.call.title;
@@ -121,27 +172,31 @@ export component CallView inherits Rectangle {
         }
         Rectangle { vertical-stretch: 1; }
         if root.phase == CallPhase.active || root.phase == CallPhase.held: HorizontalLayout {
-            spacing: 12px;
-            if root.phase == CallPhase.active: PillButton {
-                horizontal-stretch: 1;
+            spacing: 8px;
+            padding-bottom: 8px;
+            if root.phase == CallPhase.active: RoundButton {
+                icon: @image-url("icons/keypad.svg");
                 text: root.keypad ? @tr("Hide keypad") : @tr("Keypad");
-                primary: false;
+                tint: root.keypad ? Theme.on-accent : Theme.text;
+                fill: root.keypad ? Theme.accent : Theme.surface;
                 clicked => { root.show-keypad = !root.show-keypad; }
             }
-            if Backend.call.can-hold && root.other != CallPhase.incoming: PillButton {
-                horizontal-stretch: 1;
+            if Backend.call.can-hold && root.other != CallPhase.incoming: RoundButton {
+                icon: root.other == CallPhase.held ? @image-url("icons/switch.svg")
+                    : root.phase == CallPhase.held ? @image-url("icons/resume.svg")
+                    : @image-url("icons/pause.svg");
                 text: root.other == CallPhase.held ? @tr("Switch calls")
                     : root.phase == CallPhase.held ? @tr("Resume")
                     : @tr("Hold");
-                primary: root.phase == CallPhase.held;
+                tint: root.phase == CallPhase.held ? Theme.on-accent : Theme.text;
+                fill: root.phase == CallPhase.held ? Theme.accent : Theme.surface;
                 clicked => { Backend.switch-calls(); }
             }
-        }
-        if (root.phase == CallPhase.active || root.phase == CallPhase.held) && !root.keypad
-            && Backend.call.can-hold && root.other == CallPhase.none: PillButton {
-            text: @tr("Add call");
-            primary: false;
-            clicked => { Backend.add-call(); }
+            if !root.keypad && Backend.call.can-hold && root.other == CallPhase.none: RoundButton {
+                icon: @image-url("icons/add-call.svg");
+                text: @tr("Add call");
+                clicked => { Backend.add-call(); }
+            }
         }
         if root.phase == CallPhase.incoming && Backend.call.can-message && !root.choosing: PillButton {
             text: @tr("Decline with a message");
@@ -161,33 +216,24 @@ export component CallView inherits Rectangle {
             }
         }
         if root.phase != CallPhase.none && !root.choosing: HorizontalLayout {
-            alignment: space-around;
-            height: 96px;
-            VerticalLayout {
-                alignment: center;
-                IconButton {
-                    width: 76px;
-                    height: 76px;
-                    icon: @image-url("icons/hang-up.svg");
-                    icon-size: 32px;
-                    label: root.phase == CallPhase.incoming ? @tr("Decline") : @tr("Hang up");
-                    tint: Theme.on-accent;
-                    fill: Theme.danger;
-                    clicked => { Backend.hang-up(); }
-                }
+            padding-top: 4px;
+            RoundButton {
+                size: 76px;
+                icon: @image-url("icons/hang-up.svg");
+                icon-size: 32px;
+                text: root.phase == CallPhase.incoming ? @tr("Decline") : @tr("Hang up");
+                tint: Theme.on-accent;
+                fill: Theme.danger;
+                clicked => { Backend.hang-up(); }
             }
-            if root.phase == CallPhase.incoming: VerticalLayout {
-                alignment: center;
-                IconButton {
-                    width: 76px;
-                    height: 76px;
-                    icon: @image-url("icons/call.svg");
-                    icon-size: 32px;
-                    label: @tr("Answer");
-                    tint: Theme.on-accent;
-                    fill: Theme.good;
-                    clicked => { Backend.answer(); }
-                }
+            if root.phase == CallPhase.incoming: RoundButton {
+                size: 76px;
+                icon: @image-url("icons/call.svg");
+                icon-size: 32px;
+                text: @tr("Answer");
+                tint: Theme.on-accent;
+                fill: Theme.good;
+                clicked => { Backend.answer(); }
             }
         }
     }

@@ -194,17 +194,23 @@ msgstr "Aramayı değiştir"
 msgid "Switch to this SIM"
 msgstr "Bu SIM karta geç"
 
-msgid "Tap again to block"
-msgstr "Engellemek için yeniden dokunun"
-
 msgid "Tap again to delete"
 msgstr "Silmek için yeniden dokunun"
 
-msgid "Tap the red button to block this number. The conversation is hidden until you unblock it."
-msgstr "Bu numarayı engellemek için kırmızı düğmeye dokunun. Engel kalkana kadar konuşma gizlenir."
+msgid "Block this number? The conversation is hidden until you unblock it."
+msgstr "Bu numara engellensin mi? Engel kalkana kadar konuşma gizlenir."
 
-msgid "Tap the red button to delete this conversation."
-msgstr "Bu konuşmayı silmek için kırmızı düğmeye dokunun."
+msgid "Delete this conversation? It cannot be brought back."
+msgstr "Bu konuşma silinsin mi? Geri getirilemez."
+
+msgid "Cancel"
+msgstr "Vazgeç"
+
+msgid "Delete"
+msgstr "Sil"
+
+msgid "More"
+msgstr "Diğer"
 
 msgid "The SIM PIN is wrong."
 msgstr "SIM PIN'i yanlış."

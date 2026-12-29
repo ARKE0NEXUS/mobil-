@@ -1,7 +1,7 @@
 import { Theme } from "../../kit/theme.slint";
-import { Card, Field, IconButton, Icon, Page, Paragraph, PillButton } from "../../kit/components.slint";
+import { Card, Field, FormCard, IconButton, Page, Paragraph, PillButton } from "../../kit/components.slint";
 import { Backend, CallKind, CallPhase, Notice, View } from "backend.slint";
-import { Avatar, Empty, Keypad, ListRow, StatusBar, TabBar } from "parts.slint";
+import { Avatar, Empty, Keypad, ListRow, Status, StatusBar, TabBar } from "parts.slint";
 import { SimBar } from "sims.slint";
 
 component KeypadView inherits Rectangle {
@@ -13,7 +13,7 @@ component KeypadView inherits Rectangle {
         width: min(parent.width, 420px);
         padding: 16px;
         spacing: 10px;
-        StatusBar { }
+        if Status.shown: StatusBar { }
         Rectangle {
             vertical-stretch: 1;
             min-height: 72px;
@@ -128,7 +128,7 @@ component RecentsView inherits Page {
     action-icon: @image-url("icons/settings.svg");
     action-label: @tr("Call settings");
     action => { root.open-settings(); }
-    StatusBar { }
+    if Status.shown: StatusBar { }
     if Backend.calls.length == 0: Empty {
         icon: @image-url("icons/recents.svg");
         text: @tr("Your calls appear here.");
@@ -136,20 +136,16 @@ component RecentsView inherits Page {
     if Backend.calls.length > 0: Card {
         for entry in Backend.calls: ListRow {
             title: entry.title;
+            title-tint: entry.kind == CallKind.missed ? Theme.danger : Theme.text;
+            person: true;
+            initial: entry.initial;
+            tone: entry.tone;
             subtitle: entry.detail;
+            subtitle-icon: entry.kind == CallKind.outgoing ? @image-url("icons/outgoing.svg")
+                : entry.kind == CallKind.incoming ? @image-url("icons/incoming.svg")
+                : entry.kind == CallKind.blocked ? @image-url("icons/block.svg")
+                : @image-url("icons/missed.svg");
             clicked => { Backend.dial(entry.number); }
-            VerticalLayout {
-                alignment: center;
-                Icon {
-                    source: entry.kind == CallKind.outgoing ? @image-url("icons/outgoing.svg")
-                        : entry.kind == CallKind.incoming ? @image-url("icons/incoming.svg")
-                        : entry.kind == CallKind.blocked ? @image-url("icons/block.svg")
-                        : @image-url("icons/missed.svg");
-                    tint: entry.kind == CallKind.missed ? Theme.danger : Theme.muted;
-                    width: 20px;
-                    height: 20px;
-                }
-            }
             VerticalLayout {
                 alignment: center;
                 IconButton {
@@ -174,6 +170,7 @@ component ContactsView inherits Page {
     action-label: @tr("New contact");
     action => { root.add(); }
     search := Field {
+        icon: @image-url("../../kit/icons/search.svg");
         label: @tr("Search");
         edited => { Backend.search-contacts(search.text); }
     }
@@ -182,17 +179,13 @@ component ContactsView inherits Page {
         text: search.text == "" ? @tr("No contacts yet.") : @tr("Nobody found.");
     }
     if Backend.contacts.length > 0: Card {
-        for entry in Backend.contacts: Rectangle {
-            HorizontalLayout {
-                padding-left: 14px;
-                VerticalLayout { alignment: center; Avatar { initial: entry.initial; } }
-                ListRow {
-                    horizontal-stretch: 1;
-                    title: entry.name;
-                    subtitle: entry.numbers.length > 0 ? entry.numbers[0] : "";
-                    clicked => { Backend.contact = entry; root.open(); }
-                }
-            }
+        for entry in Backend.contacts: ListRow {
+            title: entry.name;
+            subtitle: entry.numbers.length > 0 ? entry.numbers[0] : "";
+            person: true;
+            initial: entry.initial;
+            tone: entry.tone;
+            clicked => { Backend.contact = entry; root.open(); }
         }
     }
 }
@@ -203,7 +196,7 @@ component ContactView inherits Page {
     action-icon: @image-url("icons/edit.svg");
     action-label: @tr("Edit");
     action => { root.edit(); }
-    HorizontalLayout { alignment: center; Avatar { initial: Backend.contact.initial; size: 96px; } }
+    HorizontalLayout { alignment: center; Avatar { initial: Backend.contact.initial; tone: Backend.contact.tone; size: 104px; } }
     Text {
         text: Backend.contact.name;
         color: Theme.text;
@@ -212,7 +205,7 @@ component ContactView inherits Page {
         horizontal-alignment: center;
         wrap: word-wrap;
     }
-    StatusBar { }
+    if Status.shown: StatusBar { }
     Card {
         for number in Backend.contact.numbers: ListRow {
             title: number;
@@ -222,7 +215,9 @@ component ContactView inherits Page {
                 IconButton {
                     icon: @image-url("icons/message.svg");
                     label: @tr("Write a message");
+                    icon-size: 22px;
                     tint: Theme.accent;
+                    fill: Theme.accent.with-alpha(0.12);
                     clicked => { Backend.write-to(number); }
                 }
             }
@@ -231,7 +226,9 @@ component ContactView inherits Page {
                 IconButton {
                     icon: @image-url("icons/call.svg");
                     label: @tr("Call");
+                    icon-size: 22px;
                     tint: Theme.good;
+                    fill: Theme.good.with-alpha(0.12);
                     clicked => { Backend.dial(number); }
                 }
             }
@@ -242,15 +239,17 @@ component ContactView inherits Page {
 component EditContactView inherits Page {
     property <bool> confirm;
     title: Backend.contact.index < 0 ? @tr("New contact") : @tr("Edit");
-    StatusBar { }
-    name := Field { label: @tr("Name"); text: Backend.contact.name; }
-    first := Field {
-        label: @tr("Phone number");
-        text: Backend.contact.numbers.length > 0 ? Backend.contact.numbers[0] : "";
-    }
-    second := Field {
-        label: @tr("Second number");
-        text: Backend.contact.numbers.length > 1 ? Backend.contact.numbers[1] : "";
+    if Status.shown: StatusBar { }
+    FormCard {
+        name := Field { label: @tr("Name"); text: Backend.contact.name; }
+        first := Field {
+            label: @tr("Phone number");
+            text: Backend.contact.numbers.length > 0 ? Backend.contact.numbers[0] : "";
+        }
+        second := Field {
+            label: @tr("Second number");
+            text: Backend.contact.numbers.length > 1 ? Backend.contact.numbers[1] : "";
+        }
     }
     PillButton {
         text: @tr("Save");
@@ -289,7 +288,7 @@ export component DialerView inherits Rectangle {
                 height: 100%;
                 open => { root.view = View.contact; }
                 add => {
-                    Backend.contact = { index: -1, name: "", initial: "", numbers: [] };
+                    Backend.contact = { index: -1, name: "", initial: "", tone: 0, numbers: [] };
                     root.view = View.edit-contact;
                 }
             }

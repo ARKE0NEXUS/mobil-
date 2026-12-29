@@ -1,7 +1,7 @@
 import { Theme } from "../../kit/theme.slint";
 import { Card, Field, IconButton, Page, Paragraph, PillButton, Toggle } from "../../kit/components.slint";
 import { Backend, SimEntry, View } from "backend.slint";
-import { StatusBar } from "parts.slint";
+import { Status, StatusBar } from "parts.slint";
 
 component Choice inherits Rectangle {
     in property <string> name;
@@ -134,7 +134,7 @@ component SimCard inherits Card {
 
 export component SimsView inherits Page {
     title: @tr("SIM cards");
-    StatusBar { }
+    if Status.shown: StatusBar { }
     if Backend.usable-sims.length < Backend.sims.length: Paragraph {
         text: @tr("This phone uses one SIM card at a time. After switching there is no network for a short while.");
     }
