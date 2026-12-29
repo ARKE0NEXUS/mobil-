@@ -104,11 +104,14 @@ public:
     uint lock = 2;
     QStringList log;
 
+    static QString long_message() { return QStringLiteral("I am teaching a class ").repeated(4).trimmed(); }
     QString introspect(const QString &) const override { return {}; }
     bool handleMessage(const QDBusMessage &msg, const QDBusConnection &bus) override
     {
         if (msg.member() == QLatin1String("Sims"))
             return bus.send(msg.createReply(QVariant::fromValue(QList<BusSim>{{lock}})));
+        if (msg.member() == QLatin1String("ReadyMessages"))
+            return bus.send(msg.createReply(QStringList{QStringLiteral("Later & soon"), long_message()}));
         QStringList words{msg.member()};
         for (const QVariant &argument : msg.arguments())
             words << argument.toString();
@@ -502,8 +505,14 @@ void test_lock_screen_talks_to_the_telephony_service()
            {QStringLiteral("incoming"), QStringLiteral("+905550000000"), QStringLiteral("Test"), true, 0U, QString()});
     CHECK(wait_until([&lock] { return shows(lock, QStringLiteral("Decline with a message")); }));
     click(lock, QStringLiteral("Decline with a message"));
-    click(lock, QStringLiteral("I'm on my way."));
-    CHECK(wait_until([&fake] { return fake.log.contains(QStringLiteral("DeclineWith I'm on my way.")); }));
+    // The user's own texts, and the original ones that the service did not replace
+    CHECK(wait_until([&lock] { return shows(lock, QStringLiteral("Later & soon")); }));
+    CHECK(!shows(lock, QStringLiteral("I'm on my way.")));
+    CHECK(shows(lock, QStringLiteral("I'm in a meeting.")));
+    CHECK(fits_phone(lock, 720));
+    save_screen(lock, QStringLiteral("call-own-messages"));
+    click(lock, FakeTelephony::long_message());
+    CHECK(wait_until([&fake] { return fake.log.contains(QStringLiteral("DeclineWith ") + fake.long_message()); }));
     QDBusConnection::disconnectFromBus(QStringLiteral("telephony"));
 }
 

@@ -3,9 +3,11 @@
 #pragma once
 
 #include <QFrame>
+#include <QList>
 
 class QLabel;
 class QPushButton;
+class ReadyButton;
 class QWidget;
 
 class CallPanel : public QFrame
@@ -30,6 +32,7 @@ public Q_SLOTS:
 
 private:
     void ask_current_call();
+    void ask_ready_messages();
     void send(const QString &method, const QList<QVariant> &arguments = {});
     void update_lines();
 
@@ -41,6 +44,7 @@ private:
     QPushButton *unlock_button_ = nullptr;
     QPushButton *message_button_ = nullptr;
     QWidget *messages_ = nullptr;
+    QList<ReadyButton *> ready_buttons_;
     bool has_call_ = false;
     bool rings_ = false;
     bool compact_ = false;

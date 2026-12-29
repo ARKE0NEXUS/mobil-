@@ -1290,6 +1290,23 @@ fn a_blocked_message_is_kept_but_stays_silent() {
 }
 
 #[test]
+fn ready_messages_can_be_changed() {
+    let phone = Phone::start("ready", &Setup::default());
+    let texts = || -> Vec<String> {
+        let reply = phone.call("ReadyMessages", &()).unwrap();
+        reply.body().deserialize().unwrap()
+    };
+    assert_eq!(texts()[1], "Yoldayım.");
+    let set = |index: u32, text: &str| phone.call("SetReadyMessage", &(index, text)).map(drop);
+    set(1, "Dersteyim.").unwrap();
+    assert_eq!(texts()[1], "Dersteyim.");
+    assert_eq!(set(4, "x").unwrap_err(), "Failed");
+    assert_eq!(set(1, &"x".repeat(101)).unwrap_err(), "Failed");
+    set(1, "").unwrap();
+    assert_eq!(texts()[1], "Yoldayım.");
+}
+
+#[test]
 fn a_puk_is_only_sent_when_the_card_asks_for_it() {
     let phone = Phone::start("puk", &Setup::default());
     let reset = |puk: &str, pin: &str| phone.call("ResetSimPin", &(puk, pin, "8990A"));

@@ -8,6 +8,7 @@ use futures_lite::{future, StreamExt};
 use mobil_core::blocked::Blocked;
 use mobil_core::history::{self, CallKind, Message as TextMessage};
 use mobil_core::phone::{self, Dial};
+use mobil_core::replies::Replies;
 use mobil_core::sims::{Purpose, Sims};
 use mobil_core::telephony::{CallState, SERVICE_NAME, SERVICE_PATH};
 use mobil_core::{contacts, history::Call as LoggedCall};
@@ -1169,6 +1170,26 @@ impl Interface {
             Ok(())
         };
         self.0.change_blocked(change).await
+    }
+
+    /// The texts offered for `DeclineWith`
+    fn ready_messages(&self) -> Vec<String> {
+        let replies = Replies::load(&self.0.config.data_dir).unwrap_or_else(|error| {
+            eprintln!("ready messages not read: {error}");
+            Replies::default()
+        });
+        replies.texts(self.0.config.turkish)
+    }
+
+    /// An empty text brings the original one back.
+    fn set_ready_message(&self, index: u32, text: &str) -> Result<()> {
+        let dir = &self.0.config.data_dir;
+        // An unreadable file must not be replaced by an empty one
+        let mut replies = Replies::load(dir).map_err(failed)?;
+        if !replies.set(index as usize, text) {
+            return Err(Error::Failed("text is too long".into()));
+        }
+        replies.save(dir).map_err(failed)
     }
 
     /// Runs a network code such as `*123#` and returns the operator's answer.

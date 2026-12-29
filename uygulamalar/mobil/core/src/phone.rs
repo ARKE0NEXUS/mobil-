@@ -48,6 +48,13 @@ pub fn dial_target(input: &str) -> Option<Dial> {
         .then_some(Dial::Call(number))
 }
 
+/// Hidden callers, emergency services and short numbers cannot receive a message.
+pub fn can_receive_message(number: &str) -> bool {
+    const SHORTEST: usize = 7;
+    let digits = number.chars().filter(char::is_ascii_digit).count();
+    digits >= SHORTEST && matches!(dial_target(number), Some(Dial::Call(_)))
+}
+
 /// Turkish national number without prefix ("5550000000"), if it is one.
 fn national(number: &str) -> Option<&str> {
     let rest = ["+90", "0090", "0"]

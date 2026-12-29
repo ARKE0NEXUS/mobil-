@@ -9,9 +9,42 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QStyleOptionButton>
+#include <QStylePainter>
 #include <QVBoxLayout>
 
 #include <algorithm>
+
+// A ready message. The user may have written a long one: it is cut on the card, not in the message.
+class ReadyButton : public QPushButton
+{
+public:
+    explicit ReadyButton(QWidget *parent) : QPushButton(parent)
+    {
+        // As wide as the card, whatever the text
+        setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    }
+
+    void set_message(const QString &message)
+    {
+        setAccessibleName(message);
+        setText(QString(message).replace(QLatin1Char('&'), QLatin1String("&&")));
+    }
+    QString message() const { return accessibleName(); }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        // Border and padding of `secondary_button_style`
+        constexpr int MARGIN = 18;
+        QStyleOptionButton option;
+        initStyleOption(&option);
+        option.text = fontMetrics()
+                          .elidedText(message(), Qt::ElideRight, width() - 2 * MARGIN)
+                          .replace(QLatin1Char('&'), QLatin1String("&&"));
+        QStylePainter(this).drawControl(QStyle::CE_PushButton, option);
+    }
+};
 
 namespace {
 
@@ -72,13 +105,16 @@ CallPanel::CallPanel(QWidget *parent) : QFrame(parent)
     row->addWidget(answer_button_, 1);
     layout->addLayout(row);
 
-    const auto add_button = [this](const QString &text, QWidget *owner, QVBoxLayout *column) {
-        auto *button = new QPushButton(text, owner);
-        button->setAccessibleName(text);
+    const auto place = [](QPushButton *button, QVBoxLayout *column) {
         button->setFocusPolicy(Qt::NoFocus);
         button->setMinimumHeight(48);
         button->setStyleSheet(shell::theme::secondary_button_style());
         column->addWidget(button);
+    };
+    const auto add_button = [place](const QString &text, QWidget *owner, QVBoxLayout *column) {
+        auto *button = new QPushButton(text, owner);
+        button->setAccessibleName(text);
+        place(button, column);
         return button;
     };
     const auto choose = [this](bool on) {
@@ -94,9 +130,13 @@ CallPanel::CallPanel(QWidget *parent) : QFrame(parent)
     messages->setSpacing(6);
     for (const QString &text : {tr("I can't talk now. I'll call back."), tr("I'm on my way."),
                                 tr("I'm in a meeting."), tr("Please send me a message.")}) {
-        connect(add_button(text, messages_, messages), &QPushButton::clicked, this, [this, choose, text] {
+        auto *button = new ReadyButton(messages_);
+        button->set_message(text);
+        place(button, messages);
+        ready_buttons_ << button;
+        connect(button, &QPushButton::clicked, this, [this, choose, button] {
             choose(false);
-            send(QStringLiteral("DeclineWith"), {text});
+            send(QStringLiteral("DeclineWith"), {button->message()});
         });
     }
     auto *back_button = add_button(tr("Back"), messages_, messages);
@@ -139,6 +179,25 @@ void CallPanel::ask_current_call()
     });
 }
 
+// The user can change them in the phone app. Until the answer the original texts are offered.
+void CallPanel::ask_ready_messages()
+{
+    const QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected())
+        return;
+    auto *watcher =
+        new QDBusPendingCallWatcher(bus.asyncCall(telephony_call(QStringLiteral("ReadyMessages"))), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *self) {
+        const QDBusPendingReply<QStringList> reply = *self;
+        self->deleteLater();
+        if (reply.isError())
+            return;
+        const QStringList texts = reply.value();
+        for (qsizetype i = 0; i < std::min(texts.size(), ready_buttons_.size()); ++i)
+            ready_buttons_[i]->set_message(texts[i]);
+    });
+}
+
 void CallPanel::send(const QString &method, const QList<QVariant> &arguments)
 {
     QDBusMessage msg = telephony_call(method);
@@ -157,7 +216,10 @@ void CallPanel::show_call(const QString &state, const QString &number, const QSt
     Q_UNUSED(incoming)
     Q_UNUSED(seconds)
     has_call_ = state != QLatin1String("none") && !state.isEmpty();
+    const bool rang = rings_;
     rings_ = state == QLatin1String("incoming");
+    if (rings_ && !rang)
+        ask_ready_messages();
     if (rings_ || !has_call_)
         compact_ = false;
     if (!rings_ || number != number_label_->text())

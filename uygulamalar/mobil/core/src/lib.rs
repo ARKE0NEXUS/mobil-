@@ -11,6 +11,7 @@ pub mod files;
 pub mod history;
 pub mod phone;
 pub mod pin;
+pub mod replies;
 pub mod report;
 pub mod sims;
 pub mod sms;
