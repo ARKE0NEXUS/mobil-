@@ -37,6 +37,9 @@ check machine-id "present" test -s /etc/machine-id
 check no-package-manager "-" no_package_manager
 check firewall "inet mobil" nft list table inet mobil
 check no-failed-units "${failed:-none}" test -z "$failed"
+for unit in $failed; do
+    journalctl -b -u "$unit" -o cat -n 8 --no-pager | while IFS= read -r line; do out "log $unit $line"; done
+done
 # Services that only the shell image ships
 for unit in NetworkManager.service ModemManager.service polkit.service pardusm-kabuk.service; do
     systemctl cat "$unit" >/dev/null 2>&1 || continue
