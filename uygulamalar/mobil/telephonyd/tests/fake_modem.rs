@@ -1476,6 +1476,28 @@ fn warnings_of_the_network_are_shown_once_and_heard_in_silence() {
 }
 
 #[test]
+fn a_backup_joins_the_messages() {
+    let phone = Phone::start("import", &Setup::default());
+    phone.message_arrives("+905550000000", "yeni");
+    wait_for("the message", || {
+        !history::messages(&phone.dir).unwrap().is_empty()
+    });
+    let backup = vec![
+        (5_u64, false, true, "0555 000 00 00", "eski"),
+        (6, true, true, "0555 000 00 00", "yanıt"),
+    ];
+    for expected in [2_u32, 0] {
+        let reply = phone.call("ImportMessages", &(&backup,)).unwrap();
+        assert_eq!(reply.body().deserialize::<u32>().unwrap(), expected);
+    }
+    let list = history::conversations(&phone.dir).unwrap();
+    assert_eq!(
+        (list.len(), list[0].messages.len(), list[0].unread),
+        (1, 3, 1)
+    );
+}
+
+#[test]
 fn the_operator_can_speak_first() {
     let phone = Phone::start("operator", &Setup::default());
     let says = |text: &str, waits: bool| {

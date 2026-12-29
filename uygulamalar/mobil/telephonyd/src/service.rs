@@ -1315,6 +1315,30 @@ impl Interface {
         phone.send(&sim.modem, sim.id(), number, text).await
     }
 
+    /// Messages of a backup: time, sent by the user, read, number, text. Returns how many
+    /// were not here yet.
+    async fn import_messages(
+        &self,
+        messages: Vec<(u64, bool, bool, String, String)>,
+    ) -> Result<u32> {
+        let messages = messages
+            .into_iter()
+            .map(|(time, outgoing, read, number, text)| TextMessage {
+                time,
+                outgoing,
+                read,
+                number,
+                text,
+                sim: String::new(),
+            });
+        let added = history::import_messages(&self.0.config.data_dir, messages.collect())
+            .map_err(failed)?;
+        if added > 0 {
+            self.0.emit("HistoryChanged", &()).await;
+        }
+        Ok(u32::try_from(added).unwrap_or(u32::MAX))
+    }
+
     async fn mark_read(&self, conversation: String) -> Result<()> {
         history::mark_read(&self.0.config.data_dir, &conversation).map_err(failed)?;
         self.0

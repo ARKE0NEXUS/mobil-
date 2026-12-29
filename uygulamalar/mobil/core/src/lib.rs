@@ -16,6 +16,7 @@ pub mod replies;
 pub mod report;
 pub mod sims;
 pub mod sms;
+pub mod sms_backup;
 pub mod telephony;
 
 /// Well-known bus name, object path and interface of the settings service.

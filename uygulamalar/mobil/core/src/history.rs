@@ -1,6 +1,7 @@
 //! Call log and messages: one tab-separated record per line, private to the user.
 
 use crate::{files, phone};
+use std::collections::HashSet;
 use std::path::Path;
 use std::{fs, io};
 
@@ -159,6 +160,26 @@ pub fn add_message(dir: &Path, message: &Message) -> io::Result<()> {
     files::append(dir, MESSAGES, &message.encode())
 }
 
+/// In the order in which they were stored.
+pub fn messages(dir: &Path) -> io::Result<Vec<Message>> {
+    load(dir, MESSAGES, Message::decode)
+}
+
+/// Adds messages of another phone or of a backup, but none that is already there.
+/// Returns how many were new.
+pub fn import_messages(dir: &Path, others: Vec<Message>) -> io::Result<usize> {
+    let mut all = messages(dir)?;
+    let before = all.len();
+    let identity = |m: &Message| (m.time, m.outgoing, phone::key(&m.number), m.text.clone());
+    let mut known: HashSet<_> = all.iter().map(identity).collect();
+    all.extend(others.into_iter().filter(|m| known.insert(identity(m))));
+    if all.len() > before {
+        let content: String = all.iter().map(Message::encode).collect();
+        files::replace(dir, MESSAGES, content.as_bytes())?;
+    }
+    Ok(all.len() - before)
+}
+
 /// Conversations with the latest activity first.
 pub fn conversations(dir: &Path) -> io::Result<Vec<Conversation>> {
     let mut list: Vec<Conversation> = Vec::new();
@@ -272,6 +293,24 @@ mod tests {
 
         delete_conversation(&dir.0, "BANKA").unwrap();
         assert_eq!(conversations(&dir.0).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_backup_is_added_only_once() {
+        let dir = TempDir::new("import");
+        add_message(&dir.0, &incoming(10, "0555 000 00 00", "bir")).unwrap();
+        let backup = || {
+            vec![
+                incoming(10, "+905550000000", "bir"),
+                incoming(4, "+905550000000", "önce"),
+                incoming(4, "+905550000000", "önce"),
+            ]
+        };
+        assert_eq!(import_messages(&dir.0, backup()).unwrap(), 1);
+        assert_eq!(import_messages(&dir.0, backup()).unwrap(), 0);
+        let list = conversations(&dir.0).unwrap();
+        let texts: Vec<_> = list[0].messages.iter().map(|m| m.text.as_str()).collect();
+        assert_eq!(texts, ["önce", "bir"]);
     }
 
     #[test]
