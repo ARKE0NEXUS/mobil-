@@ -19,6 +19,7 @@ use mobil_core::blocked::{self, Blocked};
 use mobil_core::contacts::{self, Contact};
 use mobil_core::history::{self, CallKind as LoggedKind, Conversation};
 use mobil_core::phone::{self, Dial};
+use mobil_core::replies::{self, Replies};
 use mobil_core::sims::{Purpose, Sims};
 use mobil_core::telephony::CallState;
 use mobil_core::{desktop, files, sms};
@@ -66,6 +67,23 @@ fn load_blocked() -> Blocked {
     data_dir()
         .and_then(|dir| Blocked::load(&dir).ok())
         .unwrap_or_default()
+}
+
+/// The ready messages for declined calls
+fn show_replies(app: &AppWindow, turkish: bool) {
+    let replies = data_dir().and_then(|dir| Replies::load(&dir).ok());
+    let texts = replies.unwrap_or_default().texts(turkish);
+    let backend = app.global::<Backend>();
+    backend.set_reply_limit(i32::try_from(replies::MAX_CHARS).unwrap_or(i32::MAX));
+    let shown = backend.get_replies();
+    if shown.row_count() == texts.len() {
+        // Row by row: another one may hold a text that is not saved yet
+        for (index, text) in texts.iter().enumerate() {
+            shown.set_row_data(index, text.into());
+        }
+    } else {
+        backend.set_replies(model(texts.iter().map(SharedString::from).collect()));
+    }
 }
 
 fn title(contacts: &[Contact], number: &str, turkish: bool) -> String {
@@ -279,6 +297,7 @@ pub fn show_calls(app: &AppWindow, call: &Call, other: &Call) {
         shown.title = call.name.as_str().into();
         shown.number = phone::display(&call.number).into();
         shown.sim = call.sim.as_str().into();
+        shown.can_message = phone::can_receive_message(&call.number);
         shown.can_hold = !phone::is_emergency(&call.number);
         backend.set_call_seconds(i32::try_from(call.seconds).unwrap_or(i32::MAX));
     }
@@ -612,8 +631,21 @@ fn connect_messages(app: &AppWindow, turkish: bool) {
     });
 }
 
-fn connect_calls(app: &AppWindow) {
+fn connect_calls(app: &AppWindow, turkish: bool) {
     let backend = app.global::<Backend>();
+    let weak = app.as_weak();
+    backend.on_decline_with(move |text| {
+        let decline = move || bus::call("DeclineWith", &(text.as_str(),)).map(drop);
+        run_action(&weak, Notice::MessageFailed, decline, |_, ()| {});
+    });
+    let weak = app.as_weak();
+    backend.on_set_reply(move |index, text| {
+        let index = u32::try_from(index).unwrap_or(u32::MAX);
+        let save = move || bus::call("SetReadyMessage", &(index, text.as_str())).map(drop);
+        run_action(&weak, Notice::SaveFailed, save, move |app, ()| {
+            show_replies(app, turkish);
+        });
+    });
     let weak = app.as_weak();
     backend.on_dial(move |number| dial(&weak, number.into()));
     let weak = app.as_weak();
@@ -753,7 +785,8 @@ fn close_when_ended(app: &AppWindow) {
 /// Fills the window with live data and connects every callback.
 pub fn connect(app: &AppWindow, turkish: bool) {
     app.global::<Theme>().set_dark(desktop::prefers_dark());
-    connect_calls(app);
+    connect_calls(app, turkish);
+    show_replies(app, turkish);
     connect_sims(app);
     connect_blocked(app, turkish);
     connect_messages(app, turkish);

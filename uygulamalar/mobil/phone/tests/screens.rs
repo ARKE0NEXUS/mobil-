@@ -120,6 +120,11 @@ fn sample(app: &AppWindow, sims: &[Sim], turkish: bool) {
     let backend = app.global::<Backend>();
     backend.set_block_hidden(true);
     backend.set_blocked(model(blocked_entries(&blocked, &contacts)));
+    let replies = mobil_core::replies::Replies::default().texts(turkish);
+    backend.set_replies(model(
+        replies.iter().map(slint::SharedString::from).collect(),
+    ));
+    backend.set_reply_limit(100);
     backend.set_recent_callers(model(recent_callers(&calls, &contacts, &blocked)));
     backend.set_calls(model(call_entries(&calls, &contacts, &known, turkish)));
     backend.set_contacts(model(contact_entries(&contacts, "")));
@@ -182,7 +187,9 @@ fn every_page_renders() {
         (View::EditContact, "edit-contact"),
         (View::Messages, "messages"),
         (View::Conversation, "conversation"),
+        (View::CallSettings, "call-settings"),
         (View::Blocked, "blocked"),
+        (View::Replies, "replies"),
     ];
     let mut seen = HashSet::new();
     let mut english = Vec::new();

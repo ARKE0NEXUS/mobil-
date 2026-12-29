@@ -41,6 +41,12 @@ msgstr "Aranıyor..."
 msgid "Close"
 msgstr "Kapat"
 
+msgid "Call settings"
+msgstr "Arama ayarları"
+
+msgid "Choose one of them to decline a call, also on the lock screen. Save an empty message to get the original one back."
+msgstr "Aramayı reddederken birini seçin; kilit ekranında da çıkarlar. Boş kaydederseniz ilk hali geri gelir."
+
 msgid "Contact"
 msgstr "Kişi"
 
@@ -52,6 +58,9 @@ msgstr "Kaydedilemedi."
 
 msgid "Decline"
 msgstr "Reddet"
+
+msgid "Decline with a message"
+msgstr "Mesajla reddet"
 
 msgid "Delete contact"
 msgstr "Kişiyi sil"
@@ -113,6 +122,9 @@ msgstr "Henüz kişi yok."
 msgid "No messages yet."
 msgstr "Henüz mesaj yok."
 
+msgid "Message {}"
+msgstr "{}. mesaj"
+
 msgid "No network"
 msgstr "Şebeke yok"
 
@@ -133,6 +145,9 @@ msgstr "Telefon"
 
 msgid "Phone number"
 msgstr "Telefon numarası"
+
+msgid "Ready messages"
+msgstr "Hazır mesajlar"
 
 msgid "Recent callers who are not in your contacts"
 msgstr "Kişilerinizde olmayan son arayanlar"
@@ -232,6 +247,12 @@ msgstr "Mesaj yaz"
 
 msgid "Your calls appear here."
 msgstr "Aramalarınız burada görünür."
+
+msgid "To decline a call with a message"
+msgstr "Aramayı mesajla reddetmek için"
+
+msgid "{} characters at most"
+msgstr "En çok {} karakter"
 
 msgid "{} is calling"
 msgstr "{} arıyor"

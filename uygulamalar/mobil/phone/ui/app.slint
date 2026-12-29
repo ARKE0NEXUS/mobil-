@@ -4,6 +4,7 @@ import {
     SimEntry, SmsSize, View
 } from "backend.slint";
 import { BlockedView } from "blocked.slint";
+import { CallSettingsView, RepliesView } from "call-settings.slint";
 import { CallView } from "call.slint";
 import { DialerView } from "dialer.slint";
 import { MessagesView } from "messages.slint";
@@ -32,9 +33,21 @@ export component AppWindow inherits Window {
     if root.view == View.blocked: BlockedView {
         width: 100%;
         height: 100%;
-        back => { Backend.notice = Notice.none; Backend.block-draft = ""; root.view = View.recents; }
+        back => { Backend.notice = Notice.none; Backend.block-draft = ""; root.view = View.call-settings; }
     }
-    if root.view != View.call && root.view != View.sims && root.view != View.blocked && !root.messaging: DialerView {
+    if root.view == View.call-settings: CallSettingsView {
+        width: 100%;
+        height: 100%;
+        back => { root.view = View.recents; }
+        open(view) => { root.view = view; }
+    }
+    if root.view == View.replies: RepliesView {
+        width: 100%;
+        height: 100%;
+        back => { Backend.notice = Notice.none; root.view = View.call-settings; }
+    }
+    if root.view != View.call && root.view != View.sims && root.view != View.blocked
+        && root.view != View.call-settings && root.view != View.replies && !root.messaging: DialerView {
         width: 100%;
         height: 100%;
         view <=> root.view;

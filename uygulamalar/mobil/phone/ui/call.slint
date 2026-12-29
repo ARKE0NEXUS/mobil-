@@ -3,6 +3,31 @@ import { IconButton, PillButton } from "../../kit/components.slint";
 import { Backend, CallPhase } from "backend.slint";
 import { Avatar, Keypad } from "parts.slint";
 
+/// A whole message in as many lines as it needs
+component MessageButton inherits Rectangle {
+    in property <string> text;
+    callback clicked();
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: touch.pressed ? Theme.pressed : Theme.surface;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    VerticalLayout {
+        padding: 14px;
+        Text {
+            text: root.text;
+            color: Theme.text;
+            font-size: 16px;
+            font-weight: 600;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
 export component CallView inherits Rectangle {
     property <bool> show-keypad;
     property <string> tones;
@@ -10,6 +35,10 @@ export component CallView inherits Rectangle {
     property <CallPhase> other: Backend.other-call.phase;
     /// A second call can come while the keypad is open
     property <bool> keypad: root.show-keypad && root.phase == CallPhase.active;
+    /// Only this caller gets a ready message, not one who calls in the meantime
+    property <string> message-for;
+    property <bool> choosing: root.phase == CallPhase.incoming && root.message-for != ""
+        && root.message-for == Backend.call.number;
     property <int> minutes: (Backend.call-seconds / 60).floor();
     property <int> rest: Backend.call-seconds.mod(60);
     background: Theme.background;
@@ -23,9 +52,9 @@ export component CallView inherits Rectangle {
         x: (parent.width - self.width) / 2;
         width: min(parent.width, 420px);
         padding: 24px;
-        padding-top: root.keypad ? 24px : 72px;
+        padding-top: root.keypad || root.choosing ? 24px : 72px;
         spacing: 12px;
-        if !root.keypad: HorizontalLayout {
+        if !root.keypad && !root.choosing: HorizontalLayout {
             alignment: center;
             Avatar { initial: ""; size: 112px; }
         }
@@ -114,7 +143,24 @@ export component CallView inherits Rectangle {
             primary: false;
             clicked => { Backend.add-call(); }
         }
-        if root.phase != CallPhase.none: HorizontalLayout {
+        if root.phase == CallPhase.incoming && Backend.call.can-message && !root.choosing: PillButton {
+            text: @tr("Decline with a message");
+            primary: false;
+            clicked => { root.message-for = Backend.call.number; }
+        }
+        if root.choosing: VerticalLayout {
+            spacing: 10px;
+            for message in Backend.replies: MessageButton {
+                text: message;
+                clicked => { root.message-for = ""; Backend.decline-with(message); }
+            }
+            PillButton {
+                text: @tr("Back");
+                primary: false;
+                clicked => { root.message-for = ""; }
+            }
+        }
+        if root.phase != CallPhase.none && !root.choosing: HorizontalLayout {
             alignment: space-around;
             height: 96px;
             VerticalLayout {

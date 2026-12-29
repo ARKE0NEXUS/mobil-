@@ -1,4 +1,4 @@
-export enum View { keypad, recents, contacts, contact, edit-contact, messages, conversation, call, sims, blocked }
+export enum View { keypad, recents, contacts, contact, edit-contact, messages, conversation, call, sims, call-settings, blocked, replies }
 
 export enum CallKind { outgoing, incoming, missed, blocked }
 
@@ -43,6 +43,7 @@ export struct CurrentCall {
     /// Name of the SIM card, when several are in use
     sim: string,
     can-hold: bool,
+    can-message: bool,
 }
 
 export struct SimEntry {
@@ -95,6 +96,9 @@ export global Backend {
     /// The one that waits behind it
     in property <CurrentCall> other-call;
     in-out property <int> call-seconds;
+    /// Ready messages for declined calls
+    in property <[string]> replies;
+    in property <int> reply-limit;
 
     /// Conversation that is open; "" while the recipient is still being typed
     in-out property <string> conversation;
@@ -129,6 +133,8 @@ export global Backend {
     callback dial(number: string);
     callback answer();
     callback hang-up();
+    callback decline-with(text: string);
+    callback set-reply(index: int, text: string);
     /// Changes between two calls, or holds and resumes the only one
     callback switch-calls();
     /// Opens the keypad for a second call

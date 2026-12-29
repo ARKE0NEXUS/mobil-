@@ -60,6 +60,9 @@ yüzden uygulama kapalıyken de arama ve mesaj gelir, telefon kilitliyken arama 
   numaralar ayrıca engellenir. Engellenen arama çalmadan reddedilir ve son aramalarda "Engellendi" olarak görünür. Mesaj
   silinmez: sessizce saklanır, konuşma engel kalkana kadar gizlenir. Rehberdeki kişiler başlangıç kuralından etkilenmez.
   Acil numaralar engellenemez; acil aramadan sonraki 48 saat kimse engellenmez, çünkü ekipler geri arayabilir.
+- **Hazır mesajlar:** Telefon › Son aramalar › Arama ayarları'nda dört ret mesajı değiştirilebilir (en çok 100 karakter,
+  boş kayıt ilk metni geri getirir). `ReadyMessages`/`SetReadyMessage` ile okunur ve yazılır; arama ekranı ve kilit ekranı
+  aynı metinleri gösterir.
 - **Kilit ekranı:** gelen arama hazır bir mesajla reddedilebilir; mesaj aramanın geldiği SIM'den gider, gönderilemezse
   bildirim çıkar. SIM kart kilitliyse saatin yanında "SIM kilitli" düğmesi görünür; PIN, PUK ve yeni PIN oradan girilir.
   Bu sayfa kendiliğinden açılmaz: o sırada yazılan telefon PIN'i karta gidip bir deneme hakkı yakardı. Biçimi yanlış
