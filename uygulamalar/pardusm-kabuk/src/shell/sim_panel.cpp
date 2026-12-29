@@ -145,17 +145,16 @@ void SimPanel::refresh()
     // The signal strength changes often; nobody sees the answer while the phone is unlocked
     if (!window()->isVisible() || !QDBusConnection::sessionBus().isConnected())
         return;
-    if (asking_) {
+    if (question_) {
         ask_again_ = true;
         return;
     }
-    asking_ = true;
     QDBusMessage msg = telephony_call(QStringLiteral("Sims"));
     msg.setAutoStartService(false);
-    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(msg), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *self) {
+    question_ = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(msg), this);
+    connect(question_, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *self) {
         self->deleteLater();
-        asking_ = false;
+        question_ = nullptr;
         if (!self->isError())
             show_sims(parse_sims(self->reply()));
         if (ask_again_) {

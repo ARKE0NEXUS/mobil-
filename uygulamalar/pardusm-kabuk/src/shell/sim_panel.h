@@ -62,7 +62,7 @@ private:
     QString new_pin_;
     QString problem_;
     bool sending_ = false;
-    bool asking_ = false;
+    QDBusPendingCallWatcher *question_ = nullptr;  // While the service is asked for the cards
     bool ask_again_ = false;
 
     QLabel *title_label_ = nullptr;
