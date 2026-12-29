@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome
+Name[tr]=Hoş Geldiniz
+Comment=First-start guide
+Comment[tr]=İlk kurulum rehberi
+Exec=mobil-center --welcome
+Icon=io.github.arke0nexus.mobil.Center
+Terminal=false
+Categories=Settings;
+X-Purism-FormFactor=Workstation;Mobile;

@@ -1,0 +1,62 @@
+export struct DeviceFacts {
+    system: string,
+    model: string,
+    kernel: string,
+    memory: string,
+    storage: string,
+}
+
+export struct CardData {
+    name: string,
+    blood-type: string,
+    allergies: string,
+    medications: string,
+    notes: string,
+    contact-name: string,
+    contact-phone: string,
+}
+
+// Outcome of the last action. Rust picks the value, the UI owns the wording.
+export enum Notice {
+    none,
+    pin-changed,
+    pin-mismatch,
+    pin-not-digits,
+    pin-length,
+    pin-too-simple,
+    wrong-pin,
+    blocked,
+    saved,
+    save-failed,
+    firewall-changed,
+    resetting,
+    unavailable,
+    failed,
+}
+
+export global Backend {
+    in property <DeviceFacts> device;
+    in-out property <CardData> card;
+    in property <string> report;
+    /// The settings service answered; the next three values are meaningful
+    in property <bool> service-ready;
+    in property <bool> factory-pin;
+    in property <bool> firewall;
+    in property <bool> sealed-system;
+    in property <bool> busy;
+    in-out property <Notice> notice;
+    in property <int> wait-seconds;
+
+    out property <bool> protected: service-ready && !factory-pin && firewall && sealed-system;
+
+    callback change-pin(current: string, new: string, repeated: string);
+    /// First start: the factory PIN is known, so it is not asked for
+    callback set-first-pin(new: string, repeated: string);
+    callback set-firewall(pin: string, enabled: bool);
+    callback factory-reset(pin: string);
+    callback save-card(card: CardData);
+    callback refresh-report();
+    callback open-network();
+    callback set-dark(enabled: bool);
+    callback finish-welcome();
+}

@@ -1,0 +1,62 @@
+name: Uygulamalar
+
+# Rust + Slint uygulamaları (uygulamalar/mobil): biçim, clippy, testler ve ekran resimleri
+on:
+  push:
+    paths: ['uygulamalar/mobil/**', '.github/workflows/uygulamalar.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: uygulamalar-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  uygulamalar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: uygulamalar/mobil
+    env:
+      CARGO_INCREMENTAL: 0
+      MOBIL_SCREENS: ${{ github.workspace }}/ekranlar
+    steps:
+      - uses: actions/checkout@v5
+      - name: Rust 1.94 (tabandaki sürüm)
+        run: |
+          rustup toolchain install 1.94.1 --profile minimal -c clippy -c rustfmt
+          rustup default 1.94.1
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            uygulamalar/mobil/target
+          key: mobil-${{ hashFiles('uygulamalar/mobil/Cargo.lock') }}
+      - name: Biçim
+        run: cargo fmt --all --check
+      - name: Derle ve test et
+        run: |
+          fc-list | grep -q DejaVuSans.ttf || sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+          cargo test --workspace --locked --no-fail-fast
+      - name: Clippy
+        if: ${{ !cancelled() }}
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Ekranları PNG yap
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -c 'import PIL' 2>/dev/null || sudo apt-get install -y --no-install-recommends python3-pil
+          python3 - <<'P'
+          import glob, os
+          from PIL import Image
+          for f in glob.glob(os.environ["MOBIL_SCREENS"] + "/*.ppm"):
+              Image.open(f).save(f[:-3] + "png"); os.remove(f)
+          P
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: uygulama-ekranlari
+          path: ekranlar/
+          retention-days: 14

@@ -1,0 +1,33 @@
+import { Theme } from "theme.slint";
+import { Backend, Notice } from "backend.slint";
+
+export component NoticeBar inherits Rectangle {
+    property <bool> good: Backend.notice == Notice.pin-changed || Backend.notice == Notice.saved
+        || Backend.notice == Notice.firewall-changed || Backend.notice == Notice.resetting;
+    property <color> tint: root.good ? Theme.good : Theme.danger;
+    background: root.tint.with-alpha(0.12);
+    border-radius: 14px;
+    VerticalLayout {
+        padding: 14px;
+        Text {
+            color: root.tint;
+            font-size: 15px;
+            font-weight: 600;
+            wrap: word-wrap;
+            accessible-role: text;
+            text: Backend.notice == Notice.pin-changed ? @tr("PIN changed. Use it on the lock screen.")
+                : Backend.notice == Notice.pin-mismatch ? @tr("The two PINs are not the same.")
+                : Backend.notice == Notice.pin-not-digits ? @tr("A PIN can only contain digits.")
+                : Backend.notice == Notice.pin-length ? @tr("A PIN has 6 to 12 digits.")
+                : Backend.notice == Notice.pin-too-simple ? @tr("This PIN is too easy to guess.")
+                : Backend.notice == Notice.wrong-pin ? @tr("The current PIN is wrong.")
+                : Backend.notice == Notice.blocked ? @tr("Too many wrong attempts. Try again in {} seconds.", Backend.wait-seconds)
+                : Backend.notice == Notice.saved ? @tr("Saved.")
+                : Backend.notice == Notice.save-failed ? @tr("Could not save.")
+                : Backend.notice == Notice.firewall-changed ? @tr("Firewall setting changed.")
+                : Backend.notice == Notice.resetting ? @tr("The phone restarts and erases everything.")
+                : Backend.notice == Notice.unavailable ? @tr("The settings service is not running.")
+                : @tr("Something went wrong. Nothing was changed.");
+        }
+    }
+}

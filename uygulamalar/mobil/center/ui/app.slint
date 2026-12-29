@@ -1,0 +1,22 @@
+import { Theme } from "theme.slint";
+import { Backend, CardData, DeviceFacts, Notice } from "backend.slint";
+import { CenterView, View } from "center.slint";
+import { WelcomeView } from "welcome.slint";
+
+export { Backend, CardData, DeviceFacts, Notice, Theme, View }
+
+export component AppWindow inherits Window {
+    in-out property <bool> welcome;
+    in-out property <View> view;
+    in-out property <int> welcome-step;
+
+    title: root.welcome ? @tr("Welcome") : @tr("System Center");
+    background: Theme.background;
+    default-font-size: 16px;
+    preferred-width: 360px;
+    preferred-height: 720px;
+    min-width: 300px;
+
+    if !root.welcome: CenterView { width: 100%; height: 100%; view <=> root.view; }
+    if root.welcome: WelcomeView { width: 100%; height: 100%; step <=> root.welcome-step; }
+}

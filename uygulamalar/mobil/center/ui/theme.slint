@@ -1,0 +1,17 @@
+// Colours follow the shell's palette (uygulamalar/pardusm-kabuk/src/common/theme.h)
+export global Theme {
+    in-out property <bool> dark;
+    out property <color> background: dark ? #0b1220 : #f3f6fa;
+    out property <color> surface: dark ? #162033 : #ffffff;
+    out property <color> field: dark ? #0f1828 : #eef2f7;
+    out property <color> pressed: dark ? #22304a : #e6edf5;
+    out property <color> border: dark ? #26344e : #e1e8f0;
+    out property <color> text: dark ? #f1f5f9 : #0f172a;
+    out property <color> muted: dark ? #a3b1c6 : #475569;
+    out property <color> accent: dark ? #38bdf8 : #0369a1;
+    out property <color> on-accent: dark ? #0f172a : #ffffff;
+    out property <color> good: dark ? #4ade80 : #15803d;
+    out property <color> warning: dark ? #fbbf24 : #b45309;
+    out property <color> danger: dark ? #f87171 : #b91c1c;
+    out property <length> radius: 18px;
+}

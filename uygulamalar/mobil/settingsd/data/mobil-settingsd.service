@@ -1,0 +1,26 @@
+[Unit]
+Description=Mobile OS settings service (PIN, firewall, factory reset)
+
+[Service]
+Type=dbus
+BusName=io.github.arke0nexus.mobil.Settings
+ExecStart=/usr/libexec/mobil-settingsd
+# /etc stays writable: chpasswd replaces /etc/shadow
+ProtectSystem=true
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+UMask=0077

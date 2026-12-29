@@ -1,0 +1,12 @@
+//! Logic shared by the Mobile OS apps and the settings service.
+//! No UI toolkit and no D-Bus here, so everything is testable on any host.
+
+pub mod attempts;
+pub mod device;
+pub mod emergency;
+pub mod pin;
+pub mod report;
+
+/// Well-known bus name, object path and interface of the settings service.
+pub const SERVICE_NAME: &str = "io.github.arke0nexus.mobil.Settings";
+pub const SERVICE_PATH: &str = "/io/github/arke0nexus/mobil/Settings";

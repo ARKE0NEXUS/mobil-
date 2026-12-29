@@ -1,0 +1,160 @@
+import { Theme } from "theme.slint";
+import { Card, Field, Icon, Paragraph, PillButton, Row, Toggle } from "components.slint";
+import { Backend, Notice } from "backend.slint";
+import { NoticeBar } from "notice.slint";
+
+component Step inherits Rectangle {
+    in property <image> icon;
+    in property <string> title;
+    in property <string> body;
+    flick := Flickable {
+        viewport-width: self.width;
+        viewport-height: max(self.height, column.preferred-height);
+        column := VerticalLayout {
+            x: (flick.width - self.width) / 2;
+            width: min(flick.width, 560px);
+            alignment: start;
+            padding: 24px;
+            padding-top: 40px;
+            spacing: 16px;
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 88px;
+                    height: 88px;
+                    border-radius: 28px;
+                    background: Theme.accent.with-alpha(0.14);
+                    Icon { source: root.icon; width: 44px; height: 44px; }
+                }
+            }
+            Text {
+                text: root.title;
+                color: Theme.text;
+                font-size: 26px;
+                font-weight: 700;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            Paragraph { text: root.body; horizontal-alignment: center; }
+            @children
+        }
+    }
+}
+
+export component WelcomeView inherits Rectangle {
+    in-out property <int> step;
+    out property <int> last-step: 4;
+    // The factory PIN is public, so the guide does not end before it is replaced
+    property <bool> pin-required: Backend.service-ready && Backend.factory-pin;
+
+    background: Theme.background;
+    VerticalLayout {
+        Rectangle {
+            vertical-stretch: 1;
+            if root.step == 0: Step {
+                icon: @image-url("icons/phone.svg");
+                title: @tr("Welcome");
+                body: @tr("Let's prepare your phone in a few short steps.");
+                Card {
+                    Row {
+                        icon: @image-url("icons/shield.svg");
+                        tint: Theme.good;
+                        title: @tr("Sealed system");
+                        subtitle: @tr("Apps cannot change system files.");
+                    }
+                    Row {
+                        icon: @image-url("icons/lock.svg");
+                        title: @tr("Nothing is collected");
+                        subtitle: @tr("The system sends no usage data.");
+                    }
+                }
+            }
+            if root.step == 1: Step {
+                icon: @image-url("icons/wifi.svg");
+                title: @tr("Connect to the internet");
+                body: @tr("Choose a Wi-Fi network or turn on mobile data. You can also do this later.");
+                PillButton { primary: false; text: @tr("Open network panel"); clicked => { Backend.open-network(); } }
+            }
+            if root.step == 2: Step {
+                icon: @image-url("icons/moon.svg");
+                title: @tr("Appearance");
+                body: @tr("You can change this later in System Center.");
+                Card {
+                    Row {
+                        icon: @image-url("icons/moon.svg");
+                        title: @tr("Dark theme");
+                        subtitle: @tr("Easier on the eyes in the dark");
+                        VerticalLayout {
+                            alignment: center;
+                            Toggle {
+                                label: @tr("Dark theme");
+                                checked: Theme.dark;
+                                toggled => { Backend.set-dark(!Theme.dark); }
+                            }
+                        }
+                    }
+                }
+            }
+            if root.step == 3: Step {
+                icon: @image-url("icons/lock.svg");
+                title: @tr("Choose your PIN");
+                body: root.pin-required
+                    ? @tr("Every phone leaves the factory with the same PIN. Replace it with 6 to 12 digits only you know.")
+                    : @tr("Your phone has its own PIN.");
+                if Backend.notice != Notice.none: NoticeBar { }
+                if !Backend.service-ready: Paragraph {
+                    horizontal-alignment: center;
+                    text: @tr("The settings service is not running. Set your PIN later in System Center.");
+                }
+                if root.pin-required: VerticalLayout {
+                    spacing: 14px;
+                    new-pin := Field { label: @tr("New PIN"); input-type: InputType.password; }
+                    repeated := Field { label: @tr("Repeat new PIN"); input-type: InputType.password; }
+                    PillButton {
+                        enabled: !Backend.busy && new-pin.text != "";
+                        text: @tr("Set PIN");
+                        clicked => {
+                            Backend.set-first-pin(new-pin.text, repeated.text);
+                            new-pin.text = "";
+                            repeated.text = "";
+                        }
+                    }
+                }
+            }
+            if root.step == root.last-step: Step {
+                icon: @image-url("icons/check.svg");
+                title: @tr("You are ready");
+                body: @tr("Fill in your emergency card in System Center when you have a minute.");
+            }
+        }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 8px;
+            for index in root.last-step + 1: Rectangle {
+                width: index == root.step ? 22px : 8px;
+                height: 8px;
+                border-radius: 4px;
+                background: index == root.step ? Theme.accent : Theme.muted.with-alpha(0.35);
+                animate width { duration: 180ms; }
+            }
+        }
+        HorizontalLayout {
+            padding: 20px;
+            spacing: 12px;
+            if root.step > 0: PillButton {
+                primary: false;
+                text: @tr("Back");
+                clicked => { Backend.notice = Notice.none; root.step -= 1; }
+            }
+            PillButton {
+                horizontal-stretch: 1;
+                enabled: root.step != 3 || !root.pin-required;
+                text: root.step == root.last-step ? @tr("Start") : @tr("Next");
+                clicked => {
+                    Backend.notice = Notice.none;
+                    if (root.step == root.last-step) { Backend.finish-welcome(); } else { root.step += 1; }
+                }
+            }
+        }
+    }
+}

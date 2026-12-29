@@ -1,0 +1,5 @@
+[D-BUS Service]
+Name=io.github.arke0nexus.mobil.Settings
+Exec=/bin/false
+User=root
+SystemdService=mobil-settingsd.service

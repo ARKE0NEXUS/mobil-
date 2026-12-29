@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=System Center
+Name[tr]=Sistem Merkezi
+Comment=PIN, firewall, emergency card and device details
+Comment[tr]=PIN, güvenlik duvarı, acil durum kartı ve cihaz bilgileri
+Exec=mobil-center
+Icon=io.github.arke0nexus.mobil.Center
+Terminal=false
+Categories=Settings;
+Keywords=security;pin;firewall;emergency;güvenlik;acil;tanı;
+X-Purism-FormFactor=Workstation;Mobile;

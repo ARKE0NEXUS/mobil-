@@ -1,0 +1,264 @@
+import { Theme } from "theme.slint";
+import { Card, Field, Icon, Page, Paragraph, PillButton, Row, SectionTitle, Toggle } from "components.slint";
+import { Backend, CardData, Notice } from "backend.slint";
+import { NoticeBar } from "notice.slint";
+
+export enum View { home, device, security, emergency, updates, diagnostics, reset }
+
+component HomePage inherits Page {
+    callback open(view: View);
+    title: @tr("System Center");
+    can-go-back: false;
+
+    Rectangle {
+        border-radius: 22px;
+        background: Backend.protected ? Theme.good.with-alpha(0.13) : Theme.warning.with-alpha(0.14);
+        HorizontalLayout {
+            padding: 18px;
+            spacing: 16px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 54px;
+                    height: 54px;
+                    border-radius: 27px;
+                    background: Backend.protected ? Theme.good : Theme.warning;
+                    Icon { source: @image-url("icons/shield.svg"); tint: Theme.surface; width: 28px; height: 28px; }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                spacing: 3px;
+                Text {
+                    text: Backend.protected ? @tr("Your phone is protected") : @tr("Protection needs attention");
+                    color: Theme.text;
+                    font-size: 18px;
+                    font-weight: 700;
+                    wrap: word-wrap;
+                }
+                Paragraph {
+                    text: !Backend.service-ready ? @tr("The settings service is not running.")
+                        : Backend.factory-pin ? @tr("The factory PIN is still in use. Anyone can unlock this phone.")
+                        : !Backend.firewall ? @tr("The firewall is off.")
+                        : !Backend.sealed-system ? @tr("System files can be changed on this phone.")
+                        : @tr("Own PIN, firewall on, system files sealed.");
+                }
+            }
+        }
+    }
+    Card {
+        Row {
+            icon: @image-url("icons/shield.svg");
+            tint: Theme.good;
+            title: @tr("Security");
+            subtitle: @tr("PIN and firewall");
+            clickable: true;
+            clicked => { root.open(View.security); }
+        }
+        Row {
+            icon: @image-url("icons/heart.svg");
+            tint: Theme.danger;
+            title: @tr("Emergency card");
+            subtitle: @tr("Shown on the lock screen without unlocking");
+            clickable: true;
+            clicked => { root.open(View.emergency); }
+        }
+        Row {
+            icon: @image-url("icons/update.svg");
+            title: @tr("Updates");
+            subtitle: Backend.device.system;
+            clickable: true;
+            clicked => { root.open(View.updates); }
+        }
+    }
+    Card {
+        Row {
+            icon: @image-url("icons/moon.svg");
+            title: @tr("Dark theme");
+            VerticalLayout {
+                alignment: center;
+                Toggle {
+                    label: @tr("Dark theme");
+                    checked: Theme.dark;
+                    toggled => { Backend.set-dark(!Theme.dark); }
+                }
+            }
+        }
+        Row {
+            icon: @image-url("icons/phone.svg");
+            title: @tr("About this phone");
+            subtitle: Backend.device.model;
+            clickable: true;
+            clicked => { root.open(View.device); }
+        }
+        Row {
+            icon: @image-url("icons/pulse.svg");
+            title: @tr("Diagnostics");
+            clickable: true;
+            clicked => { Backend.refresh-report(); root.open(View.diagnostics); }
+        }
+        Row {
+            icon: @image-url("icons/reset.svg");
+            tint: Theme.danger;
+            title: @tr("Factory reset");
+            clickable: true;
+            clicked => { root.open(View.reset); }
+        }
+    }
+}
+
+component FactRow inherits VerticalLayout {
+    in property <string> label;
+    in property <string> value;
+    padding: 12px;
+    padding-left: 16px;
+    padding-right: 16px;
+    spacing: 2px;
+    SectionTitle { text: root.label; }
+    Text {
+        text: root.value == "" ? @tr("Unknown") : root.value;
+        color: Theme.text;
+        font-size: 16px;
+        wrap: word-wrap;
+    }
+}
+
+component DevicePage inherits Page {
+    title: @tr("About this phone");
+    Card {
+        FactRow { label: @tr("System"); value: Backend.device.system; }
+        FactRow { label: @tr("Model"); value: Backend.device.model; }
+        FactRow { label: @tr("Kernel"); value: Backend.device.kernel; }
+        FactRow { label: @tr("Memory"); value: Backend.device.memory; }
+        FactRow { label: @tr("Free storage"); value: Backend.device.storage; }
+    }
+}
+
+component SecurityPage inherits Page {
+    title: @tr("Security");
+    if Backend.notice != Notice.none: NoticeBar { }
+    Card {
+        Row {
+            icon: @image-url("icons/wall.svg");
+            tint: Backend.firewall ? Theme.good : Theme.warning;
+            title: @tr("Firewall");
+            subtitle: Backend.firewall ? @tr("On. Blocks connections from outside.") : @tr("Off");
+        }
+        Row {
+            icon: @image-url("icons/phone.svg");
+            tint: Backend.sealed-system ? Theme.good : Theme.warning;
+            title: @tr("System files");
+            subtitle: Backend.sealed-system ? @tr("Sealed. Apps cannot change them.") : @tr("Writable");
+        }
+    }
+    SectionTitle { text: @tr("Current PIN, needed for every change on this page"); }
+    current := Field { label: @tr("Current PIN"); input-type: InputType.password; }
+    PillButton {
+        primary: false;
+        enabled: Backend.service-ready && !Backend.busy && current.text != "";
+        text: Backend.firewall ? @tr("Turn firewall off") : @tr("Turn firewall on");
+        clicked => { Backend.set-firewall(current.text, !Backend.firewall); current.text = ""; }
+    }
+    SectionTitle { text: @tr("New lock screen PIN (6 to 12 digits)"); }
+    new-pin := Field { label: @tr("New PIN"); input-type: InputType.password; }
+    repeated := Field { label: @tr("Repeat new PIN"); input-type: InputType.password; }
+    PillButton {
+        enabled: Backend.service-ready && !Backend.busy && current.text != "" && new-pin.text != "";
+        text: @tr("Change PIN");
+        clicked => {
+            Backend.change-pin(current.text, new-pin.text, repeated.text);
+            current.text = "";
+            new-pin.text = "";
+            repeated.text = "";
+        }
+    }
+}
+
+component EmergencyPage inherits Page {
+    title: @tr("Emergency card");
+    Paragraph { text: @tr("Anyone holding your phone can read this card on the lock screen. Fill in only what first responders need."); }
+    if Backend.notice != Notice.none: NoticeBar { }
+    name := Field { label: @tr("Full name"); text: Backend.card.name; }
+    blood := Field { label: @tr("Blood type"); text: Backend.card.blood-type; }
+    allergies := Field { label: @tr("Allergies"); text: Backend.card.allergies; }
+    medications := Field { label: @tr("Medications"); text: Backend.card.medications; }
+    notes := Field { label: @tr("Medical notes"); text: Backend.card.notes; }
+    contact := Field { label: @tr("Emergency contact"); text: Backend.card.contact-name; }
+    phone := Field { label: @tr("Contact phone"); text: Backend.card.contact-phone; }
+    PillButton {
+        text: @tr("Save");
+        clicked => {
+            Backend.save-card({
+                name: name.text,
+                blood-type: blood.text,
+                allergies: allergies.text,
+                medications: medications.text,
+                notes: notes.text,
+                contact-name: contact.text,
+                contact-phone: phone.text,
+            });
+        }
+    }
+}
+
+component UpdatesPage inherits Page {
+    title: @tr("Updates");
+    Card {
+        FactRow { label: @tr("Installed version"); value: Backend.device.system; }
+    }
+    Paragraph { text: @tr("The whole system is replaced as one image; single packages are never changed on the phone."); }
+    Paragraph { text: @tr("This version cannot download updates yet. New versions are installed from a computer."); }
+}
+
+component DiagnosticsPage inherits Page {
+    title: @tr("Diagnostics");
+    Paragraph { text: @tr("Contains no personal data. You can share it when you report a problem."); }
+    Card {
+        VerticalLayout {
+            padding: 14px;
+            TextInput {
+                text: Backend.report;
+                read-only: true;
+                single-line: false;
+                wrap: char-wrap;
+                color: Theme.text;
+                font-family: "DejaVu Sans Mono";
+                font-size: 13px;
+            }
+        }
+    }
+    PillButton {
+        primary: false;
+        text: @tr("Refresh");
+        clicked => { Backend.refresh-report(); }
+    }
+}
+
+component ResetPage inherits Page {
+    title: @tr("Factory reset");
+    Paragraph { text: @tr("Erases all accounts, messages, photos, apps and settings on this phone. This cannot be undone."); }
+    if Backend.notice != Notice.none: NoticeBar { }
+    pin := Field { label: @tr("Current PIN"); input-type: InputType.password; }
+    PillButton {
+        danger: true;
+        enabled: Backend.service-ready && !Backend.busy && pin.text != "";
+        text: @tr("Erase everything");
+        clicked => { Backend.factory-reset(pin.text); pin.text = ""; }
+    }
+}
+
+export component CenterView inherits Rectangle {
+    in-out property <View> view: View.home;
+    function home() { Backend.notice = Notice.none; root.view = View.home; }
+
+    if root.view == View.home: HomePage {
+        open(view) => { Backend.notice = Notice.none; root.view = view; }
+    }
+    if root.view == View.device: DevicePage { back => { root.home(); } }
+    if root.view == View.security: SecurityPage { back => { root.home(); } }
+    if root.view == View.emergency: EmergencyPage { back => { root.home(); } }
+    if root.view == View.updates: UpdatesPage { back => { root.home(); } }
+    if root.view == View.diagnostics: DiagnosticsPage { back => { root.home(); } }
+    if root.view == View.reset: ResetPage { back => { root.home(); } }
+}

@@ -1,0 +1,15 @@
+[package]
+name = "mobil-core"
+description = "Mobile OS app logic without UI or D-Bus: PIN rules, device facts, emergency card"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["fs"] }

@@ -1,0 +1,264 @@
+# Turkish translations of the Mobile OS System Center
+msgid ""
+msgstr "Language: tr\nContent-Type: text/plain; charset=UTF-8\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "A PIN can only contain digits."
+msgstr "PIN yalnızca rakamlardan oluşabilir."
+
+msgid "A PIN has 6 to 12 digits."
+msgstr "PIN 6 ile 12 rakam arasında olmalı."
+
+msgid "About this phone"
+msgstr "Telefon hakkında"
+
+msgid "Allergies"
+msgstr "Alerjiler"
+
+msgid "Anyone holding your phone can read this card on the lock screen. Fill in only what first responders need."
+msgstr "Telefonunuzu eline alan herkes bu kartı kilit ekranında okuyabilir. Yalnızca ilk yardım ekibinin bilmesi gerekenleri yazın."
+
+msgid "Appearance"
+msgstr "Görünüm"
+
+msgid "Apps cannot change system files."
+msgstr "Uygulamalar sistem dosyalarını değiştiremez."
+
+msgid "Back"
+msgstr "Geri"
+
+msgid "Blood type"
+msgstr "Kan grubu"
+
+msgid "Change PIN"
+msgstr "PIN'i değiştir"
+
+msgid "Choose a Wi-Fi network or turn on mobile data. You can also do this later."
+msgstr "Bir Wi-Fi ağı seçin ya da mobil veriyi açın. Bunu sonra da yapabilirsiniz."
+
+msgid "Choose your PIN"
+msgstr "PIN'inizi belirleyin"
+
+msgid "Connect to the internet"
+msgstr "İnternete bağlanın"
+
+msgid "Contact phone"
+msgstr "Yakınınızın telefonu"
+
+msgid "Contains no personal data. You can share it when you report a problem."
+msgstr "Kişisel veri içermez. Sorun bildirirken paylaşabilirsiniz."
+
+msgid "Could not save."
+msgstr "Kaydedilemedi."
+
+msgid "Current PIN"
+msgstr "Mevcut PIN"
+
+msgid "Current PIN, needed for every change on this page"
+msgstr "Bu sayfadaki her değişiklik için mevcut PIN gerekir"
+
+msgid "Dark theme"
+msgstr "Koyu tema"
+
+msgid "Diagnostics"
+msgstr "Tanı"
+
+msgid "Easier on the eyes in the dark"
+msgstr "Karanlıkta gözü daha az yorar"
+
+msgid "Emergency card"
+msgstr "Acil durum kartı"
+
+msgid "Emergency contact"
+msgstr "Acil durumda aranacak kişi"
+
+msgid "Erase everything"
+msgstr "Her şeyi sil"
+
+msgid "Erases all accounts, messages, photos, apps and settings on this phone. This cannot be undone."
+msgstr "Bu telefondaki bütün hesapları, mesajları, fotoğrafları, uygulamaları ve ayarları siler. Geri alınamaz."
+
+msgid "Every phone leaves the factory with the same PIN. Replace it with 6 to 12 digits only you know."
+msgstr "Bütün telefonlar aynı fabrika PIN'iyle gelir. Bunu yalnızca sizin bildiğiniz 6-12 rakamla değiştirin."
+
+msgid "Factory reset"
+msgstr "Fabrika ayarları"
+
+msgid "Fill in your emergency card in System Center when you have a minute."
+msgstr "Uygun olduğunuzda Sistem Merkezi'nden acil durum kartınızı doldurun."
+
+msgid "Firewall setting changed."
+msgstr "Güvenlik duvarı ayarı değişti."
+
+msgid "Firewall"
+msgstr "Güvenlik duvarı"
+
+msgid "Free storage"
+msgstr "Boş alan"
+
+msgid "Full name"
+msgstr "Ad soyad"
+
+msgid "Installed version"
+msgstr "Kurulu sürüm"
+
+msgid "Kernel"
+msgstr "Çekirdek"
+
+msgid "Let's prepare your phone in a few short steps."
+msgstr "Telefonunuzu birkaç kısa adımda hazırlayalım."
+
+msgid "Medical notes"
+msgstr "Sağlık notları"
+
+msgid "Medications"
+msgstr "İlaçlar"
+
+msgid "Memory"
+msgstr "Bellek"
+
+msgid "Model"
+msgstr "Cihaz modeli"
+
+msgid "New PIN"
+msgstr "Yeni PIN"
+
+msgid "New lock screen PIN (6 to 12 digits)"
+msgstr "Yeni kilit ekranı PIN'i (6-12 rakam)"
+
+msgid "Next"
+msgstr "İleri"
+
+msgid "Nothing is collected"
+msgstr "Veri toplanmaz"
+
+msgid "Off"
+msgstr "Kapalı"
+
+msgid "On. Blocks connections from outside."
+msgstr "Açık. Dışarıdan gelen bağlantıları engeller."
+
+msgid "Open network panel"
+msgstr "Ağ panelini aç"
+
+msgid "Own PIN, firewall on, system files sealed."
+msgstr "PIN size özel, güvenlik duvarı açık, sistem dosyaları mühürlü."
+
+msgid "PIN and firewall"
+msgstr "PIN ve güvenlik duvarı"
+
+msgid "PIN changed. Use it on the lock screen."
+msgstr "PIN değişti. Kilit ekranında yeni PIN'i kullanın."
+
+msgid "Protection needs attention"
+msgstr "Koruma eksik"
+
+msgid "Refresh"
+msgstr "Yenile"
+
+msgid "Repeat new PIN"
+msgstr "Yeni PIN (tekrar)"
+
+msgid "Save"
+msgstr "Kaydet"
+
+msgid "Saved."
+msgstr "Kaydedildi."
+
+msgid "Sealed system"
+msgstr "Mühürlü sistem"
+
+msgid "Sealed. Apps cannot change them."
+msgstr "Mühürlü. Uygulamalar değiştiremez."
+
+msgid "Security"
+msgstr "Güvenlik"
+
+msgid "Set PIN"
+msgstr "PIN'i ayarla"
+
+msgid "Shown on the lock screen without unlocking"
+msgstr "Kilit açılmadan kilit ekranında gösterilir"
+
+msgid "Something went wrong. Nothing was changed."
+msgstr "Bir sorun oluştu. İşlem tamamlanamadı."
+
+msgid "Start"
+msgstr "Başla"
+
+msgid "System Center"
+msgstr "Sistem Merkezi"
+
+msgid "System files can be changed on this phone."
+msgstr "Bu telefonda sistem dosyaları değiştirilebilir durumda."
+
+msgid "System files"
+msgstr "Sistem dosyaları"
+
+msgid "System"
+msgstr "Sistem"
+
+msgid "The current PIN is wrong."
+msgstr "Mevcut PIN yanlış."
+
+msgid "The factory PIN is still in use. Anyone can unlock this phone."
+msgstr "Fabrika PIN'i hâlâ kullanılıyor. Bu telefonun kilidini herkes açabilir."
+
+msgid "The firewall is off."
+msgstr "Güvenlik duvarı kapalı."
+
+msgid "The phone restarts and erases everything."
+msgstr "Telefon yeniden başlayıp her şeyi silecek."
+
+msgid "The settings service is not running. Set your PIN later in System Center."
+msgstr "Ayar servisi çalışmıyor. PIN'inizi sonra Sistem Merkezi'nden belirleyin."
+
+msgid "The settings service is not running."
+msgstr "Ayar servisi çalışmıyor."
+
+msgid "The system sends no usage data."
+msgstr "Sistem kullanım verisi göndermez."
+
+msgid "The two PINs are not the same."
+msgstr "İki PIN aynı değil."
+
+msgid "The whole system is replaced as one image; single packages are never changed on the phone."
+msgstr "Sistem tek bir imaj olarak bütünüyle yenilenir; telefonda tek tek paket değiştirilmez."
+
+msgid "This PIN is too easy to guess."
+msgstr "Bu PIN çok kolay tahmin edilir."
+
+msgid "This version cannot download updates yet. New versions are installed from a computer."
+msgstr "Bu sürüm güncellemeleri henüz kendisi indiremiyor. Yeni sürümler bilgisayardan kurulur."
+
+msgid "Too many wrong attempts. Try again in {} seconds."
+msgstr "Çok fazla yanlış deneme. {} saniye sonra yeniden deneyin."
+
+msgid "Turn firewall off"
+msgstr "Güvenlik duvarını kapat"
+
+msgid "Turn firewall on"
+msgstr "Güvenlik duvarını aç"
+
+msgid "Unknown"
+msgstr "Bilinmiyor"
+
+msgid "Updates"
+msgstr "Güncellemeler"
+
+msgid "Welcome"
+msgstr "Hoş geldiniz"
+
+msgid "Writable"
+msgstr "Yazılabilir"
+
+msgid "You are ready"
+msgstr "Hazırsınız"
+
+msgid "You can change this later in System Center."
+msgstr "Bunu sonra Sistem Merkezi'nden değiştirebilirsiniz."
+
+msgid "Your phone has its own PIN."
+msgstr "Telefonunuzun PIN'i size özel."
+
+msgid "Your phone is protected"
+msgstr "Telefonunuz korunuyor"
