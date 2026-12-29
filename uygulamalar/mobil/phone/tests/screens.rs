@@ -14,8 +14,11 @@ use mobil_phone::{
     recent_callers, select_language, show_calls, show_sims, Sim,
 };
 use offscreen::capture;
+use slint::platform::{PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, Model, ModelRc, PhysicalSize, VecModel};
+use std::cell::RefCell;
 use std::collections::HashSet;
+use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn model<T: Clone + 'static>(entries: Vec<T>) -> ModelRc<T> {
@@ -173,6 +176,58 @@ fn show_two(app: &AppWindow, state: CallState, other: CallState) {
     show_calls(app, &current, &other);
 }
 
+fn tap(app: &AppWindow, x: f32, y: f32) {
+    let position = slint::LogicalPosition::new(x, y);
+    let button = PointerEventButton::Left;
+    app.window()
+        .dispatch_event(WindowEvent::PointerPressed { position, button });
+    app.window()
+        .dispatch_event(WindowEvent::PointerReleased { position, button });
+}
+
+/// Presses "Decline with a message" and then the last message.
+fn decline_with_a_message(app: &AppWindow) {
+    let backend = app.global::<Backend>();
+    let sent = Rc::new(RefCell::new(Vec::new()));
+    let log = sent.clone();
+    backend.on_decline_with(move |text| log.borrow_mut().push(text.to_string()));
+    let long = "Şu an ders veriyorum, bitince ararım. Acilse lütfen mesaj yazın, molada bakacağım.";
+    backend.get_replies().set_row_data(1, long.into());
+
+    app.set_view(View::Call);
+    show(app, CallState::Incoming, 0, "");
+    let before = capture(app, "tr-phone-call-incoming");
+    tap(app, 180.0, 562.0);
+    let list = capture(app, "tr-phone-call-messages");
+    assert_ne!(before, list, "the messages did not open");
+    // Someone else calls: they must not get the message
+    let other = mobil_phone::Call {
+        state: CallState::Incoming,
+        number: "+905550000001".into(),
+        name: "Işık Şahinoğlu".into(),
+        ..Default::default()
+    };
+    show_calls(app, &other, &mobil_phone::Call::default());
+    assert_ne!(capture(app, "tr-phone-call-other-caller"), list);
+    tap(app, 180.0, 562.0);
+    capture(app, "tr-phone-call-other-messages");
+    tap(app, 180.0, 610.0);
+    assert_eq!(*sent.borrow(), ["Lütfen mesaj yaz."]);
+    // Hidden callers cannot be written to
+    show_calls(
+        app,
+        &mobil_phone::Call {
+            number: String::new(),
+            ..other
+        },
+        &mobil_phone::Call::default(),
+    );
+    capture(app, "tr-phone-call-hidden");
+    tap(app, 180.0, 562.0);
+    tap(app, 180.0, 610.0);
+    assert_eq!(sent.borrow().len(), 1);
+}
+
 #[test]
 fn every_page_renders() {
     let window = offscreen::install();
@@ -240,9 +295,7 @@ fn every_page_renders() {
     capture(&app, "tr-phone-conversation-draft");
     backend.set_draft("".into());
 
-    app.set_view(View::Call);
-    show(&app, CallState::Incoming, 0, "");
-    capture(&app, "tr-phone-call-incoming");
+    decline_with_a_message(&app);
     show_two(&app, CallState::Incoming, CallState::Active);
     capture(&app, "tr-phone-call-waiting");
     show_two(&app, CallState::Active, CallState::Held);
