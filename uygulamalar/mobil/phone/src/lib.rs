@@ -495,6 +495,21 @@ fn ask_operator(app: &Weak<AppWindow>, method: &'static str, text: String, sim: 
     );
 }
 
+/// Shows the text or the menu that the operator sent on its own.
+pub fn show_operator_text(app: &AppWindow) {
+    run_action(
+        &app.as_weak(),
+        Notice::CodeFailed,
+        bus::operator_text,
+        |app, (text, waits, sim)| {
+            let backend = app.global::<Backend>();
+            backend.set_code_sim(sim.into());
+            backend.set_code_waits(waits);
+            backend.set_code_reply(text.into());
+        },
+    );
+}
+
 fn close_code(app: &AppWindow) {
     let backend = app.global::<Backend>();
     let open = backend.get_code_running() || backend.get_code_waits();

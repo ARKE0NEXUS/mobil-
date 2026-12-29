@@ -1,10 +1,10 @@
 //! `mobil-phone` opens the keypad. Other starts: `--messages`, `--history`,
-//! `--conversation <number>`, `--call` (used by the telephony service) and
-//! `tel:` or `sms:` links.
+//! `--conversation <number>`, `--call` and `--operator-text` (used by the telephony
+//! service) and `tel:` or `sms:` links.
 
 use mobil_core::desktop::ui_language;
 use mobil_phone::ui::{AppWindow, View};
-use mobil_phone::{connect, open_conversation, select_language, start, APP_ID};
+use mobil_phone::{connect, open_conversation, select_language, show_operator_text, start, APP_ID};
 use slint::ComponentHandle;
 
 fn main() -> Result<(), slint::PlatformError> {
@@ -29,6 +29,9 @@ fn main() -> Result<(), slint::PlatformError> {
         View::Conversation => open_conversation(&app, &start.target, turkish),
         View::Keypad => app.set_number(start.target.into()),
         _ => {}
+    }
+    if start.operator_text {
+        show_operator_text(&app);
     }
     app.run()
 }

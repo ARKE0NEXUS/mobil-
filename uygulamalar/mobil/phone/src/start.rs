@@ -8,6 +8,8 @@ pub struct Start {
     pub view: View,
     /// Number for the keypad, or the conversation to open
     pub target: String,
+    /// Show what the operator said without being asked
+    pub operator_text: bool,
 }
 
 fn percent_decoded(text: &str) -> String {
@@ -37,12 +39,17 @@ pub fn parse(arguments: &[String]) -> Option<Start> {
         Some(Start {
             view,
             target: target.to_string(),
+            operator_text: false,
         })
     };
     let first = arguments.first().map_or("", String::as_str);
     match (first, arguments.get(1)) {
         ("", _) => start(View::Keypad, ""),
         ("--history", _) => start(View::Recents, ""),
+        ("--operator-text", _) => start(View::Keypad, "").map(|start| Start {
+            operator_text: true,
+            ..start
+        }),
         ("--messages", _) => start(View::Messages, ""),
         ("--call", _) => start(View::Call, ""),
         ("--conversation", Some(key)) => start(View::Conversation, key),
@@ -76,6 +83,9 @@ mod tests {
             run(&["--conversation", "BANKA"]),
             Some((View::Conversation, "BANKA".into()))
         );
+        let asked = |argument: &str| parse(&[argument.to_string()]).unwrap().operator_text;
+        assert!(asked("--operator-text"));
+        assert!(!asked("--messages"));
         assert_eq!(run(&["--conversation"]), None);
         assert_eq!(run(&["--what"]), None);
         assert_eq!(

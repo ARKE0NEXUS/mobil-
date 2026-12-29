@@ -135,6 +135,14 @@ mod platform {
             .map_err(explain)
     }
 
+    /// Text, whether it waits for an answer, and the card it came to
+    pub fn operator_text() -> Result<(String, bool, String), ServiceError> {
+        call("OperatorText", &())?
+            .body()
+            .deserialize()
+            .map_err(explain)
+    }
+
     /// `RunCode` or `AnswerCode`: the operator's text, and whether it waits for an answer
     pub fn ask_operator(
         method: &str,
@@ -191,6 +199,9 @@ mod platform {
     pub fn call_waiting(_sim: &str) -> Result<bool, ServiceError> {
         Err(ServiceError::Unavailable)
     }
+    pub fn operator_text() -> Result<(String, bool, String), ServiceError> {
+        Err(ServiceError::Unavailable)
+    }
     pub fn ask_operator(
         _method: &str,
         _text: &str,
@@ -203,7 +214,9 @@ mod platform {
     }
 }
 
-pub use platform::{ask_operator, call, call_waiting, current_call, listen, other_call, sims};
+pub use platform::{
+    ask_operator, call, call_waiting, current_call, listen, operator_text, other_call, sims,
+};
 
 #[cfg(test)]
 mod tests {

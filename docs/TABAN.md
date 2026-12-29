@@ -65,7 +65,8 @@ yüzden uygulama kapalıyken de arama ve mesaj gelir, telefon kilitliyken arama 
   İlk ikisi ekranı kaplar (`x-mobil.emergency`, kabuk bunu yalnızca telefon servisinden kabul eder) ve telefon sessizdeyken de
   çalar; kayıp kişi uyarısı kritik bildirimdir. Hepsi Mesajlar'da saklanır; aynı uyarının tekrarı 24 saat yeniden gösterilmez.
 - **Operatör kodları:** `*123#` gibi kodlar `RunCode` ile çalışır. Yanıt bir menüyse `AnswerCode` seçimi gönderir, `CancelCode`
-  oturumu kapatır; açık kalmış menü sonraki kodu engellemez.
+  oturumu kapatır; açık kalmış menü sonraki kodu engellemez. Operatörün kendi gönderdiği metin bildirim olur; dokununca Telefon
+  `--operator-text` ile açılır ve `OperatorText`'i gösterir.
 - **Arama bekletme hizmeti:** ayarı operatör tutar; `CallWaiting`/`SetCallWaiting` her SIM için ağa sorar ve değiştirir.
   Operatör yanıt vermezse anahtar kapalı görünmez, "yanıt vermedi" yazar.
 - **Hazır mesajlar:** Telefon › Son aramalar › Arama ayarları'nda dört ret mesajı değiştirilebilir (en çok 100 karakter,
