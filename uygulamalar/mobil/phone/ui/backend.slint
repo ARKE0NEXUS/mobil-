@@ -42,6 +42,7 @@ export struct CurrentCall {
     number: string,
     /// Name of the SIM card, when several are in use
     sim: string,
+    can-hold: bool,
 }
 
 export struct SimEntry {
@@ -91,6 +92,8 @@ export global Backend {
     in property <[ConversationEntry]> conversations;
     in property <[MessageEntry]> messages;
     in property <CurrentCall> call;
+    /// The one that waits behind it
+    in property <CurrentCall> other-call;
     in-out property <int> call-seconds;
 
     /// Conversation that is open; "" while the recipient is still being typed
@@ -126,6 +129,8 @@ export global Backend {
     callback dial(number: string);
     callback answer();
     callback hang-up();
+    /// Changes between two calls, or holds and resumes the only one
+    callback switch-calls();
     callback send-tone(tone: string);
     callback send-message(number: string, text: string);
     callback open-conversation(key: string);

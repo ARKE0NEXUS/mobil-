@@ -252,16 +252,25 @@ pub fn contact_entries(contacts: &[Contact], search: &str) -> Vec<ContactEntry> 
         .collect()
 }
 
-pub fn show_call(app: &AppWindow, call: &Call) {
-    let backend = app.global::<Backend>();
-    let phase = match call.state {
+fn call_phase(call: &Call) -> CallPhase {
+    match call.state {
         CallState::None => CallPhase::None,
         CallState::Dialing => CallPhase::Dialing,
         CallState::Alerting => CallPhase::Alerting,
         CallState::Incoming => CallPhase::Incoming,
         CallState::Active => CallPhase::Active,
         CallState::Held => CallPhase::Held,
-    };
+    }
+}
+
+/// `other` waits behind the current call.
+pub fn show_calls(app: &AppWindow, call: &Call, other: &Call) {
+    let backend = app.global::<Backend>();
+    let mut behind = backend.get_other_call();
+    behind.phase = call_phase(other);
+    behind.title = other.name.as_str().into();
+    backend.set_other_call(behind);
+    let phase = call_phase(call);
     let mut shown = backend.get_call();
     shown.phase = phase;
     // The ended call keeps its name on the screen
@@ -269,6 +278,7 @@ pub fn show_call(app: &AppWindow, call: &Call) {
         shown.title = call.name.as_str().into();
         shown.number = phone::display(&call.number).into();
         shown.sim = call.sim.as_str().into();
+        shown.can_hold = !phone::is_emergency(&call.number);
         backend.set_call_seconds(i32::try_from(call.seconds).unwrap_or(i32::MAX));
     }
     backend.set_call(shown);
@@ -623,6 +633,15 @@ fn connect_calls(app: &AppWindow) {
             |_, ()| {},
         );
     });
+    let weak = app.as_weak();
+    backend.on_switch_calls(move || {
+        run_action(
+            &weak,
+            Notice::CallFailed,
+            || bus::call("SwitchCalls", &()).map(drop),
+            |_, ()| {},
+        );
+    });
     backend.on_send_tone(|tone| {
         std::thread::spawn(move || {
             if let Err(error) = bus::call("SendTone", &(tone.as_str(),)) {
@@ -738,14 +757,16 @@ pub fn connect(app: &AppWindow, turkish: bool) {
             refresh_sims(&weak);
             return;
         }
-        let _ = weak.upgrade_in_event_loop(move |app| match event {
-            Event::Call(call) => {
-                show_call(&app, &call);
+        if event == Event::Calls {
+            let call = bus::current_call().unwrap_or_default();
+            let other = bus::other_call().unwrap_or_default();
+            let _ = weak.upgrade_in_event_loop(move |app| {
+                show_calls(&app, &call, &other);
                 close_when_ended(&app);
-            }
-            Event::History => show_history(&app, turkish),
-            Event::Sims => {}
-        });
+            });
+            return;
+        }
+        let _ = weak.upgrade_in_event_loop(move |app| show_history(&app, turkish));
     };
     let first = show.clone();
     std::thread::spawn(move || {
@@ -756,7 +777,7 @@ pub fn connect(app: &AppWindow, turkish: bool) {
     std::thread::spawn(move || {
         first(Event::Sims);
         // A call may have ended before this window was ready
-        first(Event::Call(bus::current_call().unwrap_or_default()));
+        first(Event::Calls);
     });
 }
 

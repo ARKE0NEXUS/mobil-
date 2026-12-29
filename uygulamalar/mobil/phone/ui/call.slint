@@ -7,6 +7,9 @@ export component CallView inherits Rectangle {
     property <bool> show-keypad;
     property <string> tones;
     property <CallPhase> phase: Backend.call.phase;
+    property <CallPhase> other: Backend.other-call.phase;
+    /// A second call can come while the keypad is open
+    property <bool> keypad: root.show-keypad && root.phase == CallPhase.active;
     property <int> minutes: (Backend.call-seconds / 60).floor();
     property <int> rest: Backend.call-seconds.mod(60);
     background: Theme.background;
@@ -20,9 +23,9 @@ export component CallView inherits Rectangle {
         x: (parent.width - self.width) / 2;
         width: min(parent.width, 420px);
         padding: 24px;
-        padding-top: root.show-keypad ? 24px : 72px;
+        padding-top: root.keypad ? 24px : 72px;
         spacing: 12px;
-        if !root.show-keypad: HorizontalLayout {
+        if !root.keypad: HorizontalLayout {
             alignment: center;
             Avatar { initial: ""; size: 112px; }
         }
@@ -64,7 +67,17 @@ export component CallView inherits Rectangle {
             overflow: elide;
             accessible-role: text;
         }
-        if root.show-keypad: Text {
+        if root.other != CallPhase.none: Text {
+            text: root.other == CallPhase.incoming ? @tr("{} is calling", Backend.other-call.title)
+                : root.other == CallPhase.held ? @tr("{} is on hold", Backend.other-call.title)
+                : @tr("If you answer, {} is put on hold", Backend.other-call.title);
+            color: Theme.text;
+            font-size: 16px;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            accessible-role: text;
+        }
+        if root.keypad: Text {
             text: root.tones;
             color: Theme.text;
             font-size: 24px;
@@ -72,16 +85,28 @@ export component CallView inherits Rectangle {
             horizontal-alignment: center;
             overflow: elide;
         }
-        if root.show-keypad: Keypad {
+        if root.keypad: Keypad {
             entered(tone) => {
                 if (tone != "+") { root.tones += tone; Backend.send-tone(tone); }
             }
         }
         Rectangle { vertical-stretch: 1; }
-        if root.phase == CallPhase.active: PillButton {
-            text: root.show-keypad ? @tr("Hide keypad") : @tr("Keypad");
-            primary: false;
-            clicked => { root.show-keypad = !root.show-keypad; }
+        if root.phase == CallPhase.active || root.phase == CallPhase.held: HorizontalLayout {
+            spacing: 12px;
+            if root.phase == CallPhase.active: PillButton {
+                horizontal-stretch: 1;
+                text: root.keypad ? @tr("Hide keypad") : @tr("Keypad");
+                primary: false;
+                clicked => { root.show-keypad = !root.show-keypad; }
+            }
+            if Backend.call.can-hold && root.other != CallPhase.incoming: PillButton {
+                horizontal-stretch: 1;
+                text: root.other == CallPhase.held ? @tr("Switch calls")
+                    : root.phase == CallPhase.held ? @tr("Resume")
+                    : @tr("Hold");
+                primary: root.phase == CallPhase.held;
+                clicked => { Backend.switch-calls(); }
+            }
         }
         if root.phase != CallPhase.none: HorizontalLayout {
             alignment: space-around;

@@ -68,6 +68,12 @@ msgstr "Görüşmeyi bitir"
 msgid "Hide keypad"
 msgstr "Tuşları gizle"
 
+msgid "Hold"
+msgstr "Beklet"
+
+msgid "If you answer, {} is put on hold"
+msgstr "Yanıtlarsanız {} beklemeye alınır"
+
 msgid "Incoming call"
 msgstr "Gelen arama"
 
@@ -131,6 +137,9 @@ msgstr "Kişilerinizde olmayan son arayanlar"
 msgid "Recents"
 msgstr "Son aramalar"
 
+msgid "Resume"
+msgstr "Sürdür"
+
 msgid "Ringing..."
 msgstr "Çalıyor..."
 
@@ -151,6 +160,9 @@ msgstr "İkinci numara"
 
 msgid "Send"
 msgstr "Gönder"
+
+msgid "Switch calls"
+msgstr "Aramayı değiştir"
 
 msgid "Switch to this SIM"
 msgstr "Bu SIM karta geç"
@@ -217,6 +229,12 @@ msgstr "Mesaj yaz"
 
 msgid "Your calls appear here."
 msgstr "Aramalarınız burada görünür."
+
+msgid "{} is calling"
+msgstr "{} arıyor"
+
+msgid "{} is on hold"
+msgstr "{} beklemede"
 
 msgid "{0} SMS, {1} characters left"
 msgstr "{0} SMS, {1} karakter kaldı"

@@ -33,7 +33,7 @@ pub struct Sim {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
-    Call(Call),
+    Calls,
     History,
     Sims,
 }
@@ -120,6 +120,10 @@ mod platform {
         read_call(&call("CurrentCall", &())?).map_err(explain)
     }
 
+    pub fn other_call() -> Result<Call, ServiceError> {
+        read_call(&call("OtherCall", &())?).map_err(explain)
+    }
+
     pub fn sims() -> Result<Vec<Sim>, ServiceError> {
         call("Sims", &())?.body().deserialize().map_err(explain)
     }
@@ -144,7 +148,7 @@ mod platform {
                 let message = message?;
                 let header = message.header();
                 match header.member().map(|member| member.as_str()) {
-                    Some("CallChanged") => handle(Event::Call(read_call(&message)?)),
+                    Some("CallChanged") => handle(Event::Calls),
                     Some("HistoryChanged") => handle(Event::History),
                     Some("NetworkChanged") => handle(Event::Sims),
                     _ => {}
@@ -166,6 +170,9 @@ mod platform {
     pub fn current_call() -> Result<Call, ServiceError> {
         Err(ServiceError::Unavailable)
     }
+    pub fn other_call() -> Result<Call, ServiceError> {
+        Err(ServiceError::Unavailable)
+    }
     pub fn sims() -> Result<Vec<Sim>, ServiceError> {
         Err(ServiceError::Unavailable)
     }
@@ -177,7 +184,7 @@ mod platform {
     }
 }
 
-pub use platform::{call, current_call, listen, run_code, sims};
+pub use platform::{call, current_call, listen, other_call, run_code, sims};
 
 #[cfg(test)]
 mod tests {

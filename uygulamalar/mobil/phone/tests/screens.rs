@@ -11,7 +11,7 @@ use mobil_core::telephony::CallState;
 use mobil_phone::ui::{AppWindow, Backend, Notice, SmsSize, Theme, View};
 use mobil_phone::{
     blocked_entries, call_entries, contact_entries, conversation_entries, message_entries,
-    recent_callers, select_language, show_call, show_sims, Sim,
+    recent_callers, select_language, show_calls, show_sims, Sim,
 };
 use offscreen::capture;
 use slint::{ComponentHandle, Model, ModelRc, PhysicalSize, VecModel};
@@ -152,7 +152,20 @@ fn show(app: &AppWindow, state: CallState, seconds: u32, sim: &str) {
         seconds,
         sim: sim.into(),
     };
-    show_call(app, &call);
+    show_calls(app, &call, &mobil_phone::Call::default());
+}
+
+/// Two calls at once; `other` waits behind the current one.
+fn show_two(app: &AppWindow, state: CallState, other: CallState) {
+    let call = |state, name: &str| mobil_phone::Call {
+        state,
+        number: "+905550000000".into(),
+        name: name.into(),
+        seconds: 65,
+        sim: String::new(),
+    };
+    let (current, other) = (call(state, "İpek Örnek"), call(other, "Işık Şahinoğlu"));
+    show_calls(app, &current, &other);
 }
 
 #[test]
@@ -223,6 +236,12 @@ fn every_page_renders() {
     app.set_view(View::Call);
     show(&app, CallState::Incoming, 0, "");
     capture(&app, "tr-phone-call-incoming");
+    show_two(&app, CallState::Incoming, CallState::Active);
+    capture(&app, "tr-phone-call-waiting");
+    show_two(&app, CallState::Active, CallState::Held);
+    capture(&app, "tr-phone-call-two");
+    show(&app, CallState::Held, 65, "");
+    capture(&app, "tr-phone-call-held");
     app.global::<Theme>().set_dark(true);
     show(&app, CallState::Active, 65, "");
     capture(&app, "tr-phone-call-active-dark");
