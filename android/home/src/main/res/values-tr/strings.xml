@@ -10,4 +10,7 @@
     <string name="app_details">Uygulama bilgisi</string>
     <string name="uninstall">Kaldır</string>
     <string name="could_not_open">Uygulama açılamadı</string>
+    <string name="open_calendar">Takvimi aç</string>
+    <string name="open_clock">Saati aç</string>
+    <string name="next_alarm">Sonraki alarm %1$s</string>
 </resources>

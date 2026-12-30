@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -28,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,11 +57,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.arke0nexus.mobil.kit.Icons
 import io.github.arke0nexus.mobil.kit.Mobil
 import io.github.arke0nexus.mobil.kit.SearchField
 import io.github.arke0nexus.mobil.kit.wallpaper
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private const val COLUMNS = 4
 private val RowHeight = 106.dp
@@ -68,11 +74,14 @@ fun HomeScreen(
     apps: List<App>?,
     dock: List<App>,
     now: LocalDateTime,
+    nextAlarm: LocalDateTime?,
     homePresses: Int,
     keepBack: Boolean,
     onOpen: (App) -> Unit,
     onDetails: (App) -> Unit,
     onRemove: (App) -> Unit,
+    onCalendar: () -> Unit,
+    onClock: () -> Unit,
 ) {
     var words by rememberSaveable { mutableStateOf("") }
     val focus = LocalFocusManager.current
@@ -101,7 +110,7 @@ fun HomeScreen(
                 apps == null -> {}
                 searching -> Results(search(apps, words), icon)
                 else -> Column {
-                    Glance(now)
+                    Glance(now, nextAlarm, onCalendar, onClock)
                     Pages(apps, homePresses, icon, Modifier.weight(1f))
                 }
             }
@@ -118,21 +127,68 @@ fun HomeScreen(
     }
 }
 
-/** Date on the left, clock on the right. */
+/** Date on the left (opens the calendar), clock and next alarm on the right (open the clock). */
 @Composable
-private fun Glance(now: LocalDateTime) {
+private fun Glance(
+    now: LocalDateTime,
+    nextAlarm: LocalDateTime?,
+    onCalendar: () -> Unit,
+    onClock: () -> Unit,
+) {
     val locale = LocalConfiguration.current.locales[0]
     fun part(pattern: String) = now.format(DateTimeFormatter.ofPattern(pattern, locale))
     Row(
-        Modifier.fillMaxWidth().padding(start = 28.dp, end = 24.dp, top = 12.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+        Column(
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(20.dp))
+                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.open_calendar), onClick = onCalendar)
+                .semantics(mergeDescendants = true) {}
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+        ) {
             Text(part("EEEE"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Mobil.colors.accent)
             Text(part("d"), fontSize = 42.sp, lineHeight = 46.sp, fontWeight = FontWeight.Bold)
             Text(part("LLLL"), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Mobil.colors.muted)
         }
-        AnalogClock(now, Modifier.size(88.dp))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            AnalogClock(
+                now,
+                Modifier
+                    .size(84.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.open_clock), onClick = onClock),
+            )
+            if (nextAlarm != null) {
+                Spacer(Modifier.height(8.dp))
+                AlarmChip(nextAlarm, now.toLocalDate(), locale, onClock)
+            }
+        }
+    }
+}
+
+/** A small badge with the time of the next alarm; a tap opens the clock. */
+@Composable
+private fun AlarmChip(at: LocalDateTime, today: LocalDate, locale: Locale, onClock: () -> Unit) {
+    fun text(pattern: String) = at.format(DateTimeFormatter.ofPattern(pattern, locale))
+    val sameDay = at.toLocalDate() == today
+    val shown = if (sameDay) text("HH:mm") else text("EEE HH:mm")
+    val spoken = stringResource(R.string.next_alarm, if (sameDay) text("HH:mm") else text("EEEE HH:mm"))
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        Modifier
+            .clip(shape)
+            .background(Mobil.colors.surface.copy(alpha = if (Mobil.colors.dark) 0.6f else 0.75f))
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.open_clock), onClick = onClock)
+            .semantics(mergeDescendants = true) { contentDescription = spoken }
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Icon(Icons.Alarm, contentDescription = null, tint = Mobil.colors.accent, modifier = Modifier.size(15.dp))
+        Text(shown, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

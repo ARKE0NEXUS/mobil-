@@ -7,7 +7,7 @@ tamamı (AOSP) en son derlenir.
 | Modül | Ne işe yarar |
 |---|---|
 | `kit` | Ortak renkler, yazı tipi (Inter), simgeler, bileşenler ve duvar kâğıdı |
-| `home` | Ana ekran: tarih, saat, uygulama sayfaları, arama, dok |
+| `home` | Ana ekran: tarih, saat, sonraki alarm, uygulama sayfaları, arama, dok |
 | `center` | Sistem Merkezi: koruma durumu, ayarlara kısayollar, telefon hakkında |
 
 ## Telefonda denemek

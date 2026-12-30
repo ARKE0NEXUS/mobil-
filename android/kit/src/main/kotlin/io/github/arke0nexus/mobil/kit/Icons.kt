@@ -23,6 +23,7 @@ object Icons {
     val Home = line("home", "M4 11l8-7 8 7v9H4z", "M10 20v-6h4v6")
     val Cable = line("cable", "M12 3v14M12 21v-.01M9 6l3-3 3 3M7 10v3l5 3 5-4v-3")
     val Sliders = line("sliders", "M4 7h8M16 7h4M4 17h4M12 17h8", "M14 5v4M10 15v4")
+    val Alarm = line("alarm", "M12 13m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0", "M12 9.5V13h3", "M5 4L2.5 6.5M19 4L21.5 6.5")
 
     private fun line(name: String, vararg paths: String): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {

@@ -1,5 +1,6 @@
 package io.github.arke0nexus.mobil.home
 
+import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -8,6 +9,7 @@ import android.content.pm.LauncherApps
 import android.net.Uri
 import android.os.Bundle
 import android.os.UserHandle
+import android.provider.AlarmClock
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -24,13 +26,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 class HomeActivity : ComponentActivity() {
     private lateinit var source: AppSource
     private var apps by mutableStateOf<List<App>?>(null)
     private var dock by mutableStateOf<List<App>>(emptyList())
     private var now by mutableStateOf(LocalDateTime.now())
+    private var nextAlarm by mutableStateOf<LocalDateTime?>(null)
 
     /** Counts presses of the home key, which bring the first page back. */
     private var homePresses by mutableIntStateOf(0)
@@ -40,6 +45,7 @@ class HomeActivity : ComponentActivity() {
     private val clock = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             now = LocalDateTime.now()
+            refreshAlarm()
         }
     }
 
@@ -65,12 +71,26 @@ class HomeActivity : ComponentActivity() {
                     apps = apps,
                     dock = dock,
                     now = now,
+                    nextAlarm = nextAlarm,
                     homePresses = homePresses,
                     keepBack = isHome,
                     onOpen = { app -> attempt { source.open(app) } },
                     onDetails = { app -> attempt { source.showDetails(app) } },
                     onRemove = { app ->
                         attempt { startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null))) }
+                    },
+                    onCalendar = {
+                        attempt {
+                            startActivity(
+                                Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    },
+                    onClock = {
+                        attempt {
+                            startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
                     },
                 )
             }
@@ -86,9 +106,11 @@ class HomeActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         now = LocalDateTime.now()
+        refreshAlarm()
         val filter = IntentFilter(Intent.ACTION_TIME_TICK).apply {
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
         }
         ContextCompat.registerReceiver(this, clock, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         // The user may have chosen another browser or phone app meanwhile
@@ -115,6 +137,14 @@ class HomeActivity : ComponentActivity() {
             apps = all
             dock = chosen
             Log.i(TAG, "apps: ${all.size}, dock: ${chosen.size}")
+        }
+    }
+
+    /** The time of the next alarm set in any clock app, or null when none is set. */
+    private fun refreshAlarm() {
+        val info = getSystemService(AlarmManager::class.java)?.nextAlarmClock
+        nextAlarm = info?.let {
+            Instant.ofEpochMilli(it.triggerTime).atZone(ZoneId.systemDefault()).toLocalDateTime()
         }
     }
 

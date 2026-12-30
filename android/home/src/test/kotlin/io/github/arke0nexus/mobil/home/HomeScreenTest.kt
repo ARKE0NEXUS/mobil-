@@ -44,6 +44,8 @@ class HomeScreenTest {
     private val apps = names.mapIndexed { i, name -> App(name, "app.$i", name, icon(i, name), removable = i % 2 == 0) }
     private val opened = mutableListOf<String>()
     private val removed = mutableListOf<String>()
+    private var calendar = 0
+    private var clock = 0
 
     /** Plain made-up icons; the real ones come from the apps on the phone. */
     private fun icon(i: Int, name: String) = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888).also {
@@ -57,18 +59,25 @@ class HomeScreenTest {
         canvas.drawText(name.take(1), 60f, 81f, paint)
     }.asImageBitmap()
 
-    private fun show(dark: Boolean = false, installed: List<App>? = apps) {
+    private fun show(
+        dark: Boolean = false,
+        installed: List<App>? = apps,
+        alarm: LocalDateTime? = LocalDateTime.of(2026, 12, 30, 7, 30),
+    ) {
         rule.setContent {
             MobilTheme(dark) {
                 HomeScreen(
                     apps = installed,
                     dock = apps.filter { it.label in setOf("Telefon", "Mesajlar", "Tarayıcı", "Kamera") },
                     now = LocalDateTime.of(2026, 12, 30, 10, 9),
+                    nextAlarm = alarm,
                     homePresses = 0,
                     keepBack = true,
                     onOpen = { opened += it.label },
                     onDetails = {},
                     onRemove = { removed += it.label },
+                    onCalendar = { calendar++ },
+                    onClock = { clock++ },
                 )
             }
         }
@@ -136,5 +145,27 @@ class HomeScreenTest {
         rule.onNodeWithText("Kaldır").performClick()
         assertEquals(listOf("Ayarlar"), removed)
         assertEquals(emptyList<String>(), opened)
+    }
+
+    @Test
+    fun `shows the time of the next alarm`() {
+        show()
+        rule.onNodeWithContentDescription("Sonraki alarm 07:30").assertIsDisplayed()
+    }
+
+    @Test
+    fun `no badge when no alarm is set`() {
+        show(alarm = null)
+        rule.onNodeWithContentDescription("Sonraki alarm 07:30").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the date opens the calendar, the clock opens the alarms`() {
+        show()
+        rule.onNodeWithText("Çarşamba").performClick()
+        rule.onNodeWithContentDescription("10:09").performClick()
+        rule.onNodeWithContentDescription("Sonraki alarm 07:30").performClick()
+        assertEquals(1, calendar)
+        assertEquals(2, clock)
     }
 }

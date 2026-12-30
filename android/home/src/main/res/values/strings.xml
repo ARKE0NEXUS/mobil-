@@ -10,4 +10,7 @@
     <string name="app_details">App details</string>
     <string name="uninstall">Uninstall</string>
     <string name="could_not_open">The app could not be opened</string>
+    <string name="open_calendar">Open the calendar</string>
+    <string name="open_clock">Open the clock</string>
+    <string name="next_alarm">Next alarm %1$s</string>
 </resources>
